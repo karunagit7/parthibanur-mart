@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopkeeper Portal — Parthibanur Mart</title>
+  <style>
+    /* ==========================================
+       EASY-TO-EDIT THEME COLORS
+    ========================================== */
+    :root {
+      --primary: #15803D;
+      --primary-dark: #166534;
+      --primary-light: #DCFCE7;
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --warn-bg: #FEF3C7;
+      --warn-text: #92400E;
+      --bg: #F7F8FA;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    .container { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .header-inner {
+      max-width: 560px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .brand span { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .home-link {
+      text-decoration: none; color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #fff;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-top: 14px;
+    }
+    .tab-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+      background: #E5E7EB; padding: 4px; border-radius: 11px;
+    }
+    .tab-bar.three { grid-template-columns: 1fr 1fr 1fr; }
+    .tab-btn {
+      border: none; background: transparent; padding: 10px 8px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .form-group { margin-bottom: 11px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 9px; font-size: 14px; background: #fff; outline: none;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+
+    .btn-primary {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-outline {
+      width: 100%; background: #fff; color: var(--text); border: 1px solid var(--border);
+      padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .link-btn {
+      background: none; border: none; color: var(--primary); font-size: 13px;
+      font-weight: 700; cursor: pointer; text-decoration: underline;
+    }
+
+    /* Running Caption */
+    .ticker-wrap {
+      background: var(--warn-bg); color: var(--warn-text); border: 1px solid #FDE68A;
+      border-radius: 10px; overflow: hidden; white-space: nowrap; padding: 8px 0; margin-top: 12px;
+    }
+    .ticker-text {
+      display: inline-block; padding-left: 100%; font-size: 13px; font-weight: 700;
+      animation: marquee 18s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Store Header Banner */
+    .store-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .open-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 800;
+      border: none; cursor: pointer;
+    }
+    .open-toggle.is-open { background: var(--primary-light); color: var(--primary-dark); }
+    .open-toggle.is-closed { background: var(--danger-light); color: var(--danger); }
+
+    /* Filters & Product Editor */
+    .search-input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 14px; background: #fff; margin-top: 12px; outline: none;
+    }
+    .filter-row { display: flex; gap: 8px; margin: 10px 0 12px; }
+    .pill {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .item-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .item-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+    }
+    .item-title .en { font-size: 15px; font-weight: 800; }
+    .item-title .ta { font-size: 12px; color: var(--muted); }
+    .badge-pending {
+      background: var(--warn-bg); color: var(--warn-text); font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px;
+    }
+
+    .item-controls {
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;
+    }
+    .mini-input {
+      width: 100%; padding: 8px 9px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; background: #fff;
+    }
+    .stock-btn {
+      padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      border: 1px solid var(--border); cursor: pointer; white-space: nowrap;
+    }
+    .stock-btn.in { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+    .stock-btn.out { background: #F3F4F6; color: var(--muted); }
+
+    .item-actions {
+      display: flex; gap: 8px; margin-top: 9px; align-items: center;
+    }
+    .save-btn {
+      flex: 1; background: var(--primary); color: #fff; border: none;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .save-btn.saved { background: #047857; }
+    .dup-btn {
+      background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
+      padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .del-btn {
+      background: var(--danger-light); color: var(--danger); border: 1px solid #FECACA;
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Orders */
+    .order-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+    }
+    .badge-placed { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-delivered { background: var(--primary-light); color: var(--primary-dark); }
+
+    .hidden { display: none !important; }
+    .alert-box {
+      padding: 11px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .alert-err { background: var(--danger-light); color: var(--danger); border: 1px solid #FECACA; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Shopkeeper Portal</h1>
+        <span>Parthibanur Mart • 623608</span>
+      </div>
+      <a href="/" class="home-link">← Customer Site</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== AUTH SECTION (LOGIN / REGISTER / FORGOT) ==================== -->
+    <section id="authSection">
+      <div class="tab-bar">
+        <button id="authTabLogin" class="tab-btn active" onclick="switchAuthTab('login')">Already Listed? Login</button>
+        <button id="authTabReg" class="tab-btn" onclick="switchAuthTab('register')">List Your Store</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginBox" class="card">
+        <h2 style="font-size:17px; margin-bottom:12px;">Shopkeeper Login</h2>
+        <div id="loginError" class="alert-box alert-err hidden"></div>
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Mobile Number or Email *</label>
+            <input type="text" id="loginIdentifier" required placeholder="Enter registered mobile or email" />
+          </div>
+          <div class="form-group">
+            <label>Password *</label>
+            <input type="password" id="loginPassword" required placeholder="Enter password" />
+          </div>
+          <button type="submit" id="btnLogin" class="btn-primary">Login to My Store</button>
+        </form>
+        <div style="text-align:center; margin-top:12px;">
+          <button class="link-btn" onclick="switchAuthTab('forgot')">Forgot Password?</button>
+        </div>
+      </div>
+
+      <!-- REGISTER NEW STORE FORM -->
+      <div id="registerBox" class="card hidden">
+        <h2 style="font-size:17px; margin-bottom:6px;">Register Your Store</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Verify with Email OTP and wait for Admin approval to go live.
+        </p>
+        <div id="regError" class="alert-box alert-err hidden"></div>
+
+        <form id="registerForm" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label>Store Name *</label>
+            <input type="text" id="regStoreName" required placeholder="e.g. Sri Murugan Hotel" />
+          </div>
+          <div class="form-group">
+            <label>Owner Name *</label>
+            <input type="text" id="regOwnerName" required placeholder="Your full name" />
+          </div>
+          <div class="form-group">
+            <label>Store Address *</label>
+            <textarea id="regAddress" rows="2" required placeholder="Main Road, Parthibanur"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="regCategory" onchange="onCategorySelectChange()" required>
+              <option value="">Loading categories...</option>
+            </select>
+          </div>
+          <div id="otherCatWrap" class="form-group hidden">
+            <label>Enter Your Store Type *</label>
+            <input type="text" id="regOtherCategory" placeholder="e.g. Mutton Stall, Vegetable Shop" />
+          </div>
+          <div class="form-group">
+            <label>Store Photo URL (Optional)</label>
+            <input type="url" id="regImage" placeholder="https://... (optional)" />
+          </div>
+          <div class="form-group">
+            <label>Mobile Number *</label>
+            <input type="tel" id="regMobile" required placeholder="10-digit mobile number" />
+          </div>
+          <div class="form-group">
+            <label>Email Address (OTP & Orders will be sent here) *</label>
+            <input type="email" id="regEmail" required placeholder="shopemail@gmail.com" />
+          </div>
+          <div class="form-group">
+            <label>Create Password *</label>
+            <input type="password" id="regPassword" required placeholder="Min 4 characters" />
+          </div>
+          <div class="form-group">
+            <label>Re-enter Password *</label>
+            <input type="password" id="regConfirmPassword" required placeholder="Re-enter password" />
+          </div>
+          <button type="submit" id="btnRegister" class="btn-primary">Send Email OTP & Create Store</button>
+        </form>
+
+        <!-- OTP VERIFICATION STEP -->
+        <div id="otpVerifyBox" class="hidden" style="margin-top:12px;">
+          <div class="alert-box alert-info" id="otpSentMsg">OTP sent to your email.</div>
+          <form onsubmit="handleVerifyOtp(event)">
+            <div class="form-group">
+              <label>Enter 6-Digit Email OTP *</label>
+              <input type="text" id="regOtpInput" required placeholder="123456" />
+            </div>
+            <button type="submit" id="btnVerifyOtp" class="btn-primary">Verify OTP & Submit for Approval</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- FORGOT PASSWORD FORM -->
+      <div id="forgotBox" class="card hidden">
+        <h2 style="font-size:17px; margin-bottom:10px;">Reset Password</h2>
+        <div id="forgotMsg" class="alert-box alert-info hidden"></div>
+        <form id="forgotStep1" onsubmit="handleForgotSendOtp(event)">
+          <div class="form-group">
+            <label>Registered Email Address *</label>
+            <input type="email" id="forgotEmail" required placeholder="Enter your store email" />
+          </div>
+          <button type="submit" class="btn-primary">Send Reset OTP</button>
+        </form>
+
+        <form id="forgotStep2" class="hidden" onsubmit="handleResetPassword(event)" style="margin-top:12px;">
+          <div class="form-group">
+            <label>Email OTP *</label>
+            <input type="text" id="resetOtp" required placeholder="6-digit OTP" />
+          </div>
+          <div class="form-group">
+            <label>New Password *</label>
+            <input type="password" id="resetNewPass" required placeholder="Enter new password" />
+          </div>
+          <div class="form-group">
+            <label>Re-enter New Password *</label>
+            <input type="password" id="resetConfirmPass" required placeholder="Re-enter new password" />
+          </div>
+          <button type="submit" class="btn-primary">Update Password</button>
+        </form>
+
+        <div style="text-align:center; margin-top:12px;">
+          <button class="link-btn" onclick="switchAuthTab('login')">← Back to Login</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOGGED-IN DASHBOARD ==================== -->
+    <section id="dashboardSection" class="hidden">
+
+      <!-- Store Info & Open/Closed Switch -->
+      <div class="card">
+        <div class="store-banner">
+          <div>
+            <h2 id="dashStoreName" style="font-size:18px;"></h2>
+            <p id="dashStoreMeta" style="font-size:12px; color:var(--muted); margin-top:2px;"></p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button id="btnToggleOpen" class="open-toggle is-open" onclick="toggleStoreOpen()">● OPEN</button>
+            <button class="home-link" onclick="logoutOwner()">Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Running Self-Delivery Caption -->
+      <div class="ticker-wrap">
+        <div class="ticker-text" id="ownerCaptionText"></div>
+      </div>
+
+      <!-- 3 Main Tabs -->
+      <div class="tab-bar three">
+        <button id="dashTabProducts" class="tab-btn active" onclick="switchDashTab('products')">My Products</button>
+        <button id="dashTabAdd" class="tab-btn" onclick="switchDashTab('add')">+ Add Missing</button>
+        <button id="dashTabOrders" class="tab-btn" onclick="switchDashTab('orders')">Orders</button>
+      </div>
+
+      <!-- TAB 1: PRODUCT PRICE EDITOR -->
+      <div id="dashProductsView">
+        <input type="text" id="ownerSearch" class="search-input" placeholder="Search product name (English or Tamil)..." oninput="renderOwnerItems()" />
+        <div class="filter-row">
+          <button class="pill active" id="flt-all" onclick="setItemFilter('all')">All</button>
+          <button class="pill" id="flt-in" onclick="setItemFilter('in')">In Stock</button>
+          <button class="pill" id="flt-out" onclick="setItemFilter('out')">No Stock</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          Edit unit & price, tap <b>Save</b> for each item. Tap <b>[+]</b> to add another pack size (e.g. 500 ml).
+        </p>
+        <div id="ownerProductList"></div>
+      </div>
+
+      <!-- TAB 2: ADD MISSING PRODUCT (ADMIN APPROVAL) -->
+      <div id="dashAddView" class="card hidden">
+        <h3 style="font-size:16px; margin-bottom:6px;">Product Not in Default List?</h3>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+          Add it here with your price. It will be sent to Admin for approval and appear to customers once approved.
+        </p>
+        <form onsubmit="submitCustomProduct(event)">
+          <div class="form-group">
+            <label>Product Name (English) *</label>
+            <input type="text" id="customNameEn" required placeholder="e.g. Mutton Biryani" />
+          </div>
+          <div class="form-group">
+            <label>Product Name (Tamil — Optional)</label>
+            <input type="text" id="customNameTa" placeholder="e.g. மட்டன் பிரியாணி" />
+          </div>
+          <div class="form-group">
+            <label>Unit / Quantity *</label>
+            <input type="text" id="customUnit" required placeholder="e.g. 1 Plate, 500 g, 1 Ltr" />
+          </div>
+          <div class="form-group">
+            <label>Your Price (₹) *</label>
+            <input type="number" step="0.5" id="customPrice" required placeholder="e.g. 180" />
+          </div>
+          <button type="submit" class="btn-primary">Submit Product for Admin Approval</button>
+        </form>
+      </div>
+
+      <!-- TAB 3: RECENT ORDERS -->
+      <div id="dashOrdersView" class="hidden" style="margin-top:12px;">
+        <div id="ownerOrdersList"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // STATE
+    // ==========================================
+    let ownerToken = localStorage.getItem("pmart_owner_token") || "";
+    let storeInfo = null;
+    let ownerItems = [];
+    let itemFilter = "all";
+    let pendingVerifyEmail = "";
+
+    // ==========================================
+    // AUTH TABS & REGISTRATION
+    // ==========================================
+    function switchAuthTab(tab) {
+      document.getElementById("loginBox").classList.toggle("hidden", tab !== "login");
+      document.getElementById("registerBox").classList.toggle("hidden", tab !== "register");
+      document.getElementById("forgotBox").classList.toggle("hidden", tab !== "forgot");
+      document.getElementById("authTabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("authTabReg").classList.toggle("active", tab === "register");
+    }
+
+    async function loadOwnerCategories() {
+      const sel = document.getElementById("regCategory");
+      try {
+        const res = await fetch("/api/owner/categories");
+        const data = await res.json();
+        const cats = data.categories || [];
+        sel.innerHTML = `<option value="">Select Category</option>` +
+          cats.map(c => `<option value="${c.id}">${escapeHtml(c.name_en)} ${c.name_ta ? "(" + escapeHtml(c.name_ta) + ")" : ""}</option>`).join("") +
+          `<option value="other">Other (Type New Category)</option>`;
+      } catch (e) {
+        sel.innerHTML = `<option value="other">Other (Type New Category)</option>`;
+      }
+    }
+
+    function onCategorySelectChange() {
+      const isOther = document.getElementById("regCategory").value === "other";
+      document.getElementById("otherCatWrap").classList.toggle("hidden", !isOther);
+      document.getElementById("regOtherCategory").required = isOther;
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("regError");
+      errBox.classList.add("hidden");
+
+      const catVal = document.getElementById("regCategory").value;
+      const btn = document.getElementById("btnRegister");
+      btn.disabled = true; btn.textContent = "Sending OTP...";
+
+      try {
+        const res = await fetch("/api/owner/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            store_name: document.getElementById("regStoreName").value,
+            owner_name: document.getElementById("regOwnerName").value,
+            address: document.getElementById("regAddress").value,
+            category_id: catVal && catVal !== "other" ? parseInt(catVal) : null,
+            requested_category: catVal === "other" ? document.getElementById("regOtherCategory").value : "",
+            image_url: document.getElementById("regImage").value,
+            mobile: document.getElementById("regMobile").value,
+            email: document.getElementById("regEmail").value,
+            password: document.getElementById("regPassword").value,
+            confirm_password: document.getElementById("regConfirmPassword").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Registration failed");
+
+        pendingVerifyEmail = document.getElementById("regEmail").value.trim().toLowerCase();
+        document.getElementById("registerForm").classList.add("hidden");
+        document.getElementById("otpVerifyBox").classList.remove("hidden");
+        document.getElementById("otpSentMsg").textContent = data.message;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false; btn.textContent = "Send Email OTP & Create Store";
+      }
+    }
+
+    async function handleVerifyOtp(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnVerifyOtp");
+      btn.disabled = true; btn.textContent = "Verifying...";
+
+      try {
+        const res = await fetch("/api/owner/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: pendingVerifyEmail,
+            otp: document.getElementById("regOtpInput").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "OTP failed");
+
+        alert(data.message);
+        document.getElementById("registerForm").reset();
+        document.getElementById("registerForm").classList.remove("hidden");
+        document.getElementById("otpVerifyBox").classList.add("hidden");
+        switchAuthTab("login");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "Verify OTP & Submit for Approval";
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("loginError");
+      errBox.classList.add("hidden");
+      const btn = document.getElementById("btnLogin");
+      btn.disabled = true; btn.textContent = "Logging in...";
+
+      try {
+        const res = await fetch("/api/owner/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: document.getElementById("loginIdentifier").value,
+            password: document.getElementById("loginPassword").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+
+        ownerToken = data.token;
+        localStorage.setItem("pmart_owner_token", ownerToken);
+        await loadDashboard();
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false; btn.textContent = "Login to My Store";
+      }
+    }
+
+    async function handleForgotSendOtp(e) {
+      e.preventDefault();
+      const res = await fetch("/api/owner/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: document.getElementById("forgotEmail").value }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed");
+      document.getElementById("forgotMsg").textContent = data.message;
+      document.getElementById("forgotMsg").classList.remove("hidden");
+      document.getElementById("forgotStep2").classList.remove("hidden");
+    }
+
+    async function handleResetPassword(e) {
+      e.preventDefault();
+      const res = await fetch("/api/owner/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("forgotEmail").value,
+          otp: document.getElementById("resetOtp").value,
+          new_password: document.getElementById("resetNewPass").value,
+          confirm_password: document.getElementById("resetConfirmPass").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed");
+      alert(data.message);
+      switchAuthTab("login");
+    }
+
+    function logoutOwner() {
+      ownerToken = "";
+      localStorage.removeItem("pmart_owner_token");
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("authSection").classList.remove("hidden");
+    }
+
+    // ==========================================
+    // DASHBOARD & PRODUCT EDITOR
+    // ==========================================
+    async function loadDashboard() {
+      const res = await fetch("/api/owner/dashboard", {
+        headers: { Authorization: "Bearer " + ownerToken },
+      });
+      if (res.status === 401) {
+        logoutOwner();
+        return;
+      }
+      const data = await res.json();
+      storeInfo = data.store;
+      ownerItems = (data.items || []).map((item, idx) => ({ ...item, _rowKey: "r_" + idx + "_" + Date.now() }));
+
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+
+      document.getElementById("dashStoreName").textContent = storeInfo.store_name;
+      document.getElementById("dashStoreMeta").textContent = `${storeInfo.category_name || "Unassigned"} • ${storeInfo.address}`;
+      document.getElementById("ownerCaptionText").textContent = data.shopkeeper_caption || "";
+      updateOpenToggleUI();
+      renderOwnerItems();
+    }
+
+    function updateOpenToggleUI() {
+      const btn = document.getElementById("btnToggleOpen");
+      btn.className = "open-toggle " + (storeInfo.is_open ? "is-open" : "is-closed");
+      btn.textContent = storeInfo.is_open ? "● OPEN" : "● CLOSED";
+    }
+
+    async function toggleStoreOpen() {
+      const next = !storeInfo.is_open;
+      const res = await fetch("/api/owner/toggle-open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + ownerToken },
+        body: JSON.stringify({ is_open: next }),
+      });
+      if (res.ok) {
+        storeInfo.is_open = next;
+        updateOpenToggleUI();
+      }
+    }
+
+    function switchDashTab(tab) {
+      document.getElementById("dashProductsView").classList.toggle("hidden", tab !== "products");
+      document.getElementById("dashAddView").classList.toggle("hidden", tab !== "add");
+      document.getElementById("dashOrdersView").classList.toggle("hidden", tab !== "orders");
+      document.getElementById("dashTabProducts").classList.toggle("active", tab === "products");
+      document.getElementById("dashTabAdd").classList.toggle("active", tab === "add");
+      document.getElementById("dashTabOrders").classList.toggle("active", tab === "orders");
+      if (tab === "orders") loadOwnerOrders();
+    }
+
+    function setItemFilter(flt) {
+      itemFilter = flt;
+      document.getElementById("flt-all").classList.toggle("active", flt === "all");
+      document.getElementById("flt-in").classList.toggle("active", flt === "in");
+      document.getElementById("flt-out").classList.toggle("active", flt === "out");
+      renderOwnerItems();
+    }
+
+    function renderOwnerItems() {
+      const q = (document.getElementById("ownerSearch").value || "").toLowerCase();
+      const filtered = ownerItems.filter(it => {
+        const matchQ = (it.name_en || "").toLowerCase().includes(q) || (it.name_ta || "").toLowerCase().includes(q);
+        if (!matchQ) return false;
+        if (itemFilter === "in") return it.in_stock;
+        if (itemFilter === "out") return !it.in_stock;
+        return true;
+      });
+
+      const list = document.getElementById("ownerProductList");
+      if (!filtered.length) {
+        list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted); font-size:14px;">No products match your filter.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(it => `
+        <div class="item-card" id="card_${it._rowKey}">
+          <div class="item-top">
+            <div class="item-title">
+              <div class="en">${escapeHtml(it.name_en)}</div>
+              ${it.name_ta ? `<div class="ta">${escapeHtml(it.name_ta)}</div>` : ""}
+            </div>
+            ${it.is_approved === false ? `<span class="badge-pending">Pending Admin</span>` : ""}
+          </div>
+
+          <div class="item-controls">
+            <input type="text" class="mini-input" id="unit_${it._rowKey}" value="${escapeHtml(it.unit || '')}" placeholder="Unit (e.g. 1 kg)" />
+            <input type="number" step="0.5" class="mini-input" id="price_${it._rowKey}" value="${it.price !== null && it.price !== undefined ? it.price : ''}" placeholder="Price ₹" oninput="autoEnableStock('${it._rowKey}')" />
+            <button type="button" class="stock-btn ${it.in_stock ? 'in' : 'out'}" id="stock_${it._rowKey}" onclick="toggleRowStock('${it._rowKey}')">
+              ${it.in_stock ? "In Stock" : "No Stock"}
+            </button>
+          </div>
+
+          <div class="item-actions">
+            <button type="button" class="save-btn" id="save_${it._rowKey}" onclick="saveRow('${it._rowKey}')">Save</button>
+            <button type="button" class="dup-btn" title="Add another size/variant" onclick="duplicateRow('${it._rowKey}')">[+] Size</button>
+            ${it.inventory_id ? `<button type="button" class="del-btn" title="Remove row" onclick="deleteRow('${it._rowKey}')">✕</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function findRow(rowKey) {
+      return ownerItems.find(x => x._rowKey === rowKey);
+    }
+
+    function autoEnableStock(rowKey) {
+      const it = findRow(rowKey);
+      const val = document.getElementById("price_" + rowKey).value;
+      if (it && val && parseFloat(val) > 0 && !it.in_stock) {
+        it.in_stock = true;
+        const btn = document.getElementById("stock_" + rowKey);
+        btn.className = "stock-btn in";
+        btn.textContent = "In Stock";
+      }
+    }
+
+    function toggleRowStock(rowKey) {
+      const it = findRow(rowKey);
+      if (!it) return;
+      it.in_stock = !it.in_stock;
+      const btn = document.getElementById("stock_" + rowKey);
+      btn.className = "stock-btn " + (it.in_stock ? "in" : "out");
+      btn.textContent = it.in_stock ? "In Stock" : "No Stock";
+    }
+
+    function duplicateRow(rowKey) {
+      const idx = ownerItems.findIndex(x => x._rowKey === rowKey);
+      if (idx === -1) return;
+      const src = ownerItems[idx];
+      const copy = {
+        _rowKey: "dup_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        inventory_id: null,
+        master_product_id: src.master_product_id,
+        name_en: src.name_en,
+        name_ta: src.name_ta,
+        unit: src.unit,
+        price: null,
+        in_stock: false,
+        is_approved: true,
+      };
+      ownerItems.splice(idx + 1, 0, copy);
+      renderOwnerItems();
+    }
+
+    async function saveRow(rowKey) {
+      const it = findRow(rowKey);
+      if (!it) return;
+      const unit = document.getElementById("unit_" + rowKey).value.trim();
+      const priceStr = document.getElementById("price_" + rowKey).value.trim();
+      const price = priceStr === "" ? null : parseFloat(priceStr);
+
+      const btn = document.getElementById("save_" + rowKey);
+      btn.disabled = true; btn.textContent = "Saving...";
+
+      try {
+        const res = await fetch("/api/owner/inventory/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + ownerToken },
+          body: JSON.stringify({
+            inventory_id: it.inventory_id,
+            master_product_id: it.master_product_id,
+            custom_name_en: it.master_product_id ? "" : it.name_en,
+            custom_name_ta: it.master_product_id ? "" : it.name_ta,
+            unit: unit || "1 Pack",
+            price: price,
+            in_stock: it.in_stock,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Save failed");
+
+        it.inventory_id = data.inventory_id;
+        it.unit = unit || "1 Pack";
+        it.price = price;
+
+        btn.classList.add("saved");
+        btn.textContent = "Saved ✓";
+        setTimeout(() => {
+          btn.classList.remove("saved");
+          btn.textContent = "Save";
+          btn.disabled = false;
+        }, 1200);
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false; btn.textContent = "Save";
+      }
+    }
+
+    async function deleteRow(rowKey) {
+      const idx = ownerItems.findIndex(x => x._rowKey === rowKey);
+      if (idx === -1) return;
+      const it = ownerItems[idx];
+      if (!confirm(`Remove "${it.name_en} (${it.unit})" from your saved list?`)) return;
+
+      if (it.inventory_id) {
+        await fetch(`/api/owner/inventory/${it.inventory_id}`, {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + ownerToken },
+        });
+      }
+      await loadDashboard();
+    }
+
+    async function submitCustomProduct(e) {
+      e.preventDefault();
+      const res = await fetch("/api/owner/products/custom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + ownerToken },
+        body: JSON.stringify({
+          name_en: document.getElementById("customNameEn").value,
+          name_ta: document.getElementById("customNameTa").value,
+          unit: document.getElementById("customUnit").value,
+          price: parseFloat(document.getElementById("customPrice").value),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed");
+      e.target.reset();
+      alert(data.message);
+      await loadDashboard();
+      switchDashTab("products");
+    }
+
+    // ==========================================
+    // ORDERS TAB
+    // ==========================================
+    async function loadOwnerOrders() {
+      const box = document.getElementById("ownerOrdersList");
+      box.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted);">Loading orders...</div>`;
+      const res = await fetch("/api/owner/orders", {
+        headers: { Authorization: "Bearer " + ownerToken },
+      });
+      const data = await res.json();
+      const orders = data.orders || [];
+
+      if (!orders.length) {
+        box.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted);">No orders received yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = orders.map(o => `
+        <div class="order-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong>Order #${o.id} • ₹${o.total_amount}</strong>
+            <span class="badge ${o.status === 'delivered' ? 'badge-delivered' : 'badge-placed'}">${escapeHtml(o.status.toUpperCase())}</span>
+          </div>
+          <div style="font-size:13px; margin-bottom:6px;">
+            <b>${escapeHtml(o.customer_name)}</b> • <a href="tel:${escapeHtml(o.customer_mobile)}" style="color:var(--primary); font-weight:700;">${escapeHtml(o.customer_mobile)}</a><br>
+            <span style="color:var(--muted);">${escapeHtml(o.customer_address)}</span>
+          </div>
+          <div style="background:#F9FAFB; padding:8px; border-radius:8px; font-size:12px; margin-bottom:8px;">
+            ${o.items.map(i => `<div>${escapeHtml(i.name_en)} (${escapeHtml(i.unit)}) × ${i.qty} = <b>₹${i.line_total}</b></div>`).join("")}
+            <div style="margin-top:4px; border-top:1px dashed #E5E7EB; padding-top:4px;">
+              Subtotal: ₹${o.subtotal} + Delivery Fee: ₹${o.delivery_fee} = <b>₹${o.total_amount}</b>
+            </div>
+          </div>
+          ${o.status !== "delivered"
+            ? `<button class="btn-primary" style="padding:9px; font-size:13px;" onclick="markOrderDelivered(${o.id})">Mark Order Delivered / Done ✓</button>`
+            : ""
+          }
+        </div>
+      `).join("");
+    }
+
+    async function markOrderDelivered(orderId) {
+      if (!confirm(`Mark Order #${orderId} as delivered?`)) return;
+      const res = await fetch(`/api/owner/orders/${orderId}/deliver`, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + ownerToken },
+      });
+      if (res.ok) {
+        alert("Order marked as delivered!");
+        loadOwnerOrders();
+      }
+    }
+
+    // Copy-safe HTML Escaper
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#39;");
+    }
+
+    // Boot
+    loadOwnerCategories();
+    if (ownerToken) loadDashboard();
+  </script>
+</body>
+</html>

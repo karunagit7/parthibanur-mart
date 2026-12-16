@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parthibanur Mart — Local Delivery (623608)</title>
+  <style>
+    /* ==========================================
+       EASY-TO-EDIT THEME COLORS & FONTS
+       Change --primary to #EA580C for Orange, or #15803D for Emerald Green
+    ========================================== */
+    :root {
+      --primary: #15803D;
+      --primary-dark: #166534;
+      --primary-light: #DCFCE7;
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --bg: #F7F8FA;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 130px; }
+    .container { max-width: 540px; margin: 0 auto; padding: 0 14px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .header-inner {
+      max-width: 540px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand h1 { font-size: 18px; font-weight: 800; color: var(--primary); line-height: 1.1; }
+    .brand span { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Urgent Red Blood Horn */
+    .blood-horn-btn {
+      display: none; align-items: center; gap: 6px;
+      background: var(--danger); color: #fff; border: none;
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      cursor: pointer; animation: pulse 1.6s infinite;
+    }
+    .blood-horn-btn.visible { display: inline-flex; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* Banner Slider */
+    .slider-wrap {
+      margin-top: 14px; position: relative; border-radius: var(--radius);
+      overflow: hidden; background: #1F2937; aspect-ratio: 16 / 7;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .slide {
+      position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; }
+    .slide img { width: 100%; height: 100%; object-fit: cover; }
+    .slide-placeholder {
+      width: 100%; height: 100%; padding: 18px;
+      background: linear-gradient(135deg, #15803D, #0F766E);
+      color: #fff; display: flex; flex-direction: column; justify-content: center; text-align: center;
+    }
+    .slide-placeholder h3 { font-size: 17px; margin-bottom: 6px; }
+    .slide-placeholder p { font-size: 13px; opacity: 0.95; }
+    .slide-blood {
+      width: 100%; height: 100%; padding: 16px;
+      background: linear-gradient(135deg, #B91C1C, #DC2626);
+      color: #fff; display: flex; flex-direction: column; justify-content: center; cursor: pointer;
+    }
+    .slide-blood .tag {
+      display: inline-block; background: #fff; color: var(--danger);
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;
+      width: fit-content; margin-bottom: 6px;
+    }
+    .slide-blood h3 { font-size: 17px; margin-bottom: 4px; }
+    .slide-blood p { font-size: 13px; opacity: 0.95; }
+    .slider-dots {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; z-index: 5;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.45); cursor: pointer; }
+    .dot.active { background: #fff; width: 18px; border-radius: 99px; }
+
+    /* Section Headings */
+    .section-title {
+      font-size: 16px; font-weight: 800; margin: 18px 0 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .back-btn {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; color: var(--text); margin-top: 14px; display: inline-flex; align-items: center; gap: 5px;
+    }
+
+    /* Category Grid */
+    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .cat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; cursor: pointer; transition: transform 0.15s;
+    }
+    .cat-card:active { transform: scale(0.98); }
+    .cat-card img { width: 100%; height: 105px; object-fit: cover; background: #E5E7EB; display: block; }
+    .cat-info { padding: 10px; text-align: center; }
+    .cat-info .en { font-size: 14px; font-weight: 700; }
+    .cat-info .ta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Store Cards */
+    .store-list { display: flex; flex-direction: column; gap: 10px; }
+    .store-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px; display: flex; gap: 12px; align-items: center; cursor: pointer;
+    }
+    .store-card.closed { opacity: 0.6; }
+    .store-thumb {
+      width: 66px; height: 66px; border-radius: 10px; object-fit: cover;
+      background: #E5E7EB; flex-shrink: 0;
+    }
+    .store-meta { flex: 1; min-width: 0; }
+    .store-meta h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .store-meta p { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+      border-radius: 99px; margin-top: 5px;
+    }
+    .badge-open { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-closed { background: var(--danger-light); color: var(--danger); }
+
+    /* Search Bar & Product Rows */
+    .search-input {
+      width: 100%; padding: 11px 14px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 14px; background: var(--card); margin: 10px 0 12px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .prod-list { display: flex; flex-direction: column; gap: 10px; }
+    .prod-row {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .prod-info .en { font-size: 15px; font-weight: 700; }
+    .prod-info .ta { font-size: 12px; color: var(--muted); }
+    .prod-info .unit { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .prod-right { text-align: right; flex-shrink: 0; }
+    .prod-price { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .add-btn {
+      background: var(--primary-light); color: var(--primary-dark); border: 1px solid var(--primary);
+      padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .qty-box {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--primary); color: #fff; border-radius: 8px; padding: 4px 8px;
+    }
+    .qty-box button {
+      background: transparent; border: none; color: #fff; font-size: 16px; font-weight: 800;
+      width: 22px; cursor: pointer;
+    }
+    .qty-box span { font-size: 14px; font-weight: 700; min-width: 16px; text-align: center; }
+
+    /* Floating Cart Bar */
+    .floating-cart {
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 512px; z-index: 60;
+      background: var(--primary); color: #fff; padding: 12px 16px;
+      border-radius: 12px; display: none; align-items: center; justify-content: space-between;
+      box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35); cursor: pointer;
+    }
+    .floating-cart.visible { display: flex; }
+    .floating-cart strong { font-size: 14px; }
+    .floating-cart span { font-size: 14px; font-weight: 800; }
+
+    /* Cart & Checkout */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
+    }
+    .bill-line { display: flex; justify-content: space-between; font-size: 14px; margin: 6px 0; }
+    .bill-total {
+      display: flex; justify-content: space-between; font-size: 16px; font-weight: 800;
+      border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 10px;
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 9px; font-size: 14px; background: #fff; outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--primary); }
+    .btn-primary {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; background: var(--danger); color: #fff; border: none;
+      padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-outline {
+      width: 100%; background: #fff; color: var(--text); border: 1px solid var(--border);
+      padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Running Caption */
+    .ticker-wrap {
+      background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
+      border-radius: 10px; overflow: hidden; white-space: nowrap; padding: 8px 0; margin-top: 10px;
+    }
+    .ticker-text {
+      display: inline-block; padding-left: 100%; font-size: 13px; font-weight: 600;
+      animation: marquee 18s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Blood Donors */
+    .blood-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+    .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .pill {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--card); font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .pill.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .donor-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+    }
+    .blood-badge {
+      background: var(--danger-light); color: var(--danger); font-weight: 800;
+      font-size: 14px; width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .call-btn {
+      background: var(--primary); color: #fff; text-decoration: none;
+      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 70;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; text-decoration: none; position: relative; min-width: 70px;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 20px; line-height: 1; }
+    .cart-dot {
+      position: absolute; top: -3px; right: 14px;
+      background: var(--danger); color: #fff; font-size: 10px; font-weight: 800;
+      min-width: 17px; height: 17px; border-radius: 99px;
+      display: none; align-items: center; justify-content: center; padding: 0 4px;
+    }
+    .cart-dot.visible { display: flex; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 440px; max-height: 88vh;
+      overflow-y: auto; border-radius: 16px; padding: 18px;
+    }
+    .modal h3 { font-size: 17px; margin-bottom: 10px; }
+    .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="showTab('home')" style="cursor:pointer;">
+        <h1>Parthibanur Mart</h1>
+        <span>Parthibanur • 623608</span>
+      </div>
+      <!-- Red Urgent Blood Horn (Visible ONLY when active blood requests exist) -->
+      <button id="bloodHornBtn" class="blood-horn-btn" onclick="openBloodAlertModal()">
+        📢 Urgent Blood
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== VIEW 1: HOME (ADS + CATEGORIES) ==================== -->
+    <section id="view-home" class="view active">
+      <div class="slider-wrap" id="adSlider"></div>
+
+      <div class="section-title">
+        <span>Shop by Category</span>
+      </div>
+      <div class="cat-grid" id="categoryGrid">
+        <div class="empty-state">Loading categories...</div>
+      </div>
+
+      <div class="card" style="margin-top: 18px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:14px; font-weight:800;">Own a shop in Parthibanur?</div>
+          <div style="font-size:12px; color:var(--muted);">List your store & start getting local orders.</div>
+        </div>
+        <a href="/owner" style="background:var(--primary); color:#fff; text-decoration:none; padding:9px 14px; border-radius:9px; font-size:13px; font-weight:700; white-space:nowrap;">
+          List Store
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: STORES IN CATEGORY ==================== -->
+    <section id="view-stores" class="view">
+      <button class="back-btn" onclick="showTab('home')">← Categories</button>
+      <div class="section-title" id="storesCategoryTitle">Stores</div>
+      <div class="store-list" id="storeList"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: STORE PRODUCTS ==================== -->
+    <section id="view-products" class="view">
+      <button class="back-btn" onclick="openCategory(currentCategoryId, currentCategoryName)">← Stores</button>
+      <div class="card" style="margin-top:12px;">
+        <h2 id="storeTitle" style="font-size:18px;"></h2>
+        <p id="storeAddress" style="font-size:13px; color:var(--muted); margin-top:3px;"></p>
+      </div>
+      <input type="text" id="productSearch" class="search-input" placeholder="Search items (e.g. Biryani, Dosa, Sugar)..." oninput="renderProducts()" />
+      <div class="prod-list" id="productList"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: CART & CHECKOUT ==================== -->
+    <section id="view-cart" class="view">
+      <div class="section-title">Your Cart</div>
+      <div id="cartContent"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: BLOOD DONORS ==================== -->
+    <section id="view-blood" class="view">
+      <div class="section-title">Blood Donors — இரத்த தானம்</div>
+      <div class="blood-actions">
+        <button class="btn-primary" style="font-size:13px; padding:11px;" onclick="openModal('modalDonor')">+ Add Your Contribution</button>
+        <button class="btn-danger" style="font-size:13px; padding:11px;" onclick="openModal('modalBloodReq')">📢 Need Blood (Urgent)</button>
+      </div>
+
+      <div class="pill-row" id="bloodFilterPills"></div>
+      <div id="donorList"></div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING CART BAR (Instamart / Zepto Style) -->
+  <div id="floatingCart" class="floating-cart" onclick="showTab('cart')">
+    <strong id="floatingCartInfo">0 Items • ₹0</strong>
+    <span>View Cart →</span>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="showTab('home')">
+      <span class="nav-icon">🏠</span><span>Home</span>
+    </button>
+    <button class="nav-item" id="nav-blood" onclick="showTab('blood')">
+      <span class="nav-icon">🩸</span><span>Blood</span>
+    </button>
+    <button class="nav-item" id="nav-cart" onclick="showTab('cart')">
+      <span class="nav-icon">🛒</span><span>Cart</span>
+      <span id="cartDot" class="cart-dot">0</span>
+    </button>
+    <a class="nav-item" href="/owner">
+      <span class="nav-icon">🏪</span><span>List Store</span>
+    </a>
+  </nav>
+
+  <!-- ==================== MODAL: URGENT BLOOD DETAILS ==================== -->
+  <div id="modalBloodAlerts" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="color:var(--danger);">📢 Urgent Blood Requests</h3>
+      <div id="bloodAlertList"></div>
+      <button class="btn-outline" style="margin-top:12px;" onclick="closeModal('modalBloodAlerts')">Close</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD BLOOD DONOR ==================== -->
+  <div id="modalDonor" class="modal-backdrop">
+    <div class="modal">
+      <h3>Add Your Blood Contribution</h3>
+      <form onsubmit="submitDonor(event)">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="donorName" required placeholder="Enter your name" />
+        </div>
+        <div class="form-group">
+          <label>Mobile Number *</label>
+          <input type="tel" id="donorMobile" required placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group">
+          <label>Blood Group *</label>
+          <select id="donorGroup" required>
+            <option value="">Select Blood Group</option>
+            <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-outline" onclick="closeModal('modalDonor')">Cancel</button>
+          <button type="submit" class="btn-primary">Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEED BLOOD REQUEST ==================== -->
+  <div id="modalBloodReq" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="color:var(--danger);">Urgent Blood Request</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        This will immediately appear at the top of the website and activate the red urgent alert.
+      </p>
+      <form onsubmit="submitBloodRequest(event)">
+        <div class="form-group">
+          <label>Patient Name *</label>
+          <input type="text" id="reqPatient" required placeholder="Patient name" />
+        </div>
+        <div class="form-group">
+          <label>Blood Group Needed *</label>
+          <select id="reqGroup" required>
+            <option value="">Select Blood Group</option>
+            <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Units (Optional)</label>
+          <input type="text" id="reqUnits" placeholder="e.g. 2 Units" />
+        </div>
+        <div class="form-group">
+          <label>Hospital Name & Address *</label>
+          <textarea id="reqHospital" rows="2" required placeholder="Hospital name, city/area"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Contact Mobile Number *</label>
+          <input type="tel" id="reqMobile" required placeholder="Attender mobile number" />
+        </div>
+        <div class="form-group">
+          <label>Other Details (Optional)</label>
+          <input type="text" id="reqNotes" placeholder="Any extra info" />
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-outline" onclick="closeModal('modalBloodReq')">Cancel</button>
+          <button type="submit" class="btn-danger">Post Urgent Alert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM ORDER ==================== -->
+  <div id="modalConfirmOrder" class="modal-backdrop">
+    <div class="modal">
+      <h3>Confirm Your Order</h3>
+      <p style="font-size:14px; color:var(--text); margin-bottom:10px;">
+        Once you click <b>Confirm</b>, your order will be placed and sent directly to the shop owner.
+      </p>
+      <div style="background:var(--primary-light); color:var(--primary-dark); padding:10px; border-radius:9px; font-size:13px; font-weight:700; margin-bottom:10px;">
+        💵 Cash on Delivery: Pay ₹<span id="confirmTotalAmt">0</span> to the delivery partner after receiving your order.
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="btn-outline" onclick="closeModal('modalConfirmOrder')">Cancel</button>
+        <button type="button" id="btnFinalPlaceOrder" class="btn-primary" onclick="placeOrderFinal()">Confirm Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // APP STATE
+    // ==========================================
+    let settings = { delivery_fee: "20", ad_contact_email: "", ad_contact_mobile: "", customer_cart_caption: "" };
+    let categories = [];
+    let ads = [];
+    let bloodRequests = [];
+    let currentCategoryId = null;
+    let currentCategoryName = "";
+    let currentStore = null;
+    let currentProducts = [];
+    let selectedBloodFilter = "All";
+
+    // Cart stored in localStorage: { store_id, store_name, items: [{ inventory_id, name_en, name_ta, unit, price, qty }] }
+    let cart = JSON.parse(localStorage.getItem("pmart_cart") || "null") || { store_id: null, store_name: "", items: [] };
+    let sliderTimer = null;
+    let currentSlideIdx = 0;
+
+    function saveCart() {
+      localStorage.setItem("pmart_cart", JSON.stringify(cart));
+      updateCartBars();
+    }
+
+    // ==========================================
+    // INITIALIZE APP
+    // ==========================================
+    async function initApp() {
+      try {
+        const res = await fetch("/api/public/bootstrap");
+        const data = await res.json();
+        settings = data.settings || settings;
+        categories = data.categories || [];
+        ads = data.ads || [];
+        bloodRequests = data.blood_requests || [];
+
+        renderBloodHorn();
+        renderSlider();
+        renderCategories();
+        updateCartBars();
+      } catch (err) {
+        document.getElementById("categoryGrid").innerHTML = `<div class="empty-state">Unable to load store data. Please refresh.</div>`;
+      }
+    }
+
+    // ==========================================
+    // NAVIGATION
+    // ==========================================
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      window.scrollTo(0, 0);
+    }
+
+    function showTab(tab) {
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      if (tab === "home") {
+        document.getElementById("nav-home").classList.add("active");
+        showView("view-home");
+      } else if (tab === "blood") {
+        document.getElementById("nav-blood").classList.add("active");
+        showView("view-blood");
+        renderBloodFilters();
+        loadDonors();
+      } else if (tab === "cart") {
+        document.getElementById("nav-cart").classList.add("active");
+        showView("view-cart");
+        renderCartPage();
+      }
+      updateCartBars();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    // ==========================================
+    // RED BLOOD HORN & AD SLIDER
+    // ==========================================
+    function renderBloodHorn() {
+      const btn = document.getElementById("bloodHornBtn");
+      if (bloodRequests.length > 0) {
+        btn.classList.add("visible");
+        btn.textContent = `📢 Urgent Blood (${bloodRequests.length})`;
+      } else {
+        btn.classList.remove("visible");
+      }
+    }
+
+    function openBloodAlertModal() {
+      const box = document.getElementById("bloodAlertList");
+      box.innerHTML = bloodRequests.map(r => `
+        <div class="card" style="border-left:4px solid var(--danger);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:15px;">${escapeHtml(r.patient_name)}</strong>
+            <span class="badge badge-closed" style="font-size:13px;">${escapeHtml(r.blood_group)}</span>
+          </div>
+          ${r.units ? `<div style="font-size:13px; margin-top:4px;"><b>Units:</b> ${escapeHtml(r.units)}</div>` : ""}
+          <div style="font-size:13px; margin-top:4px;"><b>Hospital:</b> ${escapeHtml(r.hospital_address)}</div>
+          ${r.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:4px;">${escapeHtml(r.notes)}</div>` : ""}
+          <div style="margin-top:10px;">
+            <a href="tel:${escapeHtml(r.mobile)}" class="call-btn" style="background:var(--danger); display:inline-block;">📞 Call ${escapeHtml(r.mobile)}</a>
+          </div>
+        </div>
+      `).join("");
+      openModal("modalBloodAlerts");
+    }
+
+    function renderSlider() {
+      const container = document.getElementById("adSlider");
+      const slides = [];
+
+      // 1. Priority Urgent Blood Alerts in Slider
+      bloodRequests.forEach(r => {
+        slides.push(`
+          <div class="slide-blood" onclick="openBloodAlertModal()">
+            <span class="tag">📢 URGENT BLOOD NEEDED: ${escapeHtml(r.blood_group)}</span>
+            <h3>${escapeHtml(r.patient_name)} ${r.units ? `(${escapeHtml(r.units)})` : ""}</h3>
+            <p>${escapeHtml(r.hospital_address)} • Tap for contact</p>
+          </div>
+        `);
+      });
+
+      // 2. Admin Uploaded Ad Banners
+      ads.forEach(ad => {
+        slides.push(`<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || 'Ad')}" />`);
+      });
+
+      // 3. Default "Post Your Ad" Slide
+      slides.push(`
+        <div class="slide-placeholder">
+          <h3>📢 Advertise Your Shop Here!</h3>
+          <p>Post your ad on Parthibanur Mart homepage.<br>Contact: <b>${escapeHtml(settings.ad_contact_email)}</b> | <b>${escapeHtml(settings.ad_contact_mobile)}</b></p>
+        </div>
+      `);
+
+      container.innerHTML =
+        slides.map((html, i) => `<div class="slide ${i === 0 ? "active" : ""}">${html}</div>`).join("") +
+        `<div class="slider-dots">${slides.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" onclick="goToSlide(${i})"></span>`).join("")}</div>`;
+
+      currentSlideIdx = 0;
+      if (sliderTimer) clearInterval(sliderTimer);
+      if (slides.length > 1) {
+        sliderTimer = setInterval(() => goToSlide((currentSlideIdx + 1) % slides.length), 4000);
+      }
+    }
+
+    function goToSlide(idx) {
+      const slideEls = document.querySelectorAll("#adSlider .slide");
+      const dotEls = document.querySelectorAll("#adSlider .dot");
+      if (!slideEls.length) return;
+      slideEls.forEach((el, i) => el.classList.toggle("active", i === idx));
+      dotEls.forEach((el, i) => el.classList.toggle("active", i === idx));
+      currentSlideIdx = idx;
+    }
+
+    // ==========================================
+    // CATEGORIES, STORES & PRODUCTS
+    // ==========================================
+    function renderCategories() {
+      const grid = document.getElementById("categoryGrid");
+      if (!categories.length) {
+        grid.innerHTML = `<div class="empty-state">No categories available yet.</div>`;
+        return;
+      }
+      grid.innerHTML = categories.map(c => `
+        <div class="cat-card" onclick="openCategory(${c.id}, '${escapeJs(c.name_en)}')">
+          <img src="${escapeHtml(c.image_url || 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=400')}" alt="${escapeHtml(c.name_en)}" />
+          <div class="cat-info">
+            <div class="en">${escapeHtml(c.name_en)}</div>
+            ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function openCategory(catId, catName) {
+      currentCategoryId = catId;
+      currentCategoryName = catName;
+      document.getElementById("storesCategoryTitle").textContent = catName;
+      document.getElementById("storeList").innerHTML = `<div class="empty-state">Loading stores...</div>`;
+      showView("view-stores");
+
+      const res = await fetch(`/api/public/categories/${catId}/stores`);
+      const data = await res.json();
+      const stores = data.stores || [];
+
+      if (!stores.length) {
+        document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} yet.</div>`;
+        return;
+      }
+
+      document.getElementById("storeList").innerHTML = stores.map(s => `
+        <div class="store-card ${s.is_open ? "" : "closed"}" onclick="openStore(${s.id}, ${s.is_open})">
+          <img class="store-thumb" src="${escapeHtml(s.image_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200')}" alt="${escapeHtml(s.store_name)}" />
+          <div class="store-meta">
+            <h3>${escapeHtml(s.store_name)}</h3>
+            <p>${escapeHtml(s.address)}</p>
+            <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function openStore(storeId, isOpen) {
+      if (!isOpen) {
+        alert("This store is currently closed.");
+        return;
+      }
+      document.getElementById("productSearch").value = "";
+      document.getElementById("productList").innerHTML = `<div class="empty-state">Loading menu...</div>`;
+      showView("view-products");
+
+      const res = await fetch(`/api/public/stores/${storeId}/products`);
+      const data = await res.json();
+      currentStore = data.store;
+      currentProducts = data.products || [];
+
+      document.getElementById("storeTitle").textContent = currentStore.store_name;
+      document.getElementById("storeAddress").textContent = currentStore.address;
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById("productSearch").value || "").toLowerCase();
+      const filtered = currentProducts.filter(p =>
+        (p.name_en || "").toLowerCase().includes(q) || (p.name_ta || "").toLowerCase().includes(q)
+      );
+      const list = document.getElementById("productList");
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state">No items available right now.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(p => {
+        const inCart = cart.store_id === currentStore.id
+          ? cart.items.find(i => i.inventory_id === p.inventory_id)
+          : null;
+        return `
+          <div class="prod-row">
+            <div class="prod-info">
+              <div class="en">${escapeHtml(p.name_en)}</div>
+              ${p.name_ta ? `<div class="ta">${escapeHtml(p.name_ta)}</div>` : ""}
+              <div class="unit">${escapeHtml(p.unit)}</div>
+            </div>
+            <div class="prod-right">
+              <div class="prod-price">₹${p.price}</div>
+              ${inCart
+                ? `<div class="qty-box">
+                     <button onclick="changeQty(${p.inventory_id}, -1)">−</button>
+                     <span>${inCart.qty}</span>
+                     <button onclick="changeQty(${p.inventory_id}, 1)">+</button>
+                   </div>`
+                : `<button class="add-btn" onclick="addToCart(${p.inventory_id})">+ ADD</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==========================================
+    // CART LOGIC (STRICT 1 STORE PER CART)
+    // ==========================================
+    function addToCart(inventoryId) {
+      const prod = currentProducts.find(p => p.inventory_id === inventoryId);
+      if (!prod) return;
+
+      if (cart.items.length > 0 && cart.store_id !== currentStore.id) {
+        const ok = confirm(`Your cart has items from "${cart.store_name}". Clear cart and switch to "${currentStore.store_name}"?`);
+        if (!ok) return;
+        cart = { store_id: currentStore.id, store_name: currentStore.store_name, items: [] };
+      }
+
+      cart.store_id = currentStore.id;
+      cart.store_name = currentStore.store_name;
+      const existing = cart.items.find(i => i.inventory_id === inventoryId);
+      if (existing) existing.qty += 1;
+      else cart.items.push({ ...prod, qty: 1 });
+
+      saveCart();
+      renderProducts();
+    }
+
+    function changeQty(inventoryId, delta) {
+      const idx = cart.items.findIndex(i => i.inventory_id === inventoryId);
+      if (idx === -1) return;
+      cart.items[idx].qty += delta;
+      if (cart.items[idx].qty <= 0) cart.items.splice(idx, 1);
+      if (cart.items.length === 0) cart = { store_id: null, store_name: "", items: [] };
+
+      saveCart();
+      if (document.getElementById("view-products").classList.contains("active")) renderProducts();
+      if (document.getElementById("view-cart").classList.contains("active")) renderCartPage();
+    }
+
+    function updateCartBars() {
+      const totalQty = cart.items.reduce((sum, i) => sum + i.qty, 0);
+      const subtotal = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const dot = document.getElementById("cartDot");
+      const bar = document.getElementById("floatingCart");
+
+      dot.textContent = totalQty;
+      dot.classList.toggle("visible", totalQty > 0);
+
+      const onCartPage = document.getElementById("view-cart").classList.contains("active");
+      bar.classList.toggle("visible", totalQty > 0 && !onCartPage);
+      document.getElementById("floatingCartInfo").textContent = `${totalQty} Item${totalQty > 1 ? "s" : ""} • ₹${subtotal}`;
+    }
+
+    function renderCartPage() {
+      const box = document.getElementById("cartContent");
+      if (!cart.items.length) {
+        box.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size:40px; margin-bottom:10px;">🛒</div>
+            Your cart is empty.<br><br>
+            <button class="btn-primary" style="max-width:200px;" onclick="showTab('home')">Browse Stores</button>
+          </div>
+        `;
+        return;
+      }
+
+      const subtotal = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const deliveryFee = parseFloat(settings.delivery_fee || "20");
+      const grandTotal = subtotal + deliveryFee;
+
+      box.innerHTML = `
+        <div class="card">
+          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Ordering from <b style="color:var(--text);">${escapeHtml(cart.store_name)}</b></div>
+          ${cart.items.map(i => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F3F4F6;">
+              <div>
+                <div style="font-size:14px; font-weight:700;">${escapeHtml(i.name_en)}</div>
+                <div style="font-size:12px; color:var(--muted);">${escapeHtml(i.unit)} • ₹${i.price}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="qty-box">
+                  <button onclick="changeQty(${i.inventory_id}, -1)">−</button>
+                  <span>${i.qty}</span>
+                  <button onclick="changeQty(${i.inventory_id}, 1)">+</button>
+                </div>
+                <strong style="min-width:48px; text-align:right;">₹${i.price * i.qty}</strong>
+              </div>
+            </div>
+          `).join("")}
+
+          <div style="margin-top:12px;">
+            <div class="bill-line"><span>Items Subtotal</span><span>₹${subtotal}</span></div>
+            <div class="bill-line"><span>Delivery Charge</span><span>₹${deliveryFee}</span></div>
+            <div class="bill-total"><span>Total Payable (Cash on Delivery)</span><span style="color:var(--primary);">₹${grandTotal}</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:15px; margin-bottom:10px;">Delivery Details (No Account Needed)</h3>
+          <form id="checkoutForm" onsubmit="openConfirmOrder(event, ${grandTotal})">
+            <div class="form-group">
+              <label>Your Name *</label>
+              <input type="text" id="custName" required placeholder="Enter your name" />
+            </div>
+            <div class="form-group">
+              <label>Mobile Number *</label>
+              <input type="tel" id="custMobile" required placeholder="10-digit mobile number" />
+            </div>
+            <div class="form-group">
+              <label>Full Delivery Address *</label>
+              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark, Parthibanur"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Email (Optional — enter to receive delivery status)</label>
+              <input type="email" id="custEmail" placeholder="yourname@gmail.com (optional)" />
+            </div>
+            <button type="submit" class="btn-primary">Order Now • ₹${grandTotal}</button>
+          </form>
+
+          <div class="ticker-wrap">
+            <div class="ticker-text">${escapeHtml(settings.customer_cart_caption)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openConfirmOrder(e, grandTotal) {
+      e.preventDefault();
+      document.getElementById("confirmTotalAmt").textContent = grandTotal;
+      openModal("modalConfirmOrder");
+    }
+
+    async function placeOrderFinal() {
+      const btn = document.getElementById("btnFinalPlaceOrder");
+      btn.disabled = true;
+      btn.textContent = "Placing...";
+
+      try {
+        const res = await fetch("/api/public/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            store_id: cart.store_id,
+            customer_name: document.getElementById("custName").value,
+            customer_mobile: document.getElementById("custMobile").value,
+            customer_address: document.getElementById("custAddress").value,
+            customer_email: document.getElementById("custEmail").value,
+            items: cart.items.map(i => ({ inventory_id: i.inventory_id, qty: i.qty })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Order failed");
+
+        closeModal("modalConfirmOrder");
+        cart = { store_id: null, store_name: "", items: [] };
+        saveCart();
+
+        document.getElementById("cartContent").innerHTML = `
+          <div class="card" style="text-align:center; padding:28px 16px;">
+            <div style="font-size:44px; margin-bottom:10px;">✅</div>
+            <h2 style="color:var(--primary); margin-bottom:6px;">Order #${data.order_id} Placed!</h2>
+            <p style="font-size:14px; color:var(--muted); margin-bottom:14px;">
+              Your order has been sent to the shop owner.<br>
+              Please pay <b>₹${data.total_amount}</b> in cash when your order arrives.
+            </p>
+            <button class="btn-primary" onclick="showTab('home')">Back to Home</button>
+          </div>
+        `;
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Confirm Order";
+      }
+    }
+
+    // ==========================================
+    // BLOOD DONORS & REQUESTS
+    // ==========================================
+    function renderBloodFilters() {
+      const groups = ["All", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+      document.getElementById("bloodFilterPills").innerHTML = groups.map(g => `
+        <button class="pill ${selectedBloodFilter === g ? "active" : ""}" onclick="setBloodFilter('${g}')">${g}</button>
+      `).join("");
+    }
+
+    function setBloodFilter(group) {
+      selectedBloodFilter = group;
+      renderBloodFilters();
+      loadDonors();
+    }
+
+    async function loadDonors() {
+      const url = selectedBloodFilter === "All"
+        ? "/api/public/blood/donors"
+        : `/api/public/blood/donors?blood_group=${encodeURIComponent(selectedBloodFilter)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const donors = data.donors || [];
+
+      const box = document.getElementById("donorList");
+      if (!donors.length) {
+        box.innerHTML = `<div class="empty-state">No donors listed for ${escapeHtml(selectedBloodFilter)} yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = donors.map(d => `
+        <div class="donor-card">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="blood-badge">${escapeHtml(d.blood_group)}</div>
+            <div>
+              <div style="font-size:15px; font-weight:700;">${escapeHtml(d.name)}</div>
+              <div style="font-size:13px; color:var(--muted);">${escapeHtml(d.mobile)}</div>
+            </div>
+          </div>
+          <a href="tel:${escapeHtml(d.mobile)}" class="call-btn">📞 Call</a>
+        </div>
+      `).join("");
+    }
+
+    async function submitDonor(e) {
+      e.preventDefault();
+      const res = await fetch("/api/public/blood/donors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("donorName").value,
+          mobile: document.getElementById("donorMobile").value,
+          blood_group: document.getElementById("donorGroup").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed");
+      e.target.reset();
+      closeModal("modalDonor");
+      loadDonors();
+      alert(data.message);
+    }
+
+    async function submitBloodRequest(e) {
+      e.preventDefault();
+      const res = await fetch("/api/public/blood/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patient_name: document.getElementById("reqPatient").value,
+          blood_group: document.getElementById("reqGroup").value,
+          units: document.getElementById("reqUnits").value,
+          hospital_address: document.getElementById("reqHospital").value,
+          mobile: document.getElementById("reqMobile").value,
+          notes: document.getElementById("reqNotes").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || "Failed");
+      e.target.reset();
+      closeModal("modalBloodReq");
+      await initApp(); // Immediately shows red horn & top banner slide
+      alert(data.message);
+    }
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#39;");
+    }
+    function escapeJs(str) {
+      return String(str || "").replace(/'/g, "\\'");
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
