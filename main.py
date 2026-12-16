@@ -166,19 +166,22 @@ def send_customer_delivered_email(order: dict, store_name: str):
 # ==========================================
 # FRONTEND HTML ROUTES
 # ==========================================
+# ==========================================
+# FRONTEND HTML ROUTES
+# ==========================================
 @app.get("/", response_class=HTMLResponse)
 def page_customer(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
 
 @app.get("/owner", response_class=HTMLResponse)
 def page_owner(request: Request):
-    return templates.TemplateResponse("owner.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="owner.html")
 
 
 @app.get("/admin", response_class=HTMLResponse)
 def page_admin(request: Request):
-    return templates.TemplateResponse("admin.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="admin.html")
 
 
 # ==========================================
