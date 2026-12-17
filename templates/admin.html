@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,112 +27,470 @@
       --radius: 13px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
-    .container { max-width: 920px; margin: 0 auto; padding: 0 14px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
 
     header {
-      position: sticky; top: 0; z-index: 50;
-      background: #111827; color: #fff; padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #111827;
+      color: #fff;
+      padding: 12px 14px;
     }
+
     .header-inner {
-      max-width: 920px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .header-inner h1 { font-size: 17px; font-weight: 800; }
-    .header-inner span { font-size: 11px; color: #9CA3AF; }
-    .header-links { display: flex; gap: 8px; }
+
+    .header-inner h1 {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .header-inner span {
+      font-size: 11px;
+      color: #9CA3AF;
+    }
+
+    .header-links {
+      display: flex;
+      gap: 8px;
+    }
+
     .hdr-btn {
-      text-decoration: none; color: #fff; background: #374151; border: none;
-      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      background: #374151;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 15px; margin-top: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-top: 14px;
     }
-    .card h2 { font-size: 16px; margin-bottom: 10px; }
-    .card h3 { font-size: 15px; margin-bottom: 8px; }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .card h3 {
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
 
     /* Stat Grid */
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
-    .stat-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px;
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
     }
-    .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
-    .stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--text); }
-    .stat-val.warn { color: #B45309; }
-    .stat-val.red { color: var(--danger); }
-    .stat-val.green { color: var(--primary); }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .stat-val.warn {
+      color: #B45309;
+    }
+
+    .stat-val.red {
+      color: var(--danger);
+    }
+
+    .stat-val.green {
+      color: var(--primary);
+    }
 
     /* Navigation Tabs */
     .tab-row {
-      display: flex; gap: 7px; overflow-x: auto; padding: 14px 0 4px;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 14px 0 4px;
     }
+
     .tab-btn {
-      padding: 8px 14px; border-radius: 99px; border: 1px solid var(--border);
-      background: var(--card); font-size: 13px; font-weight: 700; color: var(--muted);
-      cursor: pointer; white-space: nowrap;
+      padding: 8px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .tab-btn.active { background: #111827; color: #fff; border-color: #111827; }
+
+    .tab-btn.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
 
     /* Form Controls */
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .form-group { margin-bottom: 10px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    .form-group input, .form-group select, .form-group textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 13px; background: #fff; outline: none;
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
     }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--primary);
+    }
 
     /* Buttons & Badges */
     .btn {
-      border: none; padding: 8px 13px; border-radius: 8px; font-size: 12px;
-      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-blue { background: var(--blue-light); color: var(--blue); border: 1px solid #BFDBFE; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-full { width: 100%; justify-content: center; padding: 11px; font-size: 14px; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-blue {
+      background: var(--blue-light);
+      color: var(--blue);
+      border: 1px solid #BFDBFE;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+      padding: 11px;
+      font-size: 14px;
+    }
 
     .badge {
-      display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
     }
-    .badge-green { background: var(--primary-light); color: var(--primary-dark); }
-    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
-    .badge-red { background: var(--danger-light); color: var(--danger); }
-    .badge-gray { background: #F3F4F6; color: var(--muted); }
+
+    .badge-green {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-red {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .badge-gray {
+      background: #F3F4F6;
+      color: var(--muted);
+    }
 
     /* Row Items */
     .row-card {
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      margin-bottom: 10px; background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
     }
-    .row-flex {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
-    }
-    .actions-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; align-items: center; }
 
-    .ad-thumb { width: 140px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
-    .cat-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; background: #E5E7EB; }
+    .row-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+      align-items: center;
+    }
+
+    .ad-thumb {
+      width: 140px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .cat-thumb {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #E5E7EB;
+    }
 
     /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
-      display: none; align-items: center; justify-content: center; padding: 14px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff; width: 100%; max-width: 620px; max-height: 88vh;
-      overflow-y: auto; border-radius: 14px; padding: 18px;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
     }
 
-    .hidden { display: none !important; }
-    .empty { text-align: center; padding: 24px; color: var(--muted); font-size: 13px; }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Custom Small UI Popup */
+    .ui-popup-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+
+    .ui-popup-backdrop[hidden] {
+      display: none !important;
+    }
+
+    .ui-popup-box {
+      width: 100%;
+      max-width: 340px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-top: 4px solid #2563eb;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      font-family: inherit;
+    }
+
+    .ui-popup-box.type-warning {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      border-top-color: #f59e0b;
+    }
+
+    .ui-popup-box.type-success {
+      border-top-color: #16a34a;
+    }
+
+    .ui-popup-box.type-error {
+      border-top-color: #dc2626;
+    }
+
+    .ui-popup-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .ui-popup-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .ui-popup-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .ui-popup-box.type-warning .ui-popup-title {
+      color: #92400e;
+    }
+
+    .ui-popup-msg {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #374151;
+      margin: 0 0 14px 0;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .ui-popup-input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13.5px;
+      margin: 0 0 14px 0;
+      outline: none;
+      background: #ffffff;
+    }
+
+    .ui-popup-input:focus {
+      border-color: #2563eb;
+    }
+
+    .ui-popup-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .ui-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .ui-btn-cancel {
+      background: #ffffff;
+      color: #374151;
+      border-color: #d1d5db;
+    }
+
+    .ui-btn-warn {
+      background: #f59e0b;
+      color: #111827;
+    }
+
+    .ui-btn-info {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .ui-btn-success {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .ui-btn-error {
+      background: #dc2626;
+      color: #ffffff;
+    }
   </style>
 </head>
+
 <body>
 
   <header>
@@ -201,7 +560,8 @@
         <div class="card">
           <h2>Stores & Approval Queue</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-            Assign a category and click <b>Approve</b> to make a store live. You can also edit prices on a shopkeeper's behalf or reset their password.
+            Assign a category and click <b>Approve</b> to make a store live. You can also edit prices on a shopkeeper's
+            behalf or reset their password.
           </p>
           <div id="adminStoreList"></div>
         </div>
@@ -391,7 +751,134 @@
     </div>
   </div>
 
+  <!-- ==================== CUSTOM UI POPUP ==================== -->
+  <div id="uiPopupBackdrop" class="ui-popup-backdrop" hidden>
+    <div id="uiPopupBox" class="ui-popup-box" role="dialog" aria-modal="true" aria-labelledby="uiPopupTitle">
+      <div class="ui-popup-header">
+        <span id="uiPopupIcon" class="ui-popup-icon">⚠️</span>
+        <div id="uiPopupTitle" class="ui-popup-title">Warning</div>
+      </div>
+      <p id="uiPopupMsg" class="ui-popup-msg"></p>
+      <input type="text" id="uiPopupInput" class="ui-popup-input" style="display:none;" autocomplete="off" />
+      <div class="ui-popup-actions">
+        <button type="button" id="uiPopupCancel" class="ui-btn ui-btn-cancel">Cancel</button>
+        <button type="button" id="uiPopupOk" class="ui-btn ui-btn-warn">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // ==========================================
+    // CUSTOM UI POPUP (REPLACES CHROME ALERTS/CONFIRMS/PROMPTS)
+    // ==========================================
+    let _uiPopupCancelFn = null;
+
+    function _openUiPopup({
+      title,
+      message,
+      type = "warning",
+      okText = "OK",
+      showCancel = false,
+      showInput = false,
+      placeholder = "",
+    }) {
+      if (_uiPopupCancelFn) _uiPopupCancelFn();
+
+      const backdrop = document.getElementById("uiPopupBackdrop");
+      const box = document.getElementById("uiPopupBox");
+      const iconEl = document.getElementById("uiPopupIcon");
+      const titleEl = document.getElementById("uiPopupTitle");
+      const msgEl = document.getElementById("uiPopupMsg");
+      const inputEl = document.getElementById("uiPopupInput");
+      const cancelBtn = document.getElementById("uiPopupCancel");
+      const okBtn = document.getElementById("uiPopupOk");
+
+      const icons = { warning: "⚠️", info: "ℹ️", success: "✅", error: "❌" };
+      const btnClasses = {
+        warning: "ui-btn ui-btn-warn",
+        info: "ui-btn ui-btn-info",
+        success: "ui-btn ui-btn-success",
+        error: "ui-btn ui-btn-error",
+      };
+
+      box.className = `ui-popup-box type-${type}`;
+      iconEl.textContent = icons[type] || "ℹ️";
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      okBtn.textContent = okText;
+      okBtn.className = btnClasses[type] || "ui-btn ui-btn-info";
+      cancelBtn.style.display = showCancel ? "inline-block" : "none";
+
+      inputEl.style.display = showInput ? "block" : "none";
+      inputEl.value = "";
+      inputEl.placeholder = placeholder;
+
+      backdrop.hidden = false;
+
+      return new Promise((resolve) => {
+        const close = (result) => {
+          backdrop.hidden = true;
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onBackdrop);
+          document.removeEventListener("keydown", onKey);
+          inputEl.removeEventListener("keydown", onInputKey);
+          _uiPopupCancelFn = null;
+          resolve(result);
+        };
+        const onOk = () => close(showInput ? inputEl.value : true);
+        const onCancel = () => close(showInput ? null : false);
+        const onBackdrop = (e) => { if (e.target === backdrop) onCancel(); };
+        const onKey = (e) => { if (e.key === "Escape") onCancel(); };
+        const onInputKey = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onOk();
+          }
+        };
+
+        _uiPopupCancelFn = onCancel;
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onBackdrop);
+        document.addEventListener("keydown", onKey);
+        inputEl.addEventListener("keydown", onInputKey);
+
+        if (showInput) {
+          inputEl.focus();
+        } else {
+          (showCancel ? cancelBtn : okBtn).focus();
+        }
+      });
+    }
+
+    function uiConfirm(message, title = "Warning", okText = "Yes, Delete") {
+      return _openUiPopup({ title, message, type: "warning", okText, showCancel: true });
+    }
+
+    function uiAlert(message, type = "info", title) {
+      const defaultTitles = { info: "Notice", success: "Done", warning: "Warning", error: "Error" };
+      return _openUiPopup({
+        title: title || defaultTitles[type] || "Notice",
+        message,
+        type,
+        okText: "OK",
+        showCancel: false,
+      });
+    }
+
+    function uiPrompt(message, title = "Enter Value", placeholder = "", okText = "Submit") {
+      return _openUiPopup({
+        title,
+        message,
+        type: "info",
+        okText,
+        showCancel: true,
+        showInput: true,
+        placeholder,
+      });
+    }
+
     let adminToken = localStorage.getItem("pmart_admin_token") || "";
     let allCategories = [];
     let currentInvStoreId = null;
@@ -412,7 +899,7 @@
         body: JSON.stringify({ password: document.getElementById("adminPasswordInput").value }),
       });
       const data = await res.json();
-      if (!res.ok) return alert(data.detail || "Login failed");
+      if (!res.ok) return await uiAlert(data.detail || "Login failed", "error", "Login Failed");
 
       adminToken = data.token;
       localStorage.setItem("pmart_admin_token", adminToken);
@@ -508,11 +995,11 @@
             </div>
             <div class="actions-row">
               ${s.status !== "approved"
-                ? `<button class="btn btn-primary" onclick="updateStore(${s.id}, 'approved', true)">✓ Approve Store</button>`
-                : `<button class="btn btn-outline" onclick="updateStore(${s.id}, 'approved', ${!s.is_open})">${s.is_open ? 'Force Close' : 'Force Open'}</button>
+            ? `<button class="btn btn-primary" onclick="updateStore(${s.id}, 'approved', true)">✓ Approve Store</button>`
+            : `<button class="btn btn-outline" onclick="updateStore(${s.id}, 'approved', ${!s.is_open})">${s.is_open ? 'Force Close' : 'Force Open'}</button>
                    <button class="btn btn-blue" onclick="openStoreInvModal(${s.id}, '${escapeJs(s.store_name)}')">Edit Prices</button>
                    <button class="btn btn-outline" onclick="updateStore(${s.id}, 'suspended', false)">Suspend</button>`
-              }
+          }
               <button class="btn btn-outline" onclick="saveStoreCategoryOnly(${s.id}, '${escapeJs(s.status)}', ${s.is_open})">Save Category</button>
               <button class="btn btn-outline" onclick="resetStorePass(${s.id}, '${escapeJs(s.store_name)}')">Reset Password</button>
               <button class="btn btn-danger" onclick="deleteStore(${s.id}, '${escapeJs(s.store_name)}')">Delete</button>
@@ -525,7 +1012,7 @@
     async function updateStore(storeId, status, isOpen) {
       const catVal = document.getElementById("storeCat_" + storeId).value;
       if (status === "approved" && !catVal) {
-        return alert("Please select an Assigned Category before approving this store.");
+        return await uiAlert("Please select an Assigned Category before approving this store.", "warning", "Category Required");
       }
       const res = await fetch(`/api/admin/stores/${storeId}`, {
         method: "PUT",
@@ -544,22 +1031,44 @@
         headers: authHeaders(),
         body: JSON.stringify({ status, category_id: catVal ? parseInt(catVal) : null, is_open: isOpen }),
       });
-      if (res.ok) { alert("Category saved!"); loadStores(); }
+      if (res.ok) {
+        await uiAlert("Category saved!", "success");
+        loadStores();
+      }
     }
 
     async function resetStorePass(storeId, name) {
-      const np = prompt(`Enter new password for "${name}":`);
-      if (!np || np.length < 4) return;
+      const np = await uiPrompt(
+        `Enter new password for "${name}" (minimum 4 characters):`,
+        "Reset Store Password",
+        "New password",
+        "Reset Password"
+      );
+      if (np === null) return;
+      const cleanPass = np.trim();
+      if (cleanPass.length < 4) {
+        return await uiAlert("Password must be at least 4 characters.", "warning");
+      }
       const res = await fetch(`/api/admin/stores/${storeId}/reset-password`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ new_password: np }),
+        body: JSON.stringify({ new_password: cleanPass }),
       });
-      if (res.ok) alert("Password reset successfully!");
+      if (res.ok) {
+        await uiAlert("Password reset successfully!", "success");
+      } else {
+        const d = await res.json().catch(() => ({}));
+        await uiAlert(d.detail || "Password reset failed.", "error");
+      }
     }
 
     async function deleteStore(storeId, name) {
-      if (!confirm(`Delete store "${name}" and all its products?`)) return;
+      const ok = await uiConfirm(
+        `Delete store "${name}" and all its products?\nThis cannot be undone from the admin panel.`,
+        "Warning: Delete Store",
+        "Yes, Delete"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/stores/${storeId}`, { method: "DELETE", headers: authHeaders() });
       await loadAdminPanel();
     }
@@ -616,7 +1125,7 @@
         }),
       });
       const data = await res.json();
-      if (!res.ok) return alert(data.detail || "Save failed");
+      if (!res.ok) return await uiAlert(data.detail || "Save failed", "error");
       it.inventory_id = data.inventory_id;
       btn.textContent = "Saved ✓";
       setTimeout(() => { btn.textContent = "Save"; }, 1000);
@@ -670,7 +1179,10 @@
           is_active: document.getElementById("catActive").value === "true",
         }),
       });
-      if (!res.ok) { const d = await res.json(); return alert(d.detail || "Failed"); }
+      if (!res.ok) {
+        const d = await res.json();
+        return await uiAlert(d.detail || "Failed", "error");
+      }
       e.target.reset();
       await loadCategories();
     }
@@ -687,7 +1199,12 @@
     }
 
     async function deleteCategory(catId, name) {
-      if (!confirm(`Delete category "${name}"?`)) return;
+      const ok = await uiConfirm(
+        `Delete category "${name}"?\nUse "Hide Category" instead if you only want to hide it from customers.`,
+        "Warning: Delete Category",
+        "Yes, Delete"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/categories/${catId}`, { method: "DELETE", headers: authHeaders() });
       await loadCategories();
     }
@@ -754,7 +1271,12 @@
     }
 
     async function deleteMasterProd(id) {
-      if (!confirm("Remove this product?")) return;
+      const ok = await uiConfirm(
+        "Remove this product from the master catalog?",
+        "Warning: Remove Product",
+        "Yes, Remove"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/master-products/${id}`, { method: "DELETE", headers: authHeaders() });
       loadMasterProducts();
     }
@@ -797,7 +1319,12 @@
     }
 
     async function deleteAd(id) {
-      if (!confirm("Remove this ad from homepage?")) return;
+      const ok = await uiConfirm(
+        "Remove this ad from the homepage?",
+        "Warning: Delete Ad",
+        "Yes, Delete"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/ads/${id}`, { method: "DELETE", headers: authHeaders() });
       loadAds();
     }
@@ -839,12 +1366,24 @@
     }
 
     async function deleteBloodReq(id) {
+      const ok = await uiConfirm(
+        "Mark this blood request as fulfilled and remove it?",
+        "Warning: Remove Blood Request",
+        "Yes, Remove"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/blood/requests/${id}`, { method: "DELETE", headers: authHeaders() });
       await loadAdminPanel();
       loadBlood();
     }
 
     async function deleteBloodDonor(id) {
+      const ok = await uiConfirm(
+        "Remove this registered blood donor?",
+        "Warning: Remove Donor",
+        "Yes, Remove"
+      );
+      if (!ok) return;
       await fetch(`/api/admin/blood/donors/${id}`, { method: "DELETE", headers: authHeaders() });
       loadBlood();
     }
@@ -873,16 +1412,23 @@
                 ${o.items.map(i => `${escapeHtml(i.name_en)} (${escapeHtml(i.unit)}) × ${i.qty} = ₹${i.line_total}`).join(" | ")}
               </div>
               ${o.status !== "delivered"
-                ? `<div class="actions-row"><button class="btn btn-primary" onclick="adminDeliverOrder(${o.id})">Mark Delivered ✓</button></div>`
-                : ""
-              }
+            ? `<div class="actions-row"><button class="btn btn-primary" onclick="adminDeliverOrder(${o.id})">Mark Delivered ✓</button></div>`
+            : ""
+          }
             </div>
           `).join("")
         : `<div class="empty">No orders placed yet.</div>`;
     }
 
     async function adminDeliverOrder(id) {
-      if (!confirm(`Mark Order #${id} as delivered?`)) return;
+      const ok = await _openUiPopup({
+        title: "Confirm Delivery",
+        message: `Mark Order #${id} as delivered?`,
+        type: "success",
+        okText: "Yes, Delivered",
+        showCancel: true,
+      });
+      if (!ok) return;
       await fetch(`/api/admin/orders/${id}/deliver`, { method: "POST", headers: authHeaders() });
       loadOrders();
     }
@@ -902,7 +1448,7 @@
           admin_support_text: document.getElementById("setSupportText").value,
         }),
       });
-      if (res.ok) alert("Settings saved live!");
+      if (res.ok) await uiAlert("Settings saved live!", "success");
     }
 
     // Copy-safe HTML Escapers
@@ -921,4 +1467,5 @@
     if (adminToken) loadAdminPanel();
   </script>
 </body>
+
 </html>
