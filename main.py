@@ -1147,7 +1147,7 @@ def admin_login(payload: AdminLoginIn):
     token = create_token(
         {
             "role": "admin",
-            "exp": (datetime.utcnow() + timedelta(days=7)).timestamp(),
+            "exp": (datetime.utcnow() + timedelta(hours=12)).timestamp(),
         }
     )
     return {"token": token}

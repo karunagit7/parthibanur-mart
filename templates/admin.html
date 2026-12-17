@@ -896,7 +896,15 @@
       });
     }
 
-    let adminToken = localStorage.getItem("pmart_admin_token") || "";
+        // ==========================================
+    // ADMIN SESSION & 30-MIN IDLE LOGOUT
+    // ==========================================
+    const ADMIN_TOKEN_KEY = "pmart_admin_token";
+    const ADMIN_LAST_ACTIVE_KEY = "pmart_admin_last_active";
+    const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes (change 30 if needed)
+    let _lastActivityWrite = 0;
+
+    let adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || "";
     let allCategories = [];
     let currentInvStoreId = null;
     let currentInvItems = [];
@@ -904,6 +912,58 @@
     function authHeaders() {
       return { "Content-Type": "application/json", Authorization: "Bearer " + adminToken };
     }
+
+    function isAdminIdleExpired() {
+      const raw = localStorage.getItem(ADMIN_LAST_ACTIVE_KEY);
+      if (!raw) return false;
+      const last = Number(raw);
+      if (!Number.isFinite(last) || last <= 0) return true;
+      return (Date.now() - last) >= ADMIN_IDLE_TIMEOUT_MS;
+    }
+
+    function touchAdminActivity(force = false) {
+      if (!adminToken) return;
+      const now = Date.now();
+      if (!force && now - _lastActivityWrite < 15000) return;
+      _lastActivityWrite = now;
+      localStorage.setItem(ADMIN_LAST_ACTIVE_KEY, String(now));
+    }
+
+    function checkAdminIdleAndLogout(eventToBlock = null) {
+      if (!adminToken || !isAdminIdleExpired()) return false;
+      if (eventToBlock) {
+        eventToBlock.preventDefault();
+        eventToBlock.stopPropagation();
+      }
+      logoutAdmin("Logged out after 30 minutes of inactivity. Please log in again.");
+      return true;
+    }
+
+    // Track activity across clicks, typing, touches, and scrolling
+    ["click", "keydown", "input", "touchstart"].forEach((evtName) => {
+      document.addEventListener(evtName, (e) => {
+        if (!adminToken) return;
+        if (checkAdminIdleAndLogout(e)) return;
+        touchAdminActivity();
+      }, true);
+    });
+    window.addEventListener("scroll", () => {
+      if (!adminToken) return;
+      if (!checkAdminIdleAndLogout()) touchAdminActivity();
+    }, { passive: true });
+
+    // Re-check when returning to this tab or waking laptop from sleep
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkAdminIdleAndLogout();
+    });
+    setInterval(() => checkAdminIdleAndLogout(), 30000);
+
+    // Sync logout across multiple open /admin tabs
+    window.addEventListener("storage", (e) => {
+      if (e.key === ADMIN_TOKEN_KEY && !e.newValue && adminToken) {
+        logoutAdmin();
+      }
+    });
 
     // ==========================================
     // ADMIN AUTH
@@ -919,17 +979,32 @@
       if (!res.ok) return await uiAlert(data.detail || "Login failed", "error", "Login Failed");
 
       adminToken = data.token;
-      localStorage.setItem("pmart_admin_token", adminToken);
+      localStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+      touchAdminActivity(true);
       await loadAdminPanel();
     }
 
-    function logoutAdmin() {
+    function logoutAdmin(reasonMsg = "") {
       adminToken = "";
-      localStorage.removeItem("pmart_admin_token");
+      _lastActivityWrite = 0;
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+      localStorage.removeItem(ADMIN_LAST_ACTIVE_KEY);
+
+      if (_uiPopupCancelFn) _uiPopupCancelFn();
+      const invModal = document.getElementById("modalStoreInv");
+      if (invModal) invModal.classList.remove("open");
+      const pwInput = document.getElementById("adminPasswordInput");
+      if (pwInput) pwInput.value = "";
+
       document.getElementById("adminSection").classList.add("hidden");
       document.getElementById("btnAdminLogout").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
+
+      if (reasonMsg && typeof uiAlert === "function") {
+        uiAlert(reasonMsg, "warning", "Session Expired");
+      }
     }
+
 
     async function loadAdminPanel() {
       const res = await fetch("/api/admin/overview", { headers: authHeaders() });
