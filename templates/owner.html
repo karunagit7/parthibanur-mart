@@ -120,9 +120,26 @@
     }
     .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+    .last-saved-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #F0FDF4; border: 1px solid #86EFAC; color: #166534;
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 10px;
+      font-size: 12px; font-weight: 700;
+    }
+    .last-saved-jump {
+      background: #15803D; color: #fff; border: none; border-radius: 7px;
+      padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+
     .item-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; margin-bottom: 10px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .item-card.last-saved {
+      background: #F0FDF4;
+      border-color: #86EFAC;
+      border-left: 4px solid #16A34A;
     }
     .item-top {
       display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
@@ -131,7 +148,11 @@
     .item-title .ta { font-size: 12px; color: var(--muted); }
     .badge-pending {
       background: var(--warn-bg); color: var(--warn-text); font-size: 11px; font-weight: 700;
-      padding: 2px 8px; border-radius: 99px;
+      padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+    }
+    .badge-last-saved {
+      background: #16A34A; color: #fff; font-size: 10px; font-weight: 800;
+      padding: 2px 8px; border-radius: 99px; white-space: nowrap;
     }
 
     .item-controls {
@@ -152,10 +173,12 @@
       display: flex; gap: 8px; margin-top: 9px; align-items: center;
     }
     .save-btn {
-      flex: 1; background: var(--primary); color: #fff; border: none;
+      flex: 1; background: #2563EB; color: #fff; border: none;
       padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+      transition: background 0.2s;
     }
-    .save-btn.saved { background: #047857; }
+    .save-btn.saved { background: #15803D; }
+    .save-btn:disabled { opacity: 0.7; cursor: wait; }
     .dup-btn {
       background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;
       padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
@@ -364,8 +387,12 @@
           <button class="pill" id="flt-in" onclick="setItemFilter('in')">In Stock</button>
           <button class="pill" id="flt-out" onclick="setItemFilter('out')">No Stock</button>
         </div>
+        <div id="lastSavedBar" class="last-saved-bar hidden">
+          <span id="lastSavedText"></span>
+          <button type="button" class="last-saved-jump" onclick="jumpToLastSaved()">Jump ↓</button>
+        </div>
         <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-          Edit unit & price, tap <b>Save</b> for each item. Tap <b>[+]</b> to add another pack size (e.g. 500 ml).
+          Saved items stay green (<b>Saved ✓</b>). If you edit a saved item, the button turns back to blue <b>Save</b>. Tap <b>[+]</b> to add another pack size.
         </p>
         <div id="ownerProductList"></div>
       </div>
@@ -415,6 +442,12 @@
     let ownerItems = [];
     let itemFilter = "all";
     let pendingVerifyEmail = "";
+    let lastSavedRowKey = null;
+
+    function getLastSavedStorageKey() {
+      const sid = storeInfo && (storeInfo.id || storeInfo.store_id);
+      return sid ? `pmart_last_saved_${sid}` : "";
+    }
 
     // ==========================================
     // AUTH TABS & REGISTRATION
@@ -599,7 +632,19 @@
       }
       const data = await res.json();
       storeInfo = data.store;
-      ownerItems = (data.items || []).map((item, idx) => ({ ...item, _rowKey: "r_" + idx + "_" + Date.now() }));
+      ownerItems = (data.items || []).map((item, idx) => ({
+        ...item,
+        _rowKey: "r_" + idx + "_" + Date.now(),
+        _isSaved: Boolean(item.inventory_id),
+      }));
+
+      // Restore the last saved item highlight after refresh/break
+      const storageKey = getLastSavedStorageKey();
+      const savedInvId = storageKey ? localStorage.getItem(storageKey) : null;
+      const lastItem = savedInvId
+        ? ownerItems.find(x => x.inventory_id && String(x.inventory_id) === savedInvId)
+        : null;
+      lastSavedRowKey = lastItem ? lastItem._rowKey : null;
 
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("dashboardSection").classList.remove("hidden");
@@ -608,6 +653,7 @@
       document.getElementById("dashStoreMeta").textContent = `${storeInfo.category_name || "Unassigned"} • ${storeInfo.address}`;
       document.getElementById("ownerCaptionText").textContent = data.shopkeeper_caption || "";
       updateOpenToggleUI();
+      updateLastSavedBar();
       renderOwnerItems();
     }
 
@@ -648,6 +694,32 @@
       renderOwnerItems();
     }
 
+    function updateLastSavedBar() {
+      const bar = document.getElementById("lastSavedBar");
+      const textEl = document.getElementById("lastSavedText");
+      if (!bar || !textEl) return;
+
+      const it = lastSavedRowKey ? findRow(lastSavedRowKey) : null;
+      if (!it) {
+        bar.classList.add("hidden");
+        return;
+      }
+      textEl.textContent = `Last saved: ${it.name_en}${it.unit ? " (" + it.unit + ")" : ""}`;
+      bar.classList.remove("hidden");
+    }
+
+    function jumpToLastSaved() {
+      if (!lastSavedRowKey) return;
+      document.getElementById("ownerSearch").value = "";
+      itemFilter = "all";
+      document.getElementById("flt-all").classList.add("active");
+      document.getElementById("flt-in").classList.remove("active");
+      document.getElementById("flt-out").classList.remove("active");
+      renderOwnerItems();
+      const card = document.getElementById("card_" + lastSavedRowKey);
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
     function renderOwnerItems() {
       const q = (document.getElementById("ownerSearch").value || "").toLowerCase();
       const filtered = ownerItems.filter(it => {
@@ -664,35 +736,53 @@
         return;
       }
 
-      list.innerHTML = filtered.map(it => `
-        <div class="item-card" id="card_${it._rowKey}">
+      list.innerHTML = filtered.map(it => {
+        const isLast = it._rowKey === lastSavedRowKey;
+        const isSaved = Boolean(it._isSaved);
+        return `
+        <div class="item-card ${isLast ? 'last-saved' : ''}" id="card_${it._rowKey}">
           <div class="item-top">
             <div class="item-title">
               <div class="en">${escapeHtml(it.name_en)}</div>
               ${it.name_ta ? `<div class="ta">${escapeHtml(it.name_ta)}</div>` : ""}
             </div>
-            ${it.is_approved === false ? `<span class="badge-pending">Pending Admin</span>` : ""}
+            <div id="badges_${it._rowKey}" style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+              ${isLast ? `<span class="badge-last-saved" id="lastbadge_${it._rowKey}">✓ Last Saved</span>` : ""}
+              ${it.is_approved === false ? `<span class="badge-pending">Pending Admin</span>` : ""}
+            </div>
           </div>
 
           <div class="item-controls">
-            <input type="text" class="mini-input" id="unit_${it._rowKey}" value="${escapeHtml(it.unit || '')}" placeholder="Unit (e.g. 1 kg)" />
-            <input type="number" step="0.5" class="mini-input" id="price_${it._rowKey}" value="${it.price !== null && it.price !== undefined ? it.price : ''}" placeholder="Price ₹" oninput="autoEnableStock('${it._rowKey}')" />
+            <input type="text" class="mini-input" id="unit_${it._rowKey}" value="${escapeHtml(it.unit || '')}" placeholder="Unit (e.g. 1 kg)" oninput="markRowDirty('${it._rowKey}')" />
+            <input type="number" step="0.5" class="mini-input" id="price_${it._rowKey}" value="${it.price !== null && it.price !== undefined ? it.price : ''}" placeholder="Price ₹" oninput="autoEnableStock('${it._rowKey}'); markRowDirty('${it._rowKey}')" />
             <button type="button" class="stock-btn ${it.in_stock ? 'in' : 'out'}" id="stock_${it._rowKey}" onclick="toggleRowStock('${it._rowKey}')">
               ${it.in_stock ? "In Stock" : "No Stock"}
             </button>
           </div>
 
-          <div class="item-actions">
-            <button type="button" class="save-btn" id="save_${it._rowKey}" onclick="saveRow('${it._rowKey}')">Save</button>
+          <div class="item-actions" id="actions_${it._rowKey}">
+            <button type="button" class="save-btn ${isSaved ? 'saved' : ''}" id="save_${it._rowKey}" onclick="saveRow('${it._rowKey}')">${isSaved ? 'Saved ✓' : 'Save'}</button>
             <button type="button" class="dup-btn" title="Add another size/variant" onclick="duplicateRow('${it._rowKey}')">[+] Size</button>
-            ${it.inventory_id ? `<button type="button" class="del-btn" title="Remove row" onclick="deleteRow('${it._rowKey}')">✕</button>` : ""}
+            ${it.inventory_id ? `<button type="button" class="del-btn" id="del_${it._rowKey}" title="Remove row" onclick="deleteRow('${it._rowKey}')">✕</button>` : ""}
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function findRow(rowKey) {
       return ownerItems.find(x => x._rowKey === rowKey);
+    }
+
+    function markRowDirty(rowKey) {
+      const it = findRow(rowKey);
+      if (!it) return;
+      it._isSaved = false;
+      const btn = document.getElementById("save_" + rowKey);
+      if (btn && !btn.disabled) {
+        btn.classList.remove("saved");
+        btn.textContent = "Save";
+      }
     }
 
     function autoEnableStock(rowKey) {
@@ -713,6 +803,7 @@
       const btn = document.getElementById("stock_" + rowKey);
       btn.className = "stock-btn " + (it.in_stock ? "in" : "out");
       btn.textContent = it.in_stock ? "In Stock" : "No Stock";
+      markRowDirty(rowKey);
     }
 
     function duplicateRow(rowKey) {
@@ -721,6 +812,7 @@
       const src = ownerItems[idx];
       const copy = {
         _rowKey: "dup_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        _isSaved: false,
         inventory_id: null,
         master_product_id: src.master_product_id,
         name_en: src.name_en,
@@ -742,7 +834,8 @@
       const price = priceStr === "" ? null : parseFloat(priceStr);
 
       const btn = document.getElementById("save_" + rowKey);
-      btn.disabled = true; btn.textContent = "Saving...";
+      btn.disabled = true;
+      btn.textContent = "Saving...";
 
       try {
         const res = await fetch("/api/owner/inventory/save", {
@@ -764,17 +857,63 @@
         it.inventory_id = data.inventory_id;
         it.unit = unit || "1 Pack";
         it.price = price;
+        it._isSaved = true;
 
+        const unitInput = document.getElementById("unit_" + rowKey);
+        if (unitInput) unitInput.value = it.unit;
+
+        // Clear highlight from the previous last-saved row
+        if (lastSavedRowKey && lastSavedRowKey !== rowKey) {
+          const prevCard = document.getElementById("card_" + lastSavedRowKey);
+          if (prevCard) prevCard.classList.remove("last-saved");
+          const prevBadge = document.getElementById("lastbadge_" + lastSavedRowKey);
+          if (prevBadge) prevBadge.remove();
+        }
+
+        lastSavedRowKey = rowKey;
+        const storageKey = getLastSavedStorageKey();
+        if (storageKey) {
+          localStorage.setItem(storageKey, String(data.inventory_id));
+        }
+
+        // Keep button green until edited again
         btn.classList.add("saved");
         btn.textContent = "Saved ✓";
-        setTimeout(() => {
-          btn.classList.remove("saved");
-          btn.textContent = "Save";
-          btn.disabled = false;
-        }, 1200);
+        btn.disabled = false;
+
+        // Highlight this card as the Last Saved row
+        const card = document.getElementById("card_" + rowKey);
+        if (card) {
+          card.classList.add("last-saved");
+          const badgeWrap = document.getElementById("badges_" + rowKey);
+          if (badgeWrap && !document.getElementById("lastbadge_" + rowKey)) {
+            const b = document.createElement("span");
+            b.id = "lastbadge_" + rowKey;
+            b.className = "badge-last-saved";
+            b.textContent = "✓ Last Saved";
+            badgeWrap.prepend(b);
+          }
+        }
+
+        // Add remove button if this was a brand-new saved row
+        const actions = document.getElementById("actions_" + rowKey);
+        if (actions && !document.getElementById("del_" + rowKey)) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.id = "del_" + rowKey;
+          delBtn.className = "del-btn";
+          delBtn.title = "Remove row";
+          delBtn.textContent = "✕";
+          delBtn.onclick = () => deleteRow(rowKey);
+          actions.appendChild(delBtn);
+        }
+
+        updateLastSavedBar();
       } catch (err) {
         alert(err.message);
-        btn.disabled = false; btn.textContent = "Save";
+        btn.disabled = false;
+        btn.textContent = it._isSaved ? "Saved ✓" : "Save";
+        btn.classList.toggle("saved", Boolean(it._isSaved));
       }
     }
 
@@ -785,10 +924,18 @@
       if (!confirm(`Remove "${it.name_en} (${it.unit})" from your saved list?`)) return;
 
       if (it.inventory_id) {
-        await fetch(`/api/owner/inventory/${it.inventory_id}`, {
+        const res = await fetch(`/api/owner/inventory/${it.inventory_id}`, {
           method: "DELETE",
           headers: { Authorization: "Bearer " + ownerToken },
         });
+        if (!res.ok) {
+          alert("Failed to remove item.");
+          return;
+        }
+        const storageKey = getLastSavedStorageKey();
+        if (storageKey && localStorage.getItem(storageKey) === String(it.inventory_id)) {
+          localStorage.removeItem(storageKey);
+        }
       }
       await loadDashboard();
     }
