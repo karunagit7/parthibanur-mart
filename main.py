@@ -183,6 +183,9 @@ def page_owner(request: Request):
 def page_admin(request: Request):
     return templates.TemplateResponse(request=request, name="admin.html")
 
+@app.get("/ping")
+def ping():
+    return {"status": "ok"}
 
 # ==========================================
 # PUBLIC / CUSTOMER APIs
