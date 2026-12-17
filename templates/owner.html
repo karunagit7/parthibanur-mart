@@ -437,7 +437,15 @@
     // ==========================================
     // STATE
     // ==========================================
-    let ownerToken = localStorage.getItem("pmart_owner_token") || "";
+        // ==========================================
+    // STATE & 30-MIN IDLE LOGOUT
+    // ==========================================
+    const OWNER_TOKEN_KEY = "pmart_owner_token";
+    const OWNER_LAST_ACTIVE_KEY = "pmart_owner_last_active";
+    const OWNER_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes (change 30 if needed)
+    let _ownerLastActivityWrite = 0;
+
+    let ownerToken = localStorage.getItem(OWNER_TOKEN_KEY) || "";
     let storeInfo = null;
     let ownerItems = [];
     let itemFilter = "all";
@@ -448,6 +456,59 @@
       const sid = storeInfo && (storeInfo.id || storeInfo.store_id);
       return sid ? `pmart_last_saved_${sid}` : "";
     }
+
+    function isOwnerIdleExpired() {
+      const raw = localStorage.getItem(OWNER_LAST_ACTIVE_KEY);
+      if (!raw) return false;
+      const last = Number(raw);
+      if (!Number.isFinite(last) || last <= 0) return true;
+      return (Date.now() - last) >= OWNER_IDLE_TIMEOUT_MS;
+    }
+
+    function touchOwnerActivity(force = false) {
+      if (!ownerToken) return;
+      const now = Date.now();
+      if (!force && now - _ownerLastActivityWrite < 15000) return;
+      _ownerLastActivityWrite = now;
+      localStorage.setItem(OWNER_LAST_ACTIVE_KEY, String(now));
+    }
+
+    function checkOwnerIdleAndLogout(eventToBlock = null) {
+      if (!ownerToken || !isOwnerIdleExpired()) return false;
+      if (eventToBlock) {
+        eventToBlock.preventDefault();
+        eventToBlock.stopPropagation();
+      }
+      logoutOwner("Logged out after 30 minutes of inactivity. Please log in again.");
+      return true;
+    }
+
+    // Track clicks, typing, touches, and scrolling while logged in
+    ["click", "keydown", "input", "touchstart"].forEach((evtName) => {
+      document.addEventListener(evtName, (e) => {
+        if (!ownerToken) return;
+        if (checkOwnerIdleAndLogout(e)) return;
+        touchOwnerActivity();
+      }, true);
+    });
+    window.addEventListener("scroll", () => {
+      if (!ownerToken) return;
+      if (!checkOwnerIdleAndLogout()) touchOwnerActivity();
+    }, { passive: true });
+
+    // Re-check when returning to the tab or unlocking the phone
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkOwnerIdleAndLogout();
+    });
+    setInterval(() => checkOwnerIdleAndLogout(), 30000);
+
+    // Sync logout across multiple open /owner tabs
+    window.addEventListener("storage", (e) => {
+      if (e.key === OWNER_TOKEN_KEY && !e.newValue && ownerToken) {
+        logoutOwner();
+      }
+    });
+
 
     // ==========================================
     // AUTH TABS & REGISTRATION
@@ -569,9 +630,11 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Login failed");
 
-        ownerToken = data.token;
-        localStorage.setItem("pmart_owner_token", ownerToken);
-        await loadDashboard();
+              ownerToken = data.token;
+      localStorage.setItem(OWNER_TOKEN_KEY, ownerToken);
+      touchOwnerActivity(true);
+      await loadDashboard();
+
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove("hidden");
@@ -612,12 +675,40 @@
       switchAuthTab("login");
     }
 
-    function logoutOwner() {
+       function logoutOwner(reasonMsg = "") {
       ownerToken = "";
-      localStorage.removeItem("pmart_owner_token");
+      _ownerLastActivityWrite = 0;
+      storeInfo = null;
+      ownerItems = [];
+      lastSavedRowKey = null;
+      localStorage.removeItem(OWNER_TOKEN_KEY);
+      localStorage.removeItem(OWNER_LAST_ACTIVE_KEY);
+
+      const pwInput = document.getElementById("loginPassword");
+      if (pwInput) pwInput.value = "";
+      const prodList = document.getElementById("ownerProductList");
+      if (prodList) prodList.innerHTML = "";
+      const ordersList = document.getElementById("ownerOrdersList");
+      if (ordersList) ordersList.innerHTML = "";
+      const lastBar = document.getElementById("lastSavedBar");
+      if (lastBar) lastBar.classList.add("hidden");
+
       document.getElementById("dashboardSection").classList.add("hidden");
       document.getElementById("authSection").classList.remove("hidden");
+      switchAuthTab("login");
+
+      const errBox = document.getElementById("loginError");
+      if (errBox) {
+        if (reasonMsg) {
+          errBox.textContent = reasonMsg;
+          errBox.classList.remove("hidden");
+        } else {
+          errBox.textContent = "";
+          errBox.classList.add("hidden");
+        }
+      }
     }
+
 
     // ==========================================
     // DASHBOARD & PRODUCT EDITOR
@@ -627,9 +718,9 @@
         headers: { Authorization: "Bearer " + ownerToken },
       });
       if (res.status === 401) {
-        logoutOwner();
-        return;
-      }
+      logoutOwner("Your session expired. Please log in again.");
+      return;
+    }
       const data = await res.json();
       storeInfo = data.store;
       ownerItems = (data.items || []).map((item, idx) => ({
