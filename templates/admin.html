@@ -644,26 +644,42 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 4: AD BANNERS ==================== -->
+            <!-- ==================== TAB 4: AD BANNERS ==================== -->
       <div id="view-ads" class="admin-view hidden">
         <div class="card">
           <h2>Post New Homepage Ad Banner</h2>
-          <form onsubmit="addAd(event)">
+          <form id="addAdForm" onsubmit="addAd(event)">
             <div class="form-grid">
               <div class="form-group">
                 <label>Ad Title / Shop Name (Internal Reference)</label>
                 <input type="text" id="adTitle" placeholder="e.g. Sri Murugan Hotel Offer" />
               </div>
               <div class="form-group">
-                <label>Banner Image URL *</label>
-                <input type="url" id="adImg" required placeholder="https://... (16:7 landscape image)" />
-              </div>
-              <div class="form-group">
                 <label>Display Order (0 = First)</label>
                 <input type="number" id="adOrder" value="0" />
               </div>
             </div>
-            <button type="submit" class="btn btn-primary">Publish Ad to Homepage</button>
+
+            <div class="form-group">
+              <label>Attach Banner Photo (WhatsApp / Gallery — Auto-Compressed)</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="file" id="adFile" accept="image/jpeg,image/png,image/webp" onchange="handleAdFileSelect(event)" style="flex:1; min-width:200px;" />
+                <button type="button" id="adClearFileBtn" class="btn btn-outline hidden" onclick="clearSelectedAdPhoto()">Clear Photo</button>
+              </div>
+              <div id="adFileStatus" style="font-size:12px; color:var(--muted); margin-top:5px;">
+                Supports JPG, PNG, or WebP (max 5 MB picked; auto-compressed under 250 KB). Best shape: landscape (16:7).
+              </div>
+              <div id="adPreviewWrap" class="hidden" style="margin-top:8px;">
+                <img id="adPreviewImg" alt="Banner preview" style="width:100%; max-width:320px; aspect-ratio:16/7; object-fit:cover; border-radius:9px; border:1px solid var(--border); display:block;" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Or Banner Image URL (Optional if photo attached)</label>
+              <input type="url" id="adImg" placeholder="https://... (leave blank when attaching a photo)" />
+            </div>
+
+            <button type="submit" id="btnPublishAd" class="btn btn-primary">Publish Ad to Homepage</button>
           </form>
         </div>
 
@@ -672,6 +688,7 @@
           <div id="adminAdList"></div>
         </div>
       </div>
+
 
       <!-- ==================== TAB 5: BLOOD REQUESTS & DONORS ==================== -->
       <div id="view-blood" class="admin-view hidden">
@@ -1281,9 +1298,130 @@
       loadMasterProducts();
     }
 
+       // ==========================================
+    // AD BANNERS (PHOTO UPLOAD + AUTO-COMPRESS + URL)
     // ==========================================
-    // AD BANNERS
-    // ==========================================
+    const MAX_RAW_AD_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max raw file pick
+    const MAX_COMPRESSED_AD_BYTES = 240 * 1024;    // safety margin under 250 KB server cap
+    let pendingAdImageBase64 = "";
+    let pendingAdImageMime = "";
+
+    function formatKb(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    function clearSelectedAdPhoto() {
+      pendingAdImageBase64 = "";
+      pendingAdImageMime = "";
+      const fileInput = document.getElementById("adFile");
+      if (fileInput) fileInput.value = "";
+      const clearBtn = document.getElementById("adClearFileBtn");
+      if (clearBtn) clearBtn.classList.add("hidden");
+      const previewWrap = document.getElementById("adPreviewWrap");
+      if (previewWrap) previewWrap.classList.add("hidden");
+      const previewImg = document.getElementById("adPreviewImg");
+      if (previewImg) previewImg.removeAttribute("src");
+      const status = document.getElementById("adFileStatus");
+      if (status) {
+        status.style.color = "var(--muted)";
+        status.textContent = "Supports JPG, PNG, or WebP (max 5 MB picked; auto-compressed under 250 KB). Best shape: landscape (16:7).";
+      }
+    }
+
+    function _loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Could not read this image. Please choose a JPG, PNG, or WebP photo."));
+        };
+        img.src = url;
+      });
+    }
+
+    function _dataUrlByteLength(dataUrl) {
+      const b64 = dataUrl.split(",")[1] || "";
+      const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+      return { b64Len: b64.length, bytes: Math.floor((b64.length * 3) / 4) - padding };
+    }
+
+    async function compressAdImage(file) {
+      const img = await _loadImageFromFile(file);
+      const probe = document.createElement("canvas");
+      probe.width = 1;
+      probe.height = 1;
+      const outMime = probe.toDataURL("image/webp").startsWith("data:image/webp")
+        ? "image/webp"
+        : "image/jpeg";
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const maxDims = [1000, 800, 640];
+      const qualities = [0.82, 0.72, 0.60, 0.48];
+
+      for (const maxDim of maxDims) {
+        const scale = Math.min(1, maxDim / img.naturalWidth, maxDim / img.naturalHeight);
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.width = w;
+        canvas.height = h;
+        if (outMime === "image/jpeg") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+
+        for (const q of qualities) {
+          const dataUrl = canvas.toDataURL(outMime, q);
+          const actualMime = dataUrl.slice(5, dataUrl.indexOf(";")).toLowerCase();
+          if (!["image/webp", "image/jpeg", "image/png"].includes(actualMime)) continue;
+          const { b64Len, bytes } = _dataUrlByteLength(dataUrl);
+          if (bytes <= MAX_COMPRESSED_AD_BYTES && b64Len <= 350000) {
+            return { dataUrl, mime: actualMime, bytes };
+          }
+        }
+      }
+      throw new Error("This image could not be compressed under 250 KB. Please crop it or pick a smaller photo.");
+    }
+
+    async function handleAdFileSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        clearSelectedAdPhoto();
+        return;
+      }
+      if (file.size > MAX_RAW_AD_FILE_BYTES) {
+        clearSelectedAdPhoto();
+        return await uiAlert("Please pick an image smaller than 5 MB.", "warning", "File Too Large");
+      }
+
+      const status = document.getElementById("adFileStatus");
+      const publishBtn = document.getElementById("btnPublishAd");
+      status.style.color = "var(--muted)";
+      status.textContent = "Compressing image...";
+      publishBtn.disabled = true;
+
+      try {
+        const compressed = await compressAdImage(file);
+        pendingAdImageBase64 = compressed.dataUrl;
+        pendingAdImageMime = compressed.mime;
+
+        document.getElementById("adPreviewImg").src = compressed.dataUrl;
+        document.getElementById("adPreviewWrap").classList.remove("hidden");
+        document.getElementById("adClearFileBtn").classList.remove("hidden");
+        status.style.color = "var(--primary-dark)";
+        status.textContent = `Ready to upload: ${formatKb(compressed.bytes)} (compressed from ${formatKb(file.size)})`;
+      } catch (err) {
+        clearSelectedAdPhoto();
+        await uiAlert(err.message || "Could not process this image.", "error");
+      } finally {
+        publishBtn.disabled = false;
+      }
+    }
+
     async function loadAds() {
       const res = await fetch("/api/admin/ads", { headers: authHeaders() });
       const data = await res.json();
@@ -1292,7 +1430,7 @@
         ? ads.map(a => `
             <div class="row-card row-flex" style="align-items:center;">
               <div style="display:flex; align-items:center; gap:12px;">
-                <img class="ad-thumb" src="${escapeHtml(a.image_url)}" />
+                <img class="ad-thumb" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.title || 'Ad')}" />
                 <div>
                   <strong>${escapeHtml(a.title || 'Homepage Ad')}</strong>
                   <div style="font-size:12px; color:var(--muted);">Order: ${a.display_order}</div>
@@ -1306,16 +1444,45 @@
 
     async function addAd(e) {
       e.preventDefault();
-      const res = await fetch("/api/admin/ads", {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
+      const imageUrl = document.getElementById("adImg").value.trim();
+
+      if (!pendingAdImageBase64 && !imageUrl) {
+        return await uiAlert("Please attach a banner photo or paste an image URL.", "warning", "Image Required");
+      }
+
+      const publishBtn = document.getElementById("btnPublishAd");
+      publishBtn.disabled = true;
+      publishBtn.textContent = "Publishing...";
+
+      try {
+        const body = {
           title: document.getElementById("adTitle").value,
-          image_url: document.getElementById("adImg").value,
+          image_url: pendingAdImageBase64 ? "" : imageUrl,
+          image_base64: pendingAdImageBase64 || null,
+          image_mime: pendingAdImageBase64 ? pendingAdImageMime : null,
           display_order: parseInt(document.getElementById("adOrder").value || "0"),
-        }),
-      });
-      if (res.ok) { e.target.reset(); loadAds(); }
+        };
+
+        const res = await fetch("/api/admin/ads", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return await uiAlert(data.detail || "Failed to publish ad.", "error");
+        }
+
+        e.target.reset();
+        clearSelectedAdPhoto();
+        await loadAds();
+        await uiAlert("Ad published to homepage!", "success");
+      } catch (err) {
+        await uiAlert(err.message || "Upload failed. Please try again.", "error");
+      } finally {
+        publishBtn.disabled = false;
+        publishBtn.textContent = "Publish Ad to Homepage";
+      }
     }
 
     async function deleteAd(id) {
@@ -1328,6 +1495,7 @@
       await fetch(`/api/admin/ads/${id}`, { method: "DELETE", headers: authHeaders() });
       loadAds();
     }
+
 
     // ==========================================
     // BLOOD REQUESTS & DONORS

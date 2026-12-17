@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 
 import requests
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -29,10 +29,23 @@ from database import get_db, init_db
 # ==========================================
 # APP STARTUP & TEMPLATES
 # ==========================================
+def ensure_ad_image_columns():
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("ALTER TABLE ads ADD COLUMN IF NOT EXISTS image_data BYTEA;")
+        cur.execute("ALTER TABLE ads ADD COLUMN IF NOT EXISTS image_mime TEXT;")
+        conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if DATABASE_URL:
         init_db()
+        ensure_ad_image_columns()
     yield
 
 
@@ -166,9 +179,6 @@ def send_customer_delivered_email(order: dict, store_name: str):
 # ==========================================
 # FRONTEND HTML ROUTES
 # ==========================================
-# ==========================================
-# FRONTEND HTML ROUTES
-# ==========================================
 @app.get("/", response_class=HTMLResponse)
 def page_customer(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
@@ -183,9 +193,11 @@ def page_owner(request: Request):
 def page_admin(request: Request):
     return templates.TemplateResponse(request=request, name="admin.html")
 
+
 @app.get("/ping")
 def ping():
     return {"status": "ok"}
+
 
 # ==========================================
 # PUBLIC / CUSTOMER APIs
@@ -198,7 +210,7 @@ def public_bootstrap():
         settings = get_settings_dict(cur)
         cur.execute("SELECT * FROM categories WHERE is_active = TRUE ORDER BY id ASC;")
         categories = cur.fetchall()
-        cur.execute("SELECT * FROM ads ORDER BY display_order ASC, id DESC;")
+        cur.execute("SELECT id, title, image_url, display_order FROM ads ORDER BY display_order ASC, id DESC;")
         ads = cur.fetchall()
         cur.execute(
             """
@@ -1462,11 +1474,71 @@ def admin_delete_master_product(prod_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
-# --- Admin: Ad Banners ---
+# --- Admin & Public: Ad Banners ---
+MAX_AD_IMAGE_BYTES = 250 * 1024  # 250 KB safety cap
+ALLOWED_AD_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+def _decode_ad_image(image_base64: str, image_mime: Optional[str] = None):
+    raw_input = image_base64.strip()
+    mime = (image_mime or "").strip().lower()
+
+    if raw_input.startswith("data:") and ";base64," in raw_input:
+        header, b64_part = raw_input.split(";base64,", 1)
+        mime = header[5:].split(";", 1)[0].strip().lower()
+    else:
+        b64_part = raw_input
+
+    if mime not in ALLOWED_AD_MIME_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPEG, PNG, or WebP images are allowed.")
+
+    if len(b64_part) > 360000:
+        raise HTTPException(status_code=400, detail="Compressed image is too large (max 250 KB).")
+
+    try:
+        img_bytes = base64.b64decode(b64_part, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid image data.")
+
+    if not img_bytes or len(img_bytes) > MAX_AD_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Image must be smaller than 250 KB after compression.")
+
+    is_valid_sig = (
+        (mime == "image/jpeg" and img_bytes.startswith(b"\xff\xd8\xff"))
+        or (mime == "image/png" and img_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (mime == "image/webp" and len(img_bytes) >= 12 and img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP")
+    )
+    if not is_valid_sig:
+        raise HTTPException(status_code=400, detail="Uploaded file does not match a valid JPEG, PNG, or WebP image.")
+
+    return img_bytes, mime
+
+
 class AdIn(BaseModel):
     title: Optional[str] = ""
-    image_url: str
+    image_url: Optional[str] = ""
+    image_base64: Optional[str] = None
+    image_mime: Optional[str] = None
     display_order: int = 0
+
+
+@app.get("/api/public/ads/{ad_id}/image")
+def public_ad_image(ad_id: int):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT image_data, image_mime FROM ads WHERE id = %s;", (ad_id,))
+        row = cur.fetchone()
+        if not row or not row["image_data"]:
+            raise HTTPException(status_code=404, detail="Ad image not found.")
+        return Response(
+            content=bytes(row["image_data"]),
+            media_type=row["image_mime"] or "image/jpeg",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+    finally:
+        cur.close()
+        conn.close()
 
 
 @app.get("/api/admin/ads")
@@ -1474,7 +1546,7 @@ def admin_list_ads(_: bool = Depends(require_admin)):
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT * FROM ads ORDER BY display_order ASC, id DESC;")
+        cur.execute("SELECT id, title, image_url, display_order FROM ads ORDER BY display_order ASC, id DESC;")
         return {"ads": cur.fetchall()}
     finally:
         cur.close()
@@ -1483,16 +1555,37 @@ def admin_list_ads(_: bool = Depends(require_admin)):
 
 @app.post("/api/admin/ads")
 def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
+    title = (payload.title or "").strip()
+    img_bytes = None
+    img_mime = None
+    image_url = (payload.image_url or "").strip()
+
+    if payload.image_base64:
+        img_bytes, img_mime = _decode_ad_image(payload.image_base64, payload.image_mime)
+        image_url = ""
+    elif image_url:
+        if not image_url.startswith(("https://", "http://", "/")):
+            raise HTTPException(status_code=400, detail="Enter a valid http(s) image URL or upload a photo.")
+    else:
+        raise HTTPException(status_code=400, detail="Please attach an image photo or enter a banner image URL.")
+
     conn = get_db()
     cur = conn.cursor()
     try:
         cur.execute(
-            "INSERT INTO ads (title, image_url, display_order) VALUES (%s, %s, %s) RETURNING id;",
-            ((payload.title or "").strip(), payload.image_url.strip(), payload.display_order),
+            """
+            INSERT INTO ads (title, image_url, display_order, image_data, image_mime)
+            VALUES (%s, %s, %s, %s, %s)
+            RETURNING id;
+            """,
+            (title, image_url, payload.display_order, img_bytes, img_mime),
         )
         ad_id = cur.fetchone()["id"]
+        if img_bytes is not None:
+            image_url = f"/api/public/ads/{ad_id}/image"
+            cur.execute("UPDATE ads SET image_url = %s WHERE id = %s;", (image_url, ad_id))
         conn.commit()
-        return {"message": "Ad published to homepage.", "id": ad_id}
+        return {"message": "Ad published to homepage.", "id": ad_id, "image_url": image_url}
     finally:
         cur.close()
         conn.close()
