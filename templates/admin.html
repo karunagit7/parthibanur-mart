@@ -1,508 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel — Parthibanur Mart</title>
-  <style>
-    /* ==========================================
-       EASY-TO-EDIT THEME COLORS
-    ========================================== */
-    :root {
-      --primary: #15803D;
-      --primary-dark: #166534;
-      --primary-light: #DCFCE7;
-      --danger: #DC2626;
-      --danger-light: #FEE2E2;
-      --warn-bg: #FEF3C7;
-      --warn-text: #92400E;
-      --blue: #1D4ED8;
-      --blue-light: #EFF6FF;
-      --bg: #F7F8FA;
-      --card: #FFFFFF;
-      --text: #111827;
-      --muted: #6B7280;
-      --border: #E5E7EB;
-      --radius: 13px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 40px;
-    }
-
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 0 14px;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: #111827;
-      color: #fff;
-      padding: 12px 14px;
-    }
-
-    .header-inner {
-      max-width: 920px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .header-inner h1 {
-      font-size: 17px;
-      font-weight: 800;
-    }
-
-    .header-inner span {
-      font-size: 11px;
-      color: #9CA3AF;
-    }
-
-    .header-links {
-      display: flex;
-      gap: 8px;
-    }
-
-    .hdr-btn {
-      text-decoration: none;
-      color: #fff;
-      background: #374151;
-      border: none;
-      padding: 6px 11px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      margin-top: 14px;
-    }
-
-    .card h2 {
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-
-    .card h3 {
-      font-size: 15px;
-      margin-bottom: 8px;
-    }
-
-    /* Stat Grid */
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .stat-val {
-      font-size: 24px;
-      font-weight: 800;
-      margin-top: 4px;
-      color: var(--text);
-    }
-
-    .stat-val.warn {
-      color: #B45309;
-    }
-
-    .stat-val.red {
-      color: var(--danger);
-    }
-
-    .stat-val.green {
-      color: var(--primary);
-    }
-
-    /* Navigation Tabs */
-    .tab-row {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      padding: 14px 0 4px;
-    }
-
-    .tab-btn {
-      padding: 8px 14px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .tab-btn.active {
-      background: #111827;
-      color: #fff;
-      border-color: #111827;
-    }
-
-    /* Form Controls */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-
-    .form-group {
-      margin-bottom: 10px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      background: #fff;
-      outline: none;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      border-color: var(--primary);
-    }
-
-    /* Buttons & Badges */
-    .btn {
-      border: none;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-blue {
-      background: var(--blue-light);
-      color: var(--blue);
-      border: 1px solid #BFDBFE;
-    }
-
-    .btn-outline {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-full {
-      width: 100%;
-      justify-content: center;
-      padding: 11px;
-      font-size: 14px;
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-
-    .badge-green {
-      background: var(--primary-light);
-      color: var(--primary-dark);
-    }
-
-    .badge-warn {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-    }
-
-    .badge-red {
-      background: var(--danger-light);
-      color: var(--danger);
-    }
-
-    .badge-gray {
-      background: #F3F4F6;
-      color: var(--muted);
-    }
-
-    /* Row Items */
-    .row-card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
-    }
-
-    .row-flex {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .actions-row {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      margin-top: 9px;
-      align-items: center;
-    }
-
-    .ad-thumb {
-      width: 140px;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-
-    .cat-thumb {
-      width: 52px;
-      height: 52px;
-      object-fit: cover;
-      border-radius: 8px;
-      background: #E5E7EB;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 100;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      background: #fff;
-      width: 100%;
-      max-width: 620px;
-      max-height: 88vh;
-      overflow-y: auto;
-      border-radius: 14px;
-      padding: 18px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .empty {
-      text-align: center;
-      padding: 24px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    /* Custom Small UI Popup */
-    .ui-popup-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-
-    .ui-popup-backdrop[hidden] {
-      display: none !important;
-    }
-
-    .ui-popup-box {
-      width: 100%;
-      max-width: 340px;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-top: 4px solid #2563eb;
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-      font-family: inherit;
-    }
-
-    .ui-popup-box.type-warning {
-      background: #fffbeb;
-      border-color: #fcd34d;
-      border-top-color: #f59e0b;
-    }
-
-    .ui-popup-box.type-success {
-      border-top-color: #16a34a;
-    }
-
-    .ui-popup-box.type-error {
-      border-top-color: #dc2626;
-    }
-
-    .ui-popup-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .ui-popup-icon {
-      font-size: 18px;
-      line-height: 1;
-    }
-
-    .ui-popup-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: #111827;
-    }
-
-    .ui-popup-box.type-warning .ui-popup-title {
-      color: #92400e;
-    }
-
-    .ui-popup-msg {
-      font-size: 13.5px;
-      line-height: 1.45;
-      color: #374151;
-      margin: 0 0 14px 0;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-
-    .ui-popup-input {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 13.5px;
-      margin: 0 0 14px 0;
-      outline: none;
-      background: #ffffff;
-    }
-
-    .ui-popup-input:focus {
-      border-color: #2563eb;
-    }
-
-    .ui-popup-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .ui-btn {
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      cursor: pointer;
-    }
-
-    .ui-btn-cancel {
-      background: #ffffff;
-      color: #374151;
-      border-color: #d1d5db;
-    }
-
-    .ui-btn-warn {
-      background: #f59e0b;
-      color: #111827;
-    }
-
-    .ui-btn-info {
-      background: #2563eb;
-      color: #ffffff;
-    }
-
-    .ui-btn-success {
-      background: #16a34a;
-      color: #ffffff;
-    }
-
-    .ui-btn-error {
-      background: #dc2626;
-      color: #ffffff;
-    }
-  </style>
+  <title>Admin Panel — {{ brand_name }}</title>
+  <link rel="stylesheet" href="/static/theme.css?v=1" />
+  <link rel="stylesheet" href="/static/admin.css?v=1" />
 </head>
-
 <body>
 
   <header>
     <div class="header-inner">
       <div>
         <h1>Admin Control Panel</h1>
-        <span>Parthibanur Mart • 623608</span>
+        <span id="hdrBrandSub">{{ brand_name }} • Multi-City</span>
       </div>
       <div class="header-links">
         <a href="/" class="hdr-btn">Customer Site</a>
         <a href="/owner" class="hdr-btn">Owner Portal</a>
-        <button id="btnAdminLogout" class="hdr-btn hidden" onclick="logoutAdmin()">Logout</button>
+        <button id="btnAdminLogout" class="hdr-btn hidden" type="button">Logout</button>
       </div>
     </div>
   </header>
@@ -510,14 +26,14 @@
   <main class="container">
 
     <!-- ==================== ADMIN LOGIN ==================== -->
-    <section id="loginSection" class="card" style="max-width:400px; margin: 40px auto;">
+    <section id="loginSection" class="card" style="max-width:400px; margin:40px auto;">
       <h2 style="text-align:center;">Admin Login</h2>
-      <form onsubmit="handleAdminLogin(event)">
+      <form id="adminLoginForm">
         <div class="form-group">
-          <label>Admin Password</label>
-          <input type="password" id="adminPasswordInput" required placeholder="Enter Admin password" />
+          <label for="adminPasswordInput">Admin Password</label>
+          <input type="password" id="adminPasswordInput" required autocomplete="current-password" placeholder="Enter Admin password" />
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Login to Admin Panel</button>
+        <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-full">Login to Admin Panel</button>
       </form>
     </section>
 
@@ -527,7 +43,7 @@
       <!-- Quick Stats -->
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-label">Pending Approvals</div>
+          <div class="stat-label">Pending Stores</div>
           <div class="stat-val warn" id="statPendingStores">0</div>
         </div>
         <div class="stat-card">
@@ -535,139 +51,264 @@
           <div class="stat-val green" id="statActiveStores">0</div>
         </div>
         <div class="stat-card">
+          <div class="stat-label">Ongoing Orders</div>
+          <div class="stat-val warn" id="statOngoingOrders">0</div>
+        </div>
+        <div class="stat-card">
           <div class="stat-label">Today / Total Orders</div>
           <div class="stat-val" id="statOrders">0 / 0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Urgent Blood Alerts</div>
+          <div class="stat-label">Urgent Blood</div>
           <div class="stat-val red" id="statBlood">0</div>
         </div>
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="tab-row">
-        <button class="tab-btn active" id="tab-stores" onclick="showAdminTab('stores')">🏪 Stores</button>
-        <button class="tab-btn" id="tab-categories" onclick="showAdminTab('categories')">📂 Categories</button>
-        <button class="tab-btn" id="tab-catalog" onclick="showAdminTab('catalog')">📦 Master Catalog</button>
-        <button class="tab-btn" id="tab-ads" onclick="showAdminTab('ads')">📢 Ad Banners</button>
-        <button class="tab-btn" id="tab-blood" onclick="showAdminTab('blood')">🩸 Blood</button>
-        <button class="tab-btn" id="tab-orders" onclick="showAdminTab('orders')">🧾 Orders</button>
-        <button class="tab-btn" id="tab-settings" onclick="showAdminTab('settings')">⚙️ Settings</button>
+      <div class="tab-row" id="adminTabRow">
+        <button class="tab-btn active" type="button" data-tab="orders">🧾 Orders</button>
+        <button class="tab-btn" type="button" data-tab="stores">🏪 Stores</button>
+        <button class="tab-btn" type="button" data-tab="locations">📍 Locations & Fees</button>
+        <button class="tab-btn" type="button" data-tab="categories">📂 Categories</button>
+        <button class="tab-btn" type="button" data-tab="catalog">📦 Master Catalog</button>
+        <button class="tab-btn" type="button" data-tab="ads">📢 Ad Banners</button>
+        <button class="tab-btn" type="button" data-tab="emergency">🚨 SOS / Emergency</button>
+        <button class="tab-btn" type="button" data-tab="settings">⚙️ Settings</button>
       </div>
 
-      <!-- ==================== TAB 1: STORES & APPROVALS ==================== -->
-      <div id="view-stores" class="admin-view">
+      <!-- ==================== TAB 1: ORDERS ==================== -->
+      <div id="view-orders" class="admin-view">
+        <div class="card">
+          <div class="row-flex" style="align-items:center;">
+            <h2 style="margin-bottom:0;">Orders Monitor</h2>
+            <button type="button" class="btn btn-outline" id="btnRefreshOrders">↻ Refresh</button>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:6px;">
+            Shows <b>ALL ongoing</b> orders (oldest first so late deliveries stand out), plus the <b>last 5 delivered</b> and <b>last 5 canceled</b>. Older orders stay safely inside Neon PostgreSQL.
+          </p>
+
+          <div class="order-section-title">
+            <span>⏳ Ongoing Orders (Not Delivered Yet)</span>
+            <span class="badge badge-warn" id="cntOngoing">0</span>
+          </div>
+          <div id="ongoingOrderList"></div>
+
+          <div class="order-section-title">
+            <span>✅ Last 5 Delivered Orders</span>
+            <span class="badge badge-green" id="cntDelivered">0</span>
+          </div>
+          <div id="deliveredOrderList"></div>
+
+          <div class="order-section-title">
+            <span>❌ Last 5 Canceled Orders</span>
+            <span class="badge badge-red" id="cntCanceled">0</span>
+          </div>
+          <div id="canceledOrderList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: STORES ==================== -->
+      <div id="view-stores" class="admin-view hidden">
         <div class="card">
           <h2>Stores & Approval Queue</h2>
-          <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-            Assign a category and click <b>Approve</b> to make a store live. You can also edit prices on a shopkeeper's
-            behalf or reset their password.
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Hide-only (no Delete button in UI). Assign a category and city before approving. Moving an existing store asks for confirmation first.
           </p>
+          <div class="filter-pills" id="storeCityFilterPills"></div>
           <div id="adminStoreList"></div>
         </div>
       </div>
 
-      <!-- ==================== TAB 2: CATEGORIES ==================== -->
-      <div id="view-categories" class="admin-view hidden">
+      <!-- ==================== TAB 3: LOCATIONS & DELIVERY FEES ==================== -->
+      <div id="view-locations" class="admin-view hidden">
         <div class="card">
-          <h2>Add New Category</h2>
-          <form onsubmit="addCategory(event)">
+          <h2>Add New City / Village</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Keep new cities <b>Hidden</b> while onboarding shops, then switch to <b>Active</b>. Slug becomes its live link (e.g. <code>/nammapmk</code>).
+          </p>
+          <form id="addLocationForm">
             <div class="form-grid">
               <div class="form-group">
-                <label>Category Name (English) *</label>
-                <input type="text" id="catEn" required placeholder="e.g. Mutton Stall" />
+                <label for="locEn">City Name (English) *</label>
+                <input type="text" id="locEn" required placeholder="e.g. Ilayangudi" />
               </div>
               <div class="form-group">
-                <label>Category Name (Tamil)</label>
-                <input type="text" id="catTa" placeholder="e.g. மட்டன் கடை" />
+                <label for="locTa">City Name (Tamil)</label>
+                <input type="text" id="locTa" placeholder="e.g. இளையான்குடி" />
               </div>
               <div class="form-group">
-                <label>Category Photo URL</label>
-                <input type="url" id="catImg" placeholder="https://..." />
+                <label for="locSlug">URL Slug (e.g. nammapnr) *</label>
+                <input type="text" id="locSlug" required placeholder="e.g. nammaiyg" />
               </div>
               <div class="form-group">
-                <label>Show on Homepage Now?</label>
-                <select id="catActive">
-                  <option value="true">Active (Visible to Customers)</option>
-                  <option value="false">Hidden (Enable Later)</option>
+                <label for="locFee">Delivery Fee (₹) *</label>
+                <input type="number" step="1" min="0" id="locFee" required value="20" />
+              </div>
+              <div class="form-group">
+                <label for="locOrder">Display Order</label>
+                <input type="number" id="locOrder" value="10" />
+              </div>
+              <div class="form-group">
+                <label for="locActive">Status</label>
+                <select id="locActive">
+                  <option value="false">Hidden (Add shops first)</option>
+                  <option value="true">Active (Live to customers)</option>
                 </select>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary">+ Create Category</button>
+            <button type="submit" class="btn btn-primary">+ Add Location</button>
           </form>
         </div>
 
         <div class="card">
-          <h2>Manage Categories (Active / Hidden Toggle)</h2>
+          <h2>Manage Locations & Delivery Fees (Hide-Only)</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Edit any city's name, URL slug, or delivery fee right here. Adding a new city automatically adds its fee box here and its dropdown across the app.
+          </p>
+          <div id="adminLocationList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: CATEGORIES ==================== -->
+      <div id="view-categories" class="admin-view hidden">
+        <div class="card">
+          <h2>Add New Category</h2>
+          <form id="addCategoryForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="catEn">Category Name (English) *</label>
+                <input type="text" id="catEn" required placeholder="e.g. Mutton Stall" />
+              </div>
+              <div class="form-group">
+                <label for="catTa">Category Name (Tamil)</label>
+                <input type="text" id="catTa" placeholder="e.g. மட்டன் கடை" />
+              </div>
+              <div class="form-group">
+                <label for="catOrder">Display Order</label>
+                <input type="number" id="catOrder" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="catActive">Visibility</label>
+                <select id="catActive">
+                  <option value="true">Active (Visible where stores exist)</option>
+                  <option value="false">Hidden</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="catFile">Attach Category Photo (Auto-compressed under 80 KB)</label>
+                <input type="file" id="catFile" accept="image/jpeg,image/png,image/webp" />
+                <div id="catFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+              </div>
+              <div class="form-group">
+                <label for="catImg">Or Photo URL (Optional)</label>
+                <input type="url" id="catImg" placeholder="https://..." />
+              </div>
+            </div>
+            <button type="submit" id="btnAddCat" class="btn btn-primary">+ Create Category</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Manage Categories (Hide-Only)</h2>
           <div id="adminCatList"></div>
         </div>
       </div>
 
-      <!-- ==================== TAB 3: MASTER CATALOG & CUSTOM ITEMS ==================== -->
+      <!-- ==================== TAB 5: MASTER CATALOG ==================== -->
       <div id="view-catalog" class="admin-view hidden">
         <div class="card">
           <h2>Pending Custom Products (From Shopkeepers)</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Approving makes the item live for that store and adds its name to the shared category template.
+            Approving makes the item live for that store and adds it to the shared category template.
           </p>
           <div id="pendingProdList"></div>
         </div>
 
         <div class="card">
           <h2>Add Default Product to Category</h2>
-          <form onsubmit="addMasterProduct(event)">
+          <form id="addMasterProdForm">
             <div class="form-grid">
               <div class="form-group">
-                <label>Category *</label>
+                <label for="mpCategory">Category *</label>
                 <select id="mpCategory" required></select>
               </div>
               <div class="form-group">
-                <label>Product Name (English) *</label>
-                <input type="text" id="mpEn" required placeholder="e.g. Curd Rice" />
+                <label for="mpEn">Product Name (English) *</label>
+                <input type="text" id="mpEn" required placeholder="e.g. Mustard" />
               </div>
               <div class="form-group">
-                <label>Product Name (Tamil)</label>
-                <input type="text" id="mpTa" placeholder="e.g. தயிர் சாதம்" />
+                <label for="mpTa">Product Name (Tamil)</label>
+                <input type="text" id="mpTa" placeholder="e.g. கடுகு" />
               </div>
               <div class="form-group">
-                <label>Default Unit *</label>
-                <input type="text" id="mpUnit" required placeholder="e.g. 1 Plate, 1 kg" />
+                <label for="mpUnit">Default Unit *</label>
+                <input type="text" id="mpUnit" required placeholder="e.g. 100 g, 1 Plate" />
               </div>
             </div>
-            <button type="submit" class="btn btn-primary">+ Add to Master Catalog</button>
+            <div class="form-group">
+              <label for="mpFile">Shared Product Thumbnail (Optional — auto-compressed under 40 KB; missing photo shows first letter like M)</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="file" id="mpFile" accept="image/jpeg,image/png,image/webp" style="flex:1; min-width:200px;" />
+                <button type="button" id="mpClearFileBtn" class="btn btn-outline hidden">Clear</button>
+              </div>
+              <div id="mpFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+              <img id="mpPreviewImg" class="prod-mini-thumb hidden" alt="Preview" style="margin-top:6px;" />
+            </div>
+            <button type="submit" id="btnAddMasterProd" class="btn btn-primary">+ Add to Master Catalog</button>
           </form>
         </div>
 
         <div class="card">
           <h2>Approved Master Products</h2>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <input type="text" id="prodSearchInput" class="search-input" placeholder="Search product name..." style="margin:0;" />
+            <select id="prodCatFilter" style="padding:10px; border:1px solid var(--border); border-radius:10px; font-size:13px; background:#fff;">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div class="filter-pills" id="prodPhotoFilterPills">
+            <button type="button" class="filter-pill active" data-pflt="all">All</button>
+            <button type="button" class="filter-pill" data-pflt="has">Has Photo</button>
+            <button type="button" class="filter-pill" data-pflt="missing">No Photo (Monogram)</button>
+          </div>
           <div id="approvedProdList"></div>
         </div>
       </div>
 
-            <!-- ==================== TAB 4: AD BANNERS ==================== -->
+      <!-- ==================== TAB 6: AD BANNERS ==================== -->
       <div id="view-ads" class="admin-view hidden">
         <div class="card">
           <h2>Post New Homepage Ad Banner</h2>
-          <form id="addAdForm" onsubmit="addAd(event)">
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Choose 1 city, multiple cities, or <b>All Cities</b>. Urgent Blood alerts never appear inside this slider.
+          </p>
+          <form id="addAdForm">
             <div class="form-grid">
               <div class="form-group">
-                <label>Ad Title / Shop Name (Internal Reference)</label>
+                <label for="adTitle">Ad Title / Shop Name (Internal Reference)</label>
                 <input type="text" id="adTitle" placeholder="e.g. Sri Murugan Hotel Offer" />
               </div>
               <div class="form-group">
-                <label>Display Order (0 = First)</label>
+                <label for="adOrder">Display Order (0 = First)</label>
                 <input type="number" id="adOrder" value="0" />
               </div>
             </div>
 
             <div class="form-group">
-              <label>Attach Banner Photo (WhatsApp / Gallery — Auto-Compressed)</label>
+              <label>Show This Ad In Cities *</label>
+              <div class="check-grid" id="adCityChecks"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="adFile">Attach Banner Photo (Auto-compressed under 250 KB — 16:7 landscape)</label>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <input type="file" id="adFile" accept="image/jpeg,image/png,image/webp" onchange="handleAdFileSelect(event)" style="flex:1; min-width:200px;" />
-                <button type="button" id="adClearFileBtn" class="btn btn-outline hidden" onclick="clearSelectedAdPhoto()">Clear Photo</button>
+                <input type="file" id="adFile" accept="image/jpeg,image/png,image/webp" style="flex:1; min-width:200px;" />
+                <button type="button" id="adClearFileBtn" class="btn btn-outline hidden">Clear Photo</button>
               </div>
-              <div id="adFileStatus" style="font-size:12px; color:var(--muted); margin-top:5px;">
-                Supports JPG, PNG, or WebP (max 5 MB picked; auto-compressed under 250 KB). Best shape: landscape (16:7).
+              <div id="adFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;">
+                Supports JPG, PNG, or WebP (max 5 MB picked).
               </div>
               <div id="adPreviewWrap" class="hidden" style="margin-top:8px;">
                 <img id="adPreviewImg" alt="Banner preview" style="width:100%; max-width:320px; aspect-ratio:16/7; object-fit:cover; border-radius:9px; border:1px solid var(--border); display:block;" />
@@ -675,27 +316,67 @@
             </div>
 
             <div class="form-group">
-              <label>Or Banner Image URL (Optional if photo attached)</label>
-              <input type="url" id="adImg" placeholder="https://... (leave blank when attaching a photo)" />
+              <label for="adImg">Or Banner Image URL (Optional if photo attached)</label>
+              <input type="url" id="adImg" placeholder="https://..." />
             </div>
 
-            <button type="submit" id="btnPublishAd" class="btn btn-primary">Publish Ad to Homepage</button>
+            <button type="submit" id="btnPublishAd" class="btn btn-primary">Publish Ad Banner</button>
           </form>
         </div>
 
         <div class="card">
-          <h2>Live Homepage Ads</h2>
+          <h2>Manage Ad Banners (Hide & Delete)</h2>
           <div id="adminAdList"></div>
         </div>
       </div>
 
-
-      <!-- ==================== TAB 5: BLOOD REQUESTS & DONORS ==================== -->
-      <div id="view-blood" class="admin-view hidden">
+      <!-- ==================== TAB 7: SOS / EMERGENCY ==================== -->
+      <div id="view-emergency" class="admin-view hidden">
         <div class="card">
-          <h2>Urgent Blood Requests (Controls Top Banner & Red Horn)</h2>
+          <h2>Add Local Emergency Number</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Delete a request once fulfilled—when 0 active requests remain, the red urgent horn automatically hides.
+            Tag common numbers (108, 100, 101) as <b>All Cities</b>, and local police stations / private ambulances to their specific city. Deleting an emergency number removes it immediately without a warning popup.
+          </p>
+          <form id="addEmergencyForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="emIcon">Icon</label>
+                <input type="text" id="emIcon" value="📞" maxlength="6" />
+              </div>
+              <div class="form-group">
+                <label for="emEn">Label (English) *</label>
+                <input type="text" id="emEn" required placeholder="e.g. Parthibanur Police Station" />
+              </div>
+              <div class="form-group">
+                <label for="emTa">Label (Tamil)</label>
+                <input type="text" id="emTa" placeholder="e.g. காவல் நிலையம்" />
+              </div>
+              <div class="form-group">
+                <label for="emPhone">Phone Number *</label>
+                <input type="text" id="emPhone" required placeholder="e.g. 108 or 04564-..." />
+              </div>
+              <div class="form-group">
+                <label for="emScope">City / Scope *</label>
+                <select id="emScope"></select>
+              </div>
+              <div class="form-group">
+                <label for="emOrder">Display Order</label>
+                <input type="number" id="emOrder" value="10" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">+ Add Emergency Number</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Manage Emergency Numbers</h2>
+          <div id="adminEmergencyList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Urgent Blood Requests (Header Red Alert, Top Ticker & SOS Slider)</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Fulfill/Hide or Delete requests once closed. When 0 active requests remain, the red button, top ticker, and SOS slider hide automatically.
           </p>
           <div id="adminBloodReqList"></div>
         </div>
@@ -706,47 +387,69 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 6: ORDERS ==================== -->
-      <div id="view-orders" class="admin-view hidden">
-        <div class="card">
-          <h2>All Orders Log</h2>
-          <div id="adminOrderList"></div>
-        </div>
-      </div>
-
-      <!-- ==================== TAB 7: GLOBAL SITE SETTINGS ==================== -->
+      <!-- ==================== TAB 8: SETTINGS ==================== -->
       <div id="view-settings" class="admin-view hidden">
         <div class="card">
           <h2>Global Site Settings (Live — No Code Needed)</h2>
-          <form onsubmit="saveSettings(event)">
+          <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+            Per-city delivery fees are edited inside <b>📍 Locations & Fees</b>. Switch emails to <code>ullurmartrmd@gmail.com</code> here once that inbox is verified in Brevo.
+          </p>
+          <form id="settingsForm">
             <div class="form-grid">
               <div class="form-group">
-                <label>Fixed Delivery Fee (₹)</label>
-                <input type="number" id="setDeliveryFee" required />
+                <label for="setBrandName">Brand Name (Headers & Email Prefix)</label>
+                <input type="text" id="setBrandName" required />
               </div>
               <div class="form-group">
-                <label>Blood Alert Auto-Expiry (Hours)</label>
-                <input type="number" id="setBloodHours" required />
+                <label for="setSupportEmail">Public Support Email</label>
+                <input type="email" id="setSupportEmail" required />
               </div>
               <div class="form-group">
-                <label>Ad Contact Email (Shown on Default Banner)</label>
-                <input type="email" id="setAdEmail" />
+                <label for="setSupportMobile">Public Support Mobile</label>
+                <input type="text" id="setSupportMobile" />
               </div>
               <div class="form-group">
-                <label>Ad Contact Mobile (Shown on Default Banner)</label>
-                <input type="text" id="setAdMobile" />
+                <label for="setShowSupportMobile">Show Support Mobile Publicly?</label>
+                <select id="setShowSupportMobile">
+                  <option value="true">Yes (Mobile + Email)</option>
+                  <option value="false">No (Email Only)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setAdminOrderEmail">Admin Order Alert Email (Receives wa.me links)</label>
+                <input type="email" id="setAdminOrderEmail" />
+              </div>
+              <div class="form-group">
+                <label for="setAdminOrderWa">Admin Order WhatsApp Number</label>
+                <input type="text" id="setAdminOrderWa" placeholder="10-digit mobile" />
+              </div>
+              <div class="form-group">
+                <label for="setBloodHours">Blood Alert Auto-Expiry (Hours)</label>
+                <input type="number" id="setBloodHours" min="1" max="168" required />
+              </div>
+              <div class="form-group">
+                <label for="setSliderSec">Ad Slider Interval (Seconds)</label>
+                <input type="number" id="setSliderSec" min="2" max="20" required />
+              </div>
+              <div class="form-group">
+                <label for="setCancelMins">Order Cancel Window (Minutes)</label>
+                <input type="number" id="setCancelMins" min="1" max="60" required />
+              </div>
+              <div class="form-group">
+                <label for="setAddonMins">Add Missing Items Window (Minutes)</label>
+                <input type="number" id="setAddonMins" min="1" max="60" required />
               </div>
             </div>
             <div class="form-group">
-              <label>Customer Cart Running Caption</label>
+              <label for="setCartCaption">Customer Cart Running Caption</label>
               <input type="text" id="setCartCaption" />
             </div>
             <div class="form-group">
-              <label>Shopkeeper Portal Running Caption</label>
+              <label for="setOwnerCaption">Shopkeeper Portal Running Caption</label>
               <input type="text" id="setOwnerCaption" />
             </div>
             <div class="form-group">
-              <label>Unapproved Store Login Message (Contact Details)</label>
+              <label for="setSupportText">Unapproved Store Login Message</label>
               <input type="text" id="setSupportText" />
             </div>
             <button type="submit" class="btn btn-primary">Save All Settings</button>
@@ -757,14 +460,209 @@
     </section>
   </main>
 
-  <!-- ==================== MODAL: EDIT STORE INVENTORY ON BEHALF OF OWNER ==================== -->
+  <!-- ==================== MODAL: EDIT STORE PRICES ==================== -->
   <div id="modalStoreInv" class="modal-backdrop">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 id="modalInvTitle">Edit Store Prices</h3>
-        <button class="btn btn-outline" onclick="closeInvModal()">Close</button>
+    <div class="modal modal-wide">
+      <div class="row-flex" style="align-items:center; margin-bottom:10px;">
+        <h3 id="modalInvTitle" style="margin:0;">Edit Store Prices</h3>
+        <button type="button" class="btn btn-outline" data-close-modal="modalStoreInv">Close</button>
       </div>
       <div id="modalInvList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: STOREFRONT TOP PHOTO ==================== -->
+  <div id="modalStorePhoto" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="storePhotoTitle">Storefront Photo</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Shown as a compact landscape strip at the top of this store's product list only. If empty, nothing shows. Auto-compressed under 80 KB.
+      </p>
+      <div id="storePhotoCurrentWrap" class="hidden" style="margin-bottom:10px;">
+        <img id="storePhotoCurrentImg" alt="Current storefront" style="width:100%; height:102px; object-fit:cover; border-radius:10px; border:1px solid var(--border); display:block;" />
+      </div>
+      <div class="form-group">
+        <label for="storePhotoFile">Upload / Replace Photo</label>
+        <input type="file" id="storePhotoFile" accept="image/jpeg,image/png,image/webp" />
+        <div id="storePhotoStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+      </div>
+      <div class="actions-row" style="justify-content:space-between;">
+        <button type="button" class="btn btn-danger hidden" id="btnClearStorePhoto">Remove Photo</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn btn-outline" data-close-modal="modalStorePhoto">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnSaveStorePhoto">Save Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT CATEGORY ==================== -->
+  <div id="modalEditCat" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Category</h3>
+      <form id="editCatForm">
+        <input type="hidden" id="editCatId" />
+        <div class="form-group">
+          <label for="editCatEn">Category Name (English) *</label>
+          <input type="text" id="editCatEn" required />
+        </div>
+        <div class="form-group">
+          <label for="editCatTa">Category Name (Tamil)</label>
+          <input type="text" id="editCatTa" />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editCatOrder">Display Order</label>
+            <input type="number" id="editCatOrder" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="editCatActive">Status</label>
+            <select id="editCatActive">
+              <option value="true">Active</option>
+              <option value="false">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editCatFile">Replace Photo (optional, under 80 KB)</label>
+          <input type="file" id="editCatFile" accept="image/jpeg,image/png,image/webp" />
+          <div id="editCatFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+        </div>
+        <div class="form-group">
+          <label for="editCatImg">Or New Photo URL (optional)</label>
+          <input type="url" id="editCatImg" placeholder="https://..." />
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn btn-outline" data-close-modal="modalEditCat">Cancel</button>
+          <button type="submit" id="btnSaveEditCat" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT MASTER PRODUCT / THUMBNAIL ==================== -->
+  <div id="modalEditProd" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Product & Thumbnail</h3>
+      <form id="editProdForm">
+        <input type="hidden" id="editProdId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editProdCat">Category</label>
+            <select id="editProdCat"></select>
+          </div>
+          <div class="form-group">
+            <label for="editProdUnit">Default Unit *</label>
+            <input type="text" id="editProdUnit" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editProdEn">Name (English) *</label>
+          <input type="text" id="editProdEn" required />
+        </div>
+        <div class="form-group">
+          <label for="editProdTa">Name (Tamil)</label>
+          <input type="text" id="editProdTa" />
+        </div>
+        <div class="form-group">
+          <label>Shared Thumbnail (under 40 KB)</label>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+            <img id="editProdCurImg" class="prod-mini-thumb hidden" alt="Current product" />
+            <div id="editProdCurMono" class="prod-mini-mono">M</div>
+            <button type="button" class="btn btn-danger hidden" id="btnClearProdPhoto">Remove Photo</button>
+          </div>
+          <input type="file" id="editProdFile" accept="image/jpeg,image/png,image/webp" />
+          <div id="editProdFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn btn-outline" data-close-modal="modalEditProd">Cancel</button>
+          <button type="submit" id="btnSaveEditProd" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT AD CITIES / ORDER ==================== -->
+  <div id="modalEditAd" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Ad Banner Targeting</h3>
+      <form id="editAdForm">
+        <input type="hidden" id="editAdId" />
+        <div class="form-group">
+          <label for="editAdTitle">Title</label>
+          <input type="text" id="editAdTitle" />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editAdOrder">Display Order</label>
+            <input type="number" id="editAdOrder" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="editAdActive">Status</label>
+            <select id="editAdActive">
+              <option value="true">Active</option>
+              <option value="false">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Show In Cities *</label>
+          <div class="check-grid" id="editAdCityChecks"></div>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn btn-outline" data-close-modal="modalEditAd">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Ad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT EMERGENCY NUMBER ==================== -->
+  <div id="modalEditEmergency" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Emergency Number</h3>
+      <form id="editEmForm">
+        <input type="hidden" id="editEmId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editEmIcon">Icon</label>
+            <input type="text" id="editEmIcon" maxlength="6" />
+          </div>
+          <div class="form-group">
+            <label for="editEmOrder">Order</label>
+            <input type="number" id="editEmOrder" value="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editEmEn">Label (English) *</label>
+          <input type="text" id="editEmEn" required />
+        </div>
+        <div class="form-group">
+          <label for="editEmTa">Label (Tamil)</label>
+          <input type="text" id="editEmTa" />
+        </div>
+        <div class="form-group">
+          <label for="editEmPhone">Phone Number *</label>
+          <input type="text" id="editEmPhone" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editEmScope">City / Scope</label>
+            <select id="editEmScope"></select>
+          </div>
+          <div class="form-group">
+            <label for="editEmActive">Status</label>
+            <select id="editEmActive">
+              <option value="true">Active</option>
+              <option value="false">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn btn-outline" data-close-modal="modalEditEmergency">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Number</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -786,21 +684,12 @@
 
   <script>
     // ==========================================
-    // CUSTOM UI POPUP (REPLACES CHROME ALERTS/CONFIRMS/PROMPTS)
+    // CUSTOM UI POPUP (REPLACES BROWSER ALERTS/CONFIRMS/PROMPTS)
     // ==========================================
     let _uiPopupCancelFn = null;
 
-    function _openUiPopup({
-      title,
-      message,
-      type = "warning",
-      okText = "OK",
-      showCancel = false,
-      showInput = false,
-      placeholder = "",
-    }) {
+    function _openUiPopup({ title, message, type = "warning", okText = "OK", showCancel = false, showInput = false, placeholder = "" }) {
       if (_uiPopupCancelFn) _uiPopupCancelFn();
-
       const backdrop = document.getElementById("uiPopupBackdrop");
       const box = document.getElementById("uiPopupBox");
       const iconEl = document.getElementById("uiPopupIcon");
@@ -825,11 +714,9 @@
       okBtn.textContent = okText;
       okBtn.className = btnClasses[type] || "ui-btn ui-btn-info";
       cancelBtn.style.display = showCancel ? "inline-block" : "none";
-
       inputEl.style.display = showInput ? "block" : "none";
       inputEl.value = "";
       inputEl.placeholder = placeholder;
-
       backdrop.hidden = false;
 
       return new Promise((resolve) => {
@@ -847,12 +734,7 @@
         const onCancel = () => close(showInput ? null : false);
         const onBackdrop = (e) => { if (e.target === backdrop) onCancel(); };
         const onKey = (e) => { if (e.key === "Escape") onCancel(); };
-        const onInputKey = (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            onOk();
-          }
-        };
+        const onInputKey = (e) => { if (e.key === "Enter") { e.preventDefault(); onOk(); } };
 
         _uiPopupCancelFn = onCancel;
         okBtn.addEventListener("click", onOk);
@@ -861,155 +743,235 @@
         document.addEventListener("keydown", onKey);
         inputEl.addEventListener("keydown", onInputKey);
 
-        if (showInput) {
-          inputEl.focus();
-        } else {
-          (showCancel ? cancelBtn : okBtn).focus();
-        }
+        if (showInput) inputEl.focus();
+        else (showCancel ? cancelBtn : okBtn).focus();
       });
     }
 
     function uiConfirm(message, title = "Warning", okText = "Yes, Delete") {
       return _openUiPopup({ title, message, type: "warning", okText, showCancel: true });
     }
-
     function uiAlert(message, type = "info", title) {
-      const defaultTitles = { info: "Notice", success: "Done", warning: "Warning", error: "Error" };
-      return _openUiPopup({
-        title: title || defaultTitles[type] || "Notice",
-        message,
-        type,
-        okText: "OK",
-        showCancel: false,
-      });
+      const defaults = { info: "Notice", success: "Done", warning: "Warning", error: "Error" };
+      return _openUiPopup({ title: title || defaults[type] || "Notice", message, type, okText: "OK", showCancel: false });
     }
-
     function uiPrompt(message, title = "Enter Value", placeholder = "", okText = "Submit") {
-      return _openUiPopup({
-        title,
-        message,
-        type: "info",
-        okText,
-        showCancel: true,
-        showInput: true,
-        placeholder,
+      return _openUiPopup({ title, message, type: "info", okText, showCancel: true, showInput: true, placeholder });
+    }
+
+    // ==========================================
+    // HELPERS & ESCAPING
+    // ==========================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#39;");
+    }
+
+    function safeHref(url) {
+      const u = String(url || "").trim();
+      return (u.startsWith("https://wa.me/") || u.startsWith("tel:") || u.startsWith("mailto:")) ? u : "#";
+    }
+
+    function formatKb(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    function monogram(name) {
+      const ch = String(name || "?").trim().charAt(0).toUpperCase();
+      return ch || "?";
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    // ==========================================
+    // SHARED IMAGE COMPRESSOR (Ads / Stores / Cats / Products)
+    // ==========================================
+    const MAX_RAW_FILE_BYTES = 5 * 1024 * 1024;
+
+    function _loadImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read this image. Choose JPG, PNG, or WebP.")); };
+        img.src = url;
       });
     }
 
-        // ==========================================
-    // ADMIN SESSION & 30-MIN IDLE LOGOUT
-    // ==========================================
-    const ADMIN_TOKEN_KEY = "pmart_admin_token";
-    const ADMIN_LAST_ACTIVE_KEY = "pmart_admin_last_active";
-    const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes (change 30 if needed)
-    let _lastActivityWrite = 0;
+    function _b64Bytes(dataUrl) {
+      const b64 = dataUrl.split(",")[1] || "";
+      const pad = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+      return Math.floor((b64.length * 3) / 4) - pad;
+    }
 
-    let adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || "";
+    async function compressImage(file, { maxDims, maxBytes, label }) {
+      if (file.size > MAX_RAW_FILE_BYTES) {
+        throw new Error(`${label}: please pick a file smaller than 5 MB.`);
+      }
+      const img = await _loadImage(file);
+      const probe = document.createElement("canvas");
+      probe.width = 1; probe.height = 1;
+      const outMime = probe.toDataURL("image/webp").startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const qualities = [0.82, 0.72, 0.60, 0.46, 0.34];
+
+      for (const maxDim of maxDims) {
+        const scale = Math.min(1, maxDim / img.naturalWidth, maxDim / img.naturalHeight);
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.width = w; canvas.height = h;
+        if (outMime === "image/jpeg") {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        for (const q of qualities) {
+          const dataUrl = canvas.toDataURL(outMime, q);
+          const actualMime = dataUrl.slice(5, dataUrl.indexOf(";")).toLowerCase();
+          const bytes = _b64Bytes(dataUrl);
+          if (bytes <= maxBytes) {
+            return { dataUrl, mime: actualMime, bytes };
+          }
+        }
+      }
+      throw new Error(`${label}: could not compress under ${Math.round(maxBytes / 1024)} KB. Pick a smaller/cropped photo.`);
+    }
+
+    // ==========================================
+    // SESSION & 30-MIN IDLE LOGOUT (HttpOnly Cookie + Client Mirror)
+    // ==========================================
+    const ADMIN_ACTIVE_KEY = "ullurmart_admin_last_active";
+    const ADMIN_IDLE_MS = 30 * 60 * 1000;
+    let adminLoggedIn = false;
+    let _lastTouchWrite = 0;
+
+    let allLocations = [];
     let allCategories = [];
+    let allStores = [];
+    let allProducts = [];
+    let allAds = [];
+    let allEmergency = [];
+    let selectedStoreCityId = "all";
+    let prodPhotoFilter = "all";
+    let slugManuallyEdited = false;
+
+    // Pending compressed image payloads
+    let pendingAdImg = null;
+    let pendingCatImg = null;
+    let pendingEditCatImg = null;
+    let pendingMpImg = null;
+    let pendingEditProdImg = null;
+    let pendingStorePhotoImg = null;
+    let currentStorePhotoId = null;
     let currentInvStoreId = null;
     let currentInvItems = [];
 
-    function authHeaders() {
-      return { "Content-Type": "application/json", Authorization: "Bearer " + adminToken };
-    }
-
-    function isAdminIdleExpired() {
-      const raw = localStorage.getItem(ADMIN_LAST_ACTIVE_KEY);
-      if (!raw) return false;
-      const last = Number(raw);
-      if (!Number.isFinite(last) || last <= 0) return true;
-      return (Date.now() - last) >= ADMIN_IDLE_TIMEOUT_MS;
-    }
-
-    function touchAdminActivity(force = false) {
-      if (!adminToken) return;
+    function touchActivity(force = false) {
+      if (!adminLoggedIn) return;
       const now = Date.now();
-      if (!force && now - _lastActivityWrite < 15000) return;
-      _lastActivityWrite = now;
-      localStorage.setItem(ADMIN_LAST_ACTIVE_KEY, String(now));
+      if (!force && now - _lastTouchWrite < 15000) return;
+      _lastTouchWrite = now;
+      localStorage.setItem(ADMIN_ACTIVE_KEY, String(now));
     }
 
-    function checkAdminIdleAndLogout(eventToBlock = null) {
-      if (!adminToken || !isAdminIdleExpired()) return false;
-      if (eventToBlock) {
-        eventToBlock.preventDefault();
-        eventToBlock.stopPropagation();
-      }
+    function isIdleExpired() {
+      const last = Number(localStorage.getItem(ADMIN_ACTIVE_KEY) || "0");
+      return last > 0 && (Date.now() - last) >= ADMIN_IDLE_MS;
+    }
+
+    function checkIdle(evt = null) {
+      if (!adminLoggedIn || !isIdleExpired()) return false;
+      if (evt) { evt.preventDefault(); evt.stopPropagation(); }
       logoutAdmin("Logged out after 30 minutes of inactivity. Please log in again.");
       return true;
     }
 
-    // Track activity across clicks, typing, touches, and scrolling
-    ["click", "keydown", "input", "touchstart"].forEach((evtName) => {
-      document.addEventListener(evtName, (e) => {
-        if (!adminToken) return;
-        if (checkAdminIdleAndLogout(e)) return;
-        touchAdminActivity();
+    ["click", "keydown", "input", "touchstart"].forEach(ev => {
+      document.addEventListener(ev, e => {
+        if (!adminLoggedIn) return;
+        if (checkIdle(e)) return;
+        touchActivity();
       }, true);
     });
-    window.addEventListener("scroll", () => {
-      if (!adminToken) return;
-      if (!checkAdminIdleAndLogout()) touchAdminActivity();
-    }, { passive: true });
+    window.addEventListener("scroll", () => { if (adminLoggedIn && !checkIdle()) touchActivity(); }, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIdle(); });
+    setInterval(() => checkIdle(), 30000);
 
-    // Re-check when returning to this tab or waking laptop from sleep
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) checkAdminIdleAndLogout();
-    });
-    setInterval(() => checkAdminIdleAndLogout(), 30000);
-
-    // Sync logout across multiple open /admin tabs
-    window.addEventListener("storage", (e) => {
-      if (e.key === ADMIN_TOKEN_KEY && !e.newValue && adminToken) {
-        logoutAdmin();
-      }
-    });
-
-    // ==========================================
-    // ADMIN AUTH
-    // ==========================================
-    async function handleAdminLogin(e) {
-      e.preventDefault();
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: document.getElementById("adminPasswordInput").value }),
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+        ...opts,
       });
-      const data = await res.json();
-      if (!res.ok) return await uiAlert(data.detail || "Login failed", "error", "Login Failed");
-
-      adminToken = data.token;
-      localStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
-      touchAdminActivity(true);
-      await loadAdminPanel();
+      if (res.status === 401 && adminLoggedIn) {
+        const d = await res.json().catch(() => ({}));
+        showLoginView(d.detail || "Your session expired. Please log in again.");
+        throw new Error("AUTH_EXPIRED");
+      }
+      return res;
     }
 
-    function logoutAdmin(reasonMsg = "") {
-      adminToken = "";
-      _lastActivityWrite = 0;
-      localStorage.removeItem(ADMIN_TOKEN_KEY);
-      localStorage.removeItem(ADMIN_LAST_ACTIVE_KEY);
-
+    function showLoginView(reasonMsg = "") {
+      adminLoggedIn = false;
+      localStorage.removeItem(ADMIN_ACTIVE_KEY);
       if (_uiPopupCancelFn) _uiPopupCancelFn();
-      const invModal = document.getElementById("modalStoreInv");
-      if (invModal) invModal.classList.remove("open");
-      const pwInput = document.getElementById("adminPasswordInput");
-      if (pwInput) pwInput.value = "";
-
+      document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
       document.getElementById("adminSection").classList.add("hidden");
       document.getElementById("btnAdminLogout").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
-
-      if (reasonMsg && typeof uiAlert === "function") {
-        uiAlert(reasonMsg, "warning", "Session Expired");
-      }
+      document.getElementById("adminPasswordInput").value = "";
+      if (reasonMsg) uiAlert(reasonMsg, "warning", "Session Expired");
     }
 
+    async function logoutAdmin(reasonMsg = "") {
+      try { await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }); } catch (_) {}
+      showLoginView(reasonMsg);
+    }
 
-    async function loadAdminPanel() {
-      const res = await fetch("/api/admin/overview", { headers: authHeaders() });
-      if (res.status === 401) { logoutAdmin(); return; }
+    document.getElementById("btnAdminLogout").addEventListener("click", () => logoutAdmin());
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnAdminLogin");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: document.getElementById("adminPasswordInput").value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return await uiAlert(data.detail || "Login failed", "error", "Login Failed");
+        adminLoggedIn = true;
+        touchActivity(true);
+        await loadAdminOverview();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ==========================================
+    // OVERVIEW, STATS & TABS
+    // ==========================================
+    async function loadAdminOverview(isBoot = false) {
+      const res = await fetch("/api/admin/overview", { credentials: "same-origin" });
+      if (res.status === 401) {
+        if (!isBoot) showLoginView();
+        return false;
+      }
+      if (!res.ok) return false;
       const data = await res.json();
+      adminLoggedIn = true;
+      touchActivity(true);
 
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("adminSection").classList.remove("hidden");
@@ -1018,67 +980,286 @@
       const st = data.stats;
       document.getElementById("statPendingStores").textContent = st.pending_stores;
       document.getElementById("statActiveStores").textContent = st.active_stores;
+      document.getElementById("statOngoingOrders").textContent = st.ongoing_orders;
       document.getElementById("statOrders").textContent = `${st.today_orders} / ${st.total_orders}`;
       document.getElementById("statBlood").textContent = st.active_blood;
 
       const s = data.settings || {};
-      document.getElementById("setDeliveryFee").value = s.delivery_fee || "20";
+      const brand = s.brand_name || "Ullurmart-Rmd";
+      document.getElementById("hdrBrandSub").textContent = `${brand} • Multi-City`;
+      document.title = `Admin Panel — ${brand}`;
+
+      document.getElementById("setBrandName").value = brand;
+      document.getElementById("setSupportEmail").value = s.support_email || "";
+      document.getElementById("setSupportMobile").value = s.support_mobile || "";
+      document.getElementById("setShowSupportMobile").value = s.show_support_mobile === "false" ? "false" : "true";
+      document.getElementById("setAdminOrderEmail").value = s.admin_order_email || "";
+      document.getElementById("setAdminOrderWa").value = s.admin_order_whatsapp || "";
       document.getElementById("setBloodHours").value = s.blood_expiry_hours || "48";
-      document.getElementById("setAdEmail").value = s.ad_contact_email || "";
-      document.getElementById("setAdMobile").value = s.ad_contact_mobile || "";
+      document.getElementById("setSliderSec").value = s.ad_slider_interval_sec || "6";
+      document.getElementById("setCancelMins").value = s.cancel_window_minutes || "7";
+      document.getElementById("setAddonMins").value = s.addon_window_minutes || "10";
       document.getElementById("setCartCaption").value = s.customer_cart_caption || "";
       document.getElementById("setOwnerCaption").value = s.shopkeeper_caption || "";
       document.getElementById("setSupportText").value = s.admin_support_text || "";
 
-      await loadCategories();
-      await loadStores();
+      allLocations = data.locations || [];
+      syncLocationSelectors();
+      if (isBoot) {
+        await Promise.all([loadCategories(), loadOrders()]);
+      }
+      return true;
     }
 
-    function showAdminTab(tab) {
+    function showTab(tab) {
       document.querySelectorAll(".admin-view").forEach(v => v.classList.add("hidden"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll("#adminTabRow .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.getElementById("view-" + tab).classList.remove("hidden");
-      document.getElementById("tab-" + tab).classList.add("active");
 
-      if (tab === "stores") loadStores();
-      if (tab === "categories") loadCategories();
-      if (tab === "catalog") loadMasterProducts();
-      if (tab === "ads") loadAds();
-      if (tab === "blood") loadBlood();
       if (tab === "orders") loadOrders();
+      if (tab === "stores") { loadCategories().then(loadStores); }
+      if (tab === "locations") loadLocations();
+      if (tab === "categories") loadCategories();
+      if (tab === "catalog") { loadCategories().then(loadMasterProducts); }
+      if (tab === "ads") { loadLocations().then(loadAds); }
+      if (tab === "emergency") { loadLocations().then(() => { loadEmergencyNumbers(); loadBlood(); }); }
     }
 
+    document.getElementById("adminTabRow").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (btn && btn.dataset.tab) showTab(btn.dataset.tab);
+    });
+
+    document.addEventListener("click", (e) => {
+      const closeBtn = e.target.closest("[data-close-modal]");
+      if (closeBtn) closeModal(closeBtn.dataset.closeModal);
+    });
+
+    function syncLocationSelectors() {
+      // Store filter pills
+      const pillBox = document.getElementById("storeCityFilterPills");
+      pillBox.innerHTML = `<button type="button" class="filter-pill ${selectedStoreCityId === 'all' ? 'active' : ''}" data-city-flt="all">All Cities</button>` +
+        allLocations.map(l => `<button type="button" class="filter-pill ${String(selectedStoreCityId) === String(l.id) ? 'active' : ''}" data-city-flt="${l.id}">${escapeHtml(l.name_en)}${l.is_active ? "" : " (Hidden)"}</button>`).join("");
+
+      // Emergency scope dropdowns
+      const scopeHtml = `<option value="all">All Cities (Common — e.g. 108, 100)</option>` +
+        allLocations.map(l => `<option value="${l.id}">${escapeHtml(l.name_en)}</option>`).join("");
+      document.getElementById("emScope").innerHTML = scopeHtml;
+      document.getElementById("editEmScope").innerHTML = scopeHtml;
+
+      // Ad city checkboxes (Add form)
+      renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
+    }
+
+    function renderAdCityCheckboxes(containerId, prefix, allChecked, selectedIds) {
+      const box = document.getElementById(containerId);
+      const idSet = new Set((selectedIds || []).map(Number));
+      box.innerHTML = `
+        <label class="check-chip" style="background:var(--primary-light); border-color:#86EFAC;">
+          <input type="checkbox" id="${prefix}_all" ${allChecked ? "checked" : ""} data-ad-all="${containerId}" />
+          <b>All Cities (incl. future)</b>
+        </label>
+        ${allLocations.map(l => `
+          <label class="check-chip">
+            <input type="checkbox" class="${prefix}-city-cb" value="${l.id}" ${(!allChecked && idSet.has(l.id)) ? "checked" : ""} ${allChecked ? "disabled" : ""} />
+            ${escapeHtml(l.name_en)}
+          </label>
+        `).join("")}
+      `;
+    }
+
+    document.addEventListener("change", (e) => {
+      if (e.target.dataset.adAll) {
+        const box = document.getElementById(e.target.dataset.adAll);
+        const isAll = e.target.checked;
+        box.querySelectorAll("input[type='checkbox']:not([data-ad-all])").forEach(cb => {
+          cb.disabled = isAll;
+          if (isAll) cb.checked = false;
+        });
+      }
+    });
+
     // ==========================================
-    // STORES & APPROVALS
+    // TAB 1: ORDERS MONITOR
     // ==========================================
+    function formatItemsGrouped(items) {
+      if (!items || !items.length) return "No items recorded.";
+      const groups = new Map();
+      items.forEach(it => {
+        const b = it.batch_no || 0;
+        if (!groups.has(b)) groups.set(b, []);
+        groups.get(b).push(it);
+      });
+      let html = "";
+      for (const [batch, list] of groups.entries()) {
+        if (batch > 0) html += `<div class="batch-tag">➕ Extra Items (Add-on #${batch})</div>`;
+        html += list.map(i => {
+          const nm = i.name_ta ? `${escapeHtml(i.name_en)} / ${escapeHtml(i.name_ta)}` : escapeHtml(i.name_en);
+          return `<div>${nm} (${escapeHtml(i.unit)}) × ${i.qty} = <b>₹${i.line_total}</b></div>`;
+        }).join("");
+      }
+      return html;
+    }
+
+    function renderOrderCard(o, mode) {
+      const cls = mode === "delivered" ? "order-delivered" : mode === "canceled" ? "order-canceled" : "order-ongoing";
+      const statusCls = mode === "delivered" ? "badge-green" : mode === "canceled" ? "badge-red" : "badge-warn";
+      const lateBadge = mode === "ongoing" && o.elapsed_minutes >= 25
+        ? `<span class="badge badge-red">⚠ ${o.elapsed_minutes} min waiting</span>`
+        : mode === "ongoing"
+          ? `<span class="badge badge-gray">${o.elapsed_minutes} min ago</span>`
+          : "";
+
+      let actions = "";
+      if (mode === "ongoing") {
+        actions = `
+          <div class="actions-row">
+            ${o.wa_owner_url ? `<a class="btn-wa" href="${safeHref(o.wa_owner_url)}" target="_blank" rel="noopener">📲 Send to Owner</a>` : ""}
+            ${o.wa_customer_delivered_url ? `<a class="btn btn-blue" href="${safeHref(o.wa_customer_delivered_url)}" target="_blank" rel="noopener">✅ Delivered WA (Cust)</a>` : ""}
+            <button type="button" class="btn btn-primary" data-order-deliver="${o.id}">Mark Delivered ✓</button>
+            <button type="button" class="btn btn-outline" data-order-cancel="${o.id}">Cancel Order</button>
+          </div>`;
+      } else if (mode === "delivered") {
+        actions = `
+          <div class="actions-row">
+            ${o.wa_customer_delivered_url ? `<a class="btn btn-blue" href="${safeHref(o.wa_customer_delivered_url)}" target="_blank" rel="noopener">✅ Send Delivered WA (Cust)</a>` : ""}
+          </div>`;
+      } else if (mode === "canceled") {
+        actions = `
+          <div class="actions-row">
+            ${o.wa_owner_cancel_url ? `<a class="btn btn-danger" href="${safeHref(o.wa_owner_cancel_url)}" target="_blank" rel="noopener">📲 Cancel / ரத்து WA (Owner)</a>` : ""}
+            ${o.wa_customer_cancel_url ? `<a class="btn btn-outline" href="${safeHref(o.wa_customer_cancel_url)}" target="_blank" rel="noopener">Confirm Cancel WA (Cust)</a>` : ""}
+          </div>`;
+      }
+
+      return `
+        <div class="row-card ${cls}">
+          <div class="row-flex">
+            <div>
+              <strong>Order #${o.id} — ${escapeHtml(o.store_name)}</strong>
+              ${o.location_name ? `<span class="badge badge-blue" style="margin-left:5px;">${escapeHtml(o.location_name)}</span>` : ""}
+              <span class="badge ${statusCls}" style="margin-left:4px;">${escapeHtml(o.status.toUpperCase())}${o.canceled_by ? " (" + escapeHtml(o.canceled_by) + ")" : ""}</span>
+              ${lateBadge}
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                Customer: <b>${escapeHtml(o.customer_name)}</b> • <a href="tel:${escapeHtml(o.customer_mobile)}">${escapeHtml(o.customer_mobile)}</a><br>
+                Address: ${escapeHtml(o.customer_address)}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <strong style="font-size:16px; color:var(--primary);">₹${o.total_amount}</strong>
+              <div style="font-size:11px; color:var(--muted);">Sub ₹${o.subtotal} + Del ₹${o.delivery_fee}</div>
+            </div>
+          </div>
+          <div class="items-box">${formatItemsGrouped(o.items)}</div>
+          ${actions}
+        </div>
+      `;
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await apiFetch("/api/admin/orders");
+        const data = await res.json();
+        const ongoing = data.ongoing || [];
+        const delivered = data.delivered || [];
+        const canceled = data.canceled || [];
+
+        document.getElementById("cntOngoing").textContent = ongoing.length;
+        document.getElementById("cntDelivered").textContent = delivered.length;
+        document.getElementById("cntCanceled").textContent = canceled.length;
+        document.getElementById("statOngoingOrders").textContent = ongoing.length;
+
+        document.getElementById("ongoingOrderList").innerHTML = ongoing.length
+          ? ongoing.map(o => renderOrderCard(o, "ongoing")).join("")
+          : `<div class="empty">No pending orders right now. All caught up!</div>`;
+        document.getElementById("deliveredOrderList").innerHTML = delivered.length
+          ? delivered.map(o => renderOrderCard(o, "delivered")).join("")
+          : `<div class="empty">No delivered orders yet.</div>`;
+        document.getElementById("canceledOrderList").innerHTML = canceled.length
+          ? canceled.map(o => renderOrderCard(o, "canceled")).join("")
+          : `<div class="empty">No canceled orders.</div>`;
+      } catch (err) {
+        if (err.message !== "AUTH_EXPIRED") uiAlert("Could not load orders.", "error");
+      }
+    }
+
+    document.getElementById("btnRefreshOrders").addEventListener("click", () => { loadAdminOverview(); loadOrders(); });
+
+    document.getElementById("view-orders").addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-order-deliver]");
+      if (delBtn) {
+        const id = delBtn.dataset.orderDeliver;
+        const ok = await _openUiPopup({
+          title: "Confirm Delivery",
+          message: `Mark Order #${id} as delivered?`,
+          type: "success",
+          okText: "Yes, Delivered",
+          showCancel: true,
+        });
+        if (!ok) return;
+        const res = await apiFetch(`/api/admin/orders/${id}/deliver`, { method: "POST" });
+        if (res.ok) { loadOrders(); loadAdminOverview(); }
+        return;
+      }
+      const canBtn = e.target.closest("[data-order-cancel]");
+      if (canBtn) {
+        const id = canBtn.dataset.orderCancel;
+        const ok = await uiConfirm(`Cancel Order #${id}? (Remember to inform the store owner on WhatsApp.)`, "Warning: Cancel Order", "Yes, Cancel");
+        if (!ok) return;
+        const res = await apiFetch(`/api/admin/orders/${id}/cancel`, { method: "POST" });
+        if (res.ok) { loadOrders(); loadAdminOverview(); }
+      }
+    });
+
+    // ==========================================
+    // TAB 2: STORES (HIDE-ONLY)
+    // ==========================================
+    document.getElementById("storeCityFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-city-flt]");
+      if (!btn) return;
+      selectedStoreCityId = btn.dataset.cityFlt;
+      syncLocationSelectors();
+      loadStores();
+    });
+
     async function loadStores() {
-      const res = await fetch("/api/admin/stores", { headers: authHeaders() });
+      const url = selectedStoreCityId === "all"
+        ? "/api/admin/stores"
+        : `/api/admin/stores?location_id=${encodeURIComponent(selectedStoreCityId)}`;
+      const res = await apiFetch(url);
       const data = await res.json();
-      const stores = data.stores || [];
+      allStores = data.stores || [];
       const box = document.getElementById("adminStoreList");
 
-      if (!stores.length) {
-        box.innerHTML = `<div class="empty">No stores registered yet.</div>`;
+      if (!allStores.length) {
+        box.innerHTML = `<div class="empty">No stores found in this filter.</div>`;
         return;
       }
 
-      box.innerHTML = stores.map(s => {
+      box.innerHTML = allStores.map(s => {
         const badgeCls = s.status === "approved" ? "badge-green" : s.status === "pending_approval" ? "badge-warn" : "badge-red";
         return `
           <div class="row-card">
             <div class="row-flex">
-              <div>
-                <strong style="font-size:15px;">${escapeHtml(s.store_name)}</strong>
-                <span class="badge ${badgeCls}" style="margin-left:6px;">${escapeHtml(s.status)}</span>
-                ${s.status === "approved" ? `<span class="badge ${s.is_open ? 'badge-green' : 'badge-gray'}" style="margin-left:4px;">${s.is_open ? 'OPEN' : 'CLOSED'}</span>` : ""}
+              <div style="flex:1; min-width:220px;">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <strong style="font-size:15px;">${escapeHtml(s.store_name)}</strong>
+                  <span class="badge badge-blue">${escapeHtml(s.location_name || "No City")}</span>
+                  <span class="badge ${badgeCls}">${escapeHtml(s.status)}</span>
+                  ${s.is_hidden ? `<span class="badge badge-gray">HIDDEN</span>` : ""}
+                  ${s.status === "approved" && !s.is_hidden ? `<span class="badge ${s.is_open ? 'badge-green' : 'badge-gray'}">${s.is_open ? 'OPEN' : 'CLOSED'}</span>` : ""}
+                </div>
                 <div style="font-size:12px; color:var(--muted); margin-top:4px;">
                   Owner: <b>${escapeHtml(s.owner_name)}</b> • ${escapeHtml(s.mobile)} • ${escapeHtml(s.email)}<br>
                   Address: ${escapeHtml(s.address)}
-                  ${s.requested_category ? `<br><span style="color:#B45309; font-weight:700;">Requested New Category: ${escapeHtml(s.requested_category)}</span>` : ""}
+                  ${s.requested_category ? `<br><span style="color:#B45309; font-weight:700;">Requested Category: ${escapeHtml(s.requested_category)}</span>` : ""}
                 </div>
+                ${s.image_url ? `<img class="store-banner-thumb" src="${escapeHtml(s.image_url)}" alt="${escapeHtml(s.store_name)}" style="margin-top:8px;" />` : ""}
               </div>
-              <div>
-                <label style="font-size:11px; color:var(--muted); font-weight:700; display:block;">Assigned Category</label>
+              <div style="display:flex; flex-direction:column; gap:6px; min-width:190px;">
+                <select id="storeLoc_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
+                  ${allLocations.map(l => `<option value="${l.id}" ${s.location_id === l.id ? "selected" : ""}>${escapeHtml(l.name_en)}${l.is_active ? "" : " (Hidden)"}</option>`).join("")}
+                </select>
                 <select id="storeCat_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
                   <option value="">-- Select Category --</option>
                   ${allCategories.map(c => `<option value="${c.id}" ${s.category_id === c.id ? "selected" : ""}>${escapeHtml(c.name_en)}</option>`).join("")}
@@ -1087,628 +1268,968 @@
             </div>
             <div class="actions-row">
               ${s.status !== "approved"
-            ? `<button class="btn btn-primary" onclick="updateStore(${s.id}, 'approved', true)">✓ Approve Store</button>`
-            : `<button class="btn btn-outline" onclick="updateStore(${s.id}, 'approved', ${!s.is_open})">${s.is_open ? 'Force Close' : 'Force Open'}</button>
-                   <button class="btn btn-blue" onclick="openStoreInvModal(${s.id}, '${escapeJs(s.store_name)}')">Edit Prices</button>
-                   <button class="btn btn-outline" onclick="updateStore(${s.id}, 'suspended', false)">Suspend</button>`
-          }
-              <button class="btn btn-outline" onclick="saveStoreCategoryOnly(${s.id}, '${escapeJs(s.status)}', ${s.is_open})">Save Category</button>
-              <button class="btn btn-outline" onclick="resetStorePass(${s.id}, '${escapeJs(s.store_name)}')">Reset Password</button>
-              <button class="btn btn-danger" onclick="deleteStore(${s.id}, '${escapeJs(s.store_name)}')">Delete</button>
+                ? `<button type="button" class="btn btn-primary" data-store-action="approve" data-id="${s.id}">✓ Approve Store</button>`
+                : `<button type="button" class="btn btn-outline" data-store-action="toggle-open" data-id="${s.id}">${s.is_open ? 'Force Close' : 'Force Open'}</button>
+                   <button type="button" class="btn btn-blue" data-store-action="inv" data-id="${s.id}">Edit Prices</button>
+                   <button type="button" class="btn btn-outline" data-store-action="suspend" data-id="${s.id}">Suspend</button>`}
+              <button type="button" class="btn btn-outline" data-store-action="save-meta" data-id="${s.id}">Save City & Cat</button>
+              <button type="button" class="btn btn-blue" data-store-action="photo" data-id="${s.id}">${s.image_url ? 'Change Photo' : '+ Store Photo'}</button>
+              <button type="button" class="btn ${s.is_hidden ? 'btn-primary' : 'btn-warn'}" data-store-action="toggle-hide" data-id="${s.id}">${s.is_hidden ? 'Unhide' : 'Hide'}</button>
+              <button type="button" class="btn btn-outline" data-store-action="reset-pw" data-id="${s.id}">Reset Password</button>
             </div>
           </div>
         `;
       }).join("");
     }
 
-    async function updateStore(storeId, status, isOpen) {
-      const catVal = document.getElementById("storeCat_" + storeId).value;
-      if (status === "approved" && !catVal) {
-        return await uiAlert("Please select an Assigned Category before approving this store.", "warning", "Category Required");
-      }
-      const res = await fetch(`/api/admin/stores/${storeId}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ status, category_id: catVal ? parseInt(catVal) : null, is_open: isOpen }),
-      });
-      if (res.ok) {
-        await loadAdminPanel();
-      }
-    }
+    document.getElementById("adminStoreList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-store-action]");
+      if (!btn) return;
+      const storeId = Number(btn.dataset.id);
+      const action = btn.dataset.storeAction;
+      const store = allStores.find(x => x.id === storeId);
+      if (!store) return;
 
-    async function saveStoreCategoryOnly(storeId, status, isOpen) {
-      const catVal = document.getElementById("storeCat_" + storeId).value;
-      const res = await fetch(`/api/admin/stores/${storeId}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ status, category_id: catVal ? parseInt(catVal) : null, is_open: isOpen }),
-      });
-      if (res.ok) {
-        await uiAlert("Category saved!", "success");
+      const selCat = document.getElementById("storeCat_" + storeId).value;
+      const selLoc = Number(document.getElementById("storeLoc_" + storeId).value);
+
+      if (action === "approve") {
+        if (!selCat) return await uiAlert("Select a Category before approving.", "warning", "Category Required");
+        const res = await apiFetch(`/api/admin/stores/${storeId}`, {
+          method: "PUT",
+          body: JSON.stringify({ status: "approved", category_id: Number(selCat), location_id: selLoc, is_open: true }),
+        });
+        if (res.ok) { await loadAdminOverview(); await loadStores(); await uiAlert("Store approved!", "success"); }
+      } else if (action === "save-meta") {
+        if (selLoc !== store.location_id) {
+          const nextCity = allLocations.find(l => l.id === selLoc);
+          const ok = await uiConfirm(
+            `Move "${store.store_name}" to ${nextCity ? nextCity.name_en : "the selected city"}?\nIt will disappear from ${store.location_name || "its old city"}.`,
+            "Warning: Move Store City",
+            "Yes, Move"
+          );
+          if (!ok) {
+            document.getElementById("storeLoc_" + storeId).value = store.location_id;
+            return;
+          }
+        }
+        const res = await apiFetch(`/api/admin/stores/${storeId}`, {
+          method: "PUT",
+          body: JSON.stringify({ category_id: selCat ? Number(selCat) : null, location_id: selLoc }),
+        });
+        if (res.ok) { await loadStores(); await uiAlert("City & category saved!", "success"); }
+      } else if (action === "toggle-open") {
+        await apiFetch(`/api/admin/stores/${storeId}`, { method: "PUT", body: JSON.stringify({ is_open: !store.is_open }) });
         loadStores();
+      } else if (action === "suspend") {
+        const ok = await uiConfirm(`Suspend "${store.store_name}"? Their login session will be ended.`, "Warning: Suspend Store", "Yes, Suspend");
+        if (!ok) return;
+        await apiFetch(`/api/admin/stores/${storeId}`, { method: "PUT", body: JSON.stringify({ status: "suspended", is_open: false }) });
+        loadStores(); loadAdminOverview();
+      } else if (action === "toggle-hide") {
+        if (!store.is_hidden) {
+          const ok = await uiConfirm(`Hide "${store.store_name}" from customers and end their login session?`, "Hide Store", "Yes, Hide");
+          if (!ok) return;
+        }
+        await apiFetch(`/api/admin/stores/${storeId}`, { method: "PUT", body: JSON.stringify({ is_hidden: !store.is_hidden }) });
+        loadStores(); loadAdminOverview();
+      } else if (action === "reset-pw") {
+        const np = await uiPrompt(`Enter new password for "${store.store_name}" (min 4 characters):`, "Reset Store Password", "New password", "Reset Password");
+        if (np === null) return;
+        if (np.trim().length < 4) return await uiAlert("Password must be at least 4 characters.", "warning");
+        const res = await apiFetch(`/api/admin/stores/${storeId}/reset-password`, {
+          method: "POST", body: JSON.stringify({ new_password: np.trim() }),
+        });
+        if (res.ok) await uiAlert("Password reset successfully!", "success");
+      } else if (action === "inv") {
+        openStoreInvModal(store);
+      } else if (action === "photo") {
+        openStorePhotoModal(store);
       }
-    }
+    });
 
-    async function resetStorePass(storeId, name) {
-      const np = await uiPrompt(
-        `Enter new password for "${name}" (minimum 4 characters):`,
-        "Reset Store Password",
-        "New password",
-        "Reset Password"
-      );
-      if (np === null) return;
-      const cleanPass = np.trim();
-      if (cleanPass.length < 4) {
-        return await uiAlert("Password must be at least 4 characters.", "warning");
-      }
-      const res = await fetch(`/api/admin/stores/${storeId}/reset-password`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ new_password: cleanPass }),
-      });
-      if (res.ok) {
-        await uiAlert("Password reset successfully!", "success");
+    // Storefront Photo Modal
+    function openStorePhotoModal(store) {
+      currentStorePhotoId = store.id;
+      pendingStorePhotoImg = null;
+      document.getElementById("storePhotoTitle").textContent = `Storefront Photo — ${store.store_name}`;
+      document.getElementById("storePhotoFile").value = "";
+      document.getElementById("storePhotoStatus").textContent = "Landscape strip (max 80 KB after compression).";
+      const curWrap = document.getElementById("storePhotoCurrentWrap");
+      const curImg = document.getElementById("storePhotoCurrentImg");
+      const clearBtn = document.getElementById("btnClearStorePhoto");
+      if (store.image_url) {
+        curImg.src = store.image_url;
+        curWrap.classList.remove("hidden");
+        clearBtn.classList.remove("hidden");
       } else {
-        const d = await res.json().catch(() => ({}));
-        await uiAlert(d.detail || "Password reset failed.", "error");
+        curWrap.classList.add("hidden");
+        clearBtn.classList.add("hidden");
       }
+      openModal("modalStorePhoto");
     }
 
-    async function deleteStore(storeId, name) {
-      const ok = await uiConfirm(
-        `Delete store "${name}" and all its products?\nThis cannot be undone from the admin panel.`,
-        "Warning: Delete Store",
-        "Yes, Delete"
-      );
+    document.getElementById("storePhotoFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingStorePhotoImg = null; return; }
+      const st = document.getElementById("storePhotoStatus");
+      st.textContent = "Compressing...";
+      try {
+        const res = await compressImage(f, { maxDims: [900, 720, 560, 440], maxBytes: 76 * 1024, label: "Storefront photo" });
+        pendingStorePhotoImg = res;
+        document.getElementById("storePhotoCurrentImg").src = res.dataUrl;
+        document.getElementById("storePhotoCurrentWrap").classList.remove("hidden");
+        st.textContent = `Ready: ${formatKb(res.bytes)} (from ${formatKb(f.size)})`;
+      } catch (err) {
+        pendingStorePhotoImg = null;
+        e.target.value = "";
+        st.textContent = "";
+        uiAlert(err.message, "error");
+      }
+    });
+
+    document.getElementById("btnSaveStorePhoto").addEventListener("click", async () => {
+      if (!pendingStorePhotoImg) return uiAlert("Pick a photo first.", "warning");
+      const btn = document.getElementById("btnSaveStorePhoto");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch(`/api/admin/stores/${currentStorePhotoId}`, {
+          method: "PUT",
+          body: JSON.stringify({ image_base64: pendingStorePhotoImg.dataUrl, image_mime: pendingStorePhotoImg.mime }),
+        });
+        if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Upload failed", "error"); }
+        closeModal("modalStorePhoto");
+        await loadStores();
+        uiAlert("Storefront photo saved!", "success");
+      } finally { btn.disabled = false; }
+    });
+
+    document.getElementById("btnClearStorePhoto").addEventListener("click", async () => {
+      const ok = await uiConfirm("Remove this store's top storefront photo? The store itself stays active.", "Warning: Remove Photo", "Yes, Remove");
       if (!ok) return;
-      await fetch(`/api/admin/stores/${storeId}`, { method: "DELETE", headers: authHeaders() });
-      await loadAdminPanel();
-    }
+      const res = await apiFetch(`/api/admin/stores/${currentStorePhotoId}`, { method: "PUT", body: JSON.stringify({ clear_image: true }) });
+      if (res.ok) { closeModal("modalStorePhoto"); await loadStores(); uiAlert("Storefront photo removed.", "success"); }
+    });
 
-    // --- Edit Store Prices on Behalf of Owner ---
-    async function openStoreInvModal(storeId, storeName) {
-      currentInvStoreId = storeId;
-      document.getElementById("modalInvTitle").textContent = `Edit Prices: ${storeName}`;
+    // Store Inventory Modal
+    async function openStoreInvModal(store) {
+      currentInvStoreId = store.id;
+      document.getElementById("modalInvTitle").textContent = `Edit Prices: ${store.store_name}`;
       document.getElementById("modalInvList").innerHTML = `<div class="empty">Loading products...</div>`;
-      document.getElementById("modalStoreInv").classList.add("open");
+      openModal("modalStoreInv");
 
-      const res = await fetch(`/api/admin/stores/${storeId}/inventory`, { headers: authHeaders() });
+      const res = await apiFetch(`/api/admin/stores/${store.id}/inventory`);
       const data = await res.json();
       currentInvItems = data.items || [];
-
       if (!currentInvItems.length) {
         document.getElementById("modalInvList").innerHTML = `<div class="empty">No products in this store's category yet.</div>`;
         return;
       }
-
       document.getElementById("modalInvList").innerHTML = currentInvItems.map((it, idx) => `
-        <div class="row-card" style="padding:10px;">
+        <div class="row-card" style="padding:9px;">
           <div style="font-weight:700; font-size:13px; margin-bottom:6px;">${escapeHtml(it.name_en)} ${it.name_ta ? "(" + escapeHtml(it.name_ta) + ")" : ""}</div>
           <div style="display:grid; grid-template-columns:1fr 1fr auto auto; gap:6px; align-items:center;">
             <input type="text" id="ainv_unit_${idx}" value="${escapeHtml(it.unit || '')}" style="padding:6px; border:1px solid var(--border); border-radius:6px; font-size:12px;" />
-            <input type="number" step="0.5" id="ainv_price_${idx}" value="${it.price !== null && it.price !== undefined ? it.price : ''}" placeholder="Price ₹" style="padding:6px; border:1px solid var(--border); border-radius:6px; font-size:12px;" />
-            <label style="font-size:12px; display:flex; align-items:center; gap:4px;">
-              <input type="checkbox" id="ainv_stock_${idx}" ${it.in_stock ? "checked" : ""} /> Stock
-            </label>
-            <button class="btn btn-primary" id="ainv_btn_${idx}" onclick="saveAdminInvRow(${idx})">Save</button>
+            <input type="number" step="0.5" id="ainv_price_${idx}" value="${it.price ?? ''}" placeholder="Price ₹" style="padding:6px; border:1px solid var(--border); border-radius:6px; font-size:12px;" />
+            <label style="font-size:12px; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="ainv_stock_${idx}" ${it.in_stock ? "checked" : ""} /> Stock</label>
+            <button type="button" class="btn btn-primary" data-save-inv="${idx}" id="ainv_btn_${idx}">Save</button>
           </div>
         </div>
       `).join("");
     }
 
-    async function saveAdminInvRow(idx) {
+    document.getElementById("modalInvList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-save-inv]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.saveInv);
       const it = currentInvItems[idx];
-      const unit = document.getElementById("ainv_unit_" + idx).value.trim();
+      const unit = document.getElementById("ainv_unit_" + idx).value.trim() || "1 Pack";
       const priceVal = document.getElementById("ainv_price_" + idx).value.trim();
       const inStock = document.getElementById("ainv_stock_" + idx).checked;
-      const btn = document.getElementById("ainv_btn_" + idx);
 
-      const res = await fetch(`/api/admin/stores/${currentInvStoreId}/inventory/save`, {
+      const res = await apiFetch(`/api/admin/stores/${currentInvStoreId}/inventory/save`, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify({
           inventory_id: it.inventory_id,
           master_product_id: it.master_product_id,
           custom_name_en: it.master_product_id ? "" : it.name_en,
           custom_name_ta: it.master_product_id ? "" : it.name_ta,
-          unit: unit || "1 Pack",
+          unit,
           price: priceVal === "" ? null : parseFloat(priceVal),
           in_stock: inStock,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) return await uiAlert(data.detail || "Save failed", "error");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Save failed", "error");
       it.inventory_id = data.inventory_id;
       btn.textContent = "Saved ✓";
-      setTimeout(() => { btn.textContent = "Save"; }, 1000);
-    }
-
-    function closeInvModal() { document.getElementById("modalStoreInv").classList.remove("open"); }
+      setTimeout(() => { btn.textContent = "Save"; }, 1100);
+    });
 
     // ==========================================
-    // CATEGORIES
+    // TAB 3: LOCATIONS & PER-CITY DELIVERY FEES (HIDE-ONLY)
     // ==========================================
-    async function loadCategories() {
-      const res = await fetch("/api/admin/categories", { headers: authHeaders() });
+    document.getElementById("locEn").addEventListener("input", () => {
+      if (slugManuallyEdited) return;
+      const clean = document.getElementById("locEn").value.toLowerCase().replace(/[^a-z0-9]/g, "");
+      document.getElementById("locSlug").value = clean ? ("namma" + clean) : "";
+    });
+    document.getElementById("locSlug").addEventListener("input", () => { slugManuallyEdited = true; });
+
+    document.getElementById("addLocationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await apiFetch("/api/admin/locations", {
+        method: "POST",
+        body: JSON.stringify({
+          name_en: document.getElementById("locEn").value,
+          name_ta: document.getElementById("locTa").value,
+          slug: document.getElementById("locSlug").value,
+          delivery_fee: parseFloat(document.getElementById("locFee").value || "20"),
+          display_order: parseInt(document.getElementById("locOrder").value || "0"),
+          is_active: document.getElementById("locActive").value === "true",
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Could not add location.", "error");
+      e.target.reset();
+      document.getElementById("locFee").value = "20";
+      document.getElementById("locOrder").value = "10";
+      slugManuallyEdited = false;
+      await loadLocations();
+      uiAlert(`Location added! Live URL will be /${d.slug}`, "success");
+    });
+
+    async function loadLocations() {
+      const res = await apiFetch("/api/admin/locations");
       const data = await res.json();
-      allCategories = data.categories || [];
+      allLocations = data.locations || [];
+      syncLocationSelectors();
 
-      const sel = document.getElementById("mpCategory");
-      if (sel) {
-        sel.innerHTML = allCategories.map(c => `<option value="${c.id}">${escapeHtml(c.name_en)}</option>`).join("");
-      }
-
-      const box = document.getElementById("adminCatList");
-      box.innerHTML = allCategories.map(c => `
-        <div class="row-card row-flex" style="align-items:center;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <img class="cat-thumb" src="${escapeHtml(c.image_url || '')}" />
-            <div>
-              <strong>${escapeHtml(c.name_en)}</strong>
-              <div style="font-size:12px; color:var(--muted);">${escapeHtml(c.name_ta || '')}</div>
-              <span class="badge ${c.is_active ? 'badge-green' : 'badge-gray'}">${c.is_active ? 'ACTIVE (Live)' : 'HIDDEN'}</span>
+      const box = document.getElementById("adminLocationList");
+      box.innerHTML = allLocations.map(l => `
+        <div class="row-card">
+          <div class="form-grid" style="align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label>English Name</label>
+              <input type="text" id="l_en_${l.id}" value="${escapeHtml(l.name_en)}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Tamil Name</label>
+              <input type="text" id="l_ta_${l.id}" value="${escapeHtml(l.name_ta || '')}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>URL Slug (/${escapeHtml(l.slug)})</label>
+              <input type="text" id="l_slug_${l.id}" value="${escapeHtml(l.slug)}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Delivery Fee (₹)</label>
+              <input type="number" step="1" min="0" id="l_fee_${l.id}" value="${l.delivery_fee}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Order</label>
+              <input type="number" id="l_ord_${l.id}" value="${l.display_order}" />
             </div>
           </div>
-          <div style="display:flex; gap:7px;">
-            <button class="btn ${c.is_active ? 'btn-outline' : 'btn-primary'}" onclick="toggleCategory(${c.id})">
-              ${c.is_active ? 'Hide Category' : 'Activate Category'}
-            </button>
-            <button class="btn btn-danger" onclick="deleteCategory(${c.id}, '${escapeJs(c.name_en)}')">Delete</button>
+          <div class="actions-row" style="justify-content:space-between;">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="badge ${l.is_active ? 'badge-green' : 'badge-gray'}">${l.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
+              <span class="badge badge-blue">${l.active_store_count} live store(s)</span>
+              ${l.is_active ? `<a href="/${encodeURIComponent(l.slug)}" target="_blank" style="font-size:12px; color:var(--primary); font-weight:700;">Open /${escapeHtml(l.slug)} ↗</a>` : ""}
+            </div>
+            <div style="display:flex; gap:7px;">
+              <button type="button" class="btn btn-primary" data-loc-save="${l.id}">Save Fee & Details</button>
+              <button type="button" class="btn ${l.is_active ? 'btn-warn' : 'btn-outline'}" data-loc-toggle="${l.id}">${l.is_active ? 'Hide City' : 'Activate City'}</button>
+            </div>
           </div>
         </div>
       `).join("");
     }
 
-    async function addCategory(e) {
+    document.getElementById("adminLocationList").addEventListener("click", async (e) => {
+      const saveBtn = e.target.closest("[data-loc-save]");
+      const togBtn = e.target.closest("[data-loc-toggle]");
+      if (!saveBtn && !togBtn) return;
+      const id = Number((saveBtn || togBtn).dataset.locSave || (saveBtn || togBtn).dataset.locToggle);
+      const loc = allLocations.find(x => x.id === id);
+      if (!loc) return;
+
+      const payload = {
+        name_en: document.getElementById("l_en_" + id).value.trim(),
+        name_ta: document.getElementById("l_ta_" + id).value.trim(),
+        slug: document.getElementById("l_slug_" + id).value.trim(),
+        delivery_fee: parseFloat(document.getElementById("l_fee_" + id).value || "0"),
+        display_order: parseInt(document.getElementById("l_ord_" + id).value || "0"),
+        is_active: togBtn ? !loc.is_active : loc.is_active,
+      };
+      const res = await apiFetch(`/api/admin/locations/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Update failed", "error");
+      await loadLocations();
+      uiAlert(togBtn ? (payload.is_active ? "City activated!" : "City hidden.") : "City & delivery fee saved!", "success");
+    });
+
+    // ==========================================
+    // TAB 4: CATEGORIES (HIDE-ONLY)
+    // ==========================================
+    document.getElementById("catFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingCatImg = null; return; }
+      const st = document.getElementById("catFileStatus");
+      st.textContent = "Compressing...";
+      try {
+        pendingCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" });
+        st.textContent = `Ready: ${formatKb(pendingCatImg.bytes)}`;
+      } catch (err) { pendingCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
+    });
+
+    document.getElementById("editCatFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingEditCatImg = null; return; }
+      const st = document.getElementById("editCatFileStatus");
+      st.textContent = "Compressing...";
+      try {
+        pendingEditCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" });
+        st.textContent = `Ready: ${formatKb(pendingEditCatImg.bytes)}`;
+      } catch (err) { pendingEditCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
+    });
+
+    async function loadCategories() {
+      const res = await apiFetch("/api/admin/categories");
+      const data = await res.json();
+      allCategories = data.categories || [];
+
+      const optHtml = allCategories.map(c => `<option value="${c.id}">${escapeHtml(c.name_en)}</option>`).join("");
+      document.getElementById("mpCategory").innerHTML = optHtml;
+      document.getElementById("editProdCat").innerHTML = optHtml;
+      document.getElementById("prodCatFilter").innerHTML = `<option value="all">All Categories</option>` + optHtml;
+
+      document.getElementById("adminCatList").innerHTML = allCategories.map(c => `
+        <div class="row-card row-flex" style="align-items:center;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${c.image_url ? `<img class="cat-thumb" src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.name_en)}" />` : `<div class="prod-mini-mono">${escapeHtml(monogram(c.name_en))}</div>`}
+            <div>
+              <strong>${escapeHtml(c.name_en)}</strong>
+              <div style="font-size:12px; color:var(--muted);">${escapeHtml(c.name_ta || '')} • Order: ${c.display_order}</div>
+              <span class="badge ${c.is_active ? 'badge-green' : 'badge-gray'}">${c.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:7px;">
+            <button type="button" class="btn btn-blue" data-cat-edit="${c.id}">Edit</button>
+            <button type="button" class="btn ${c.is_active ? 'btn-warn' : 'btn-primary'}" data-cat-toggle="${c.id}">${c.is_active ? 'Hide' : 'Activate'}</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("addCategoryForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const res = await fetch("/api/admin/categories", {
+      const res = await apiFetch("/api/admin/categories", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify({
           name_en: document.getElementById("catEn").value,
           name_ta: document.getElementById("catTa").value,
-          image_url: document.getElementById("catImg").value,
+          display_order: parseInt(document.getElementById("catOrder").value || "0"),
           is_active: document.getElementById("catActive").value === "true",
+          image_url: pendingCatImg ? "" : document.getElementById("catImg").value.trim(),
+          image_base64: pendingCatImg ? pendingCatImg.dataUrl : null,
+          image_mime: pendingCatImg ? pendingCatImg.mime : null,
         }),
       });
-      if (!res.ok) {
-        const d = await res.json();
-        return await uiAlert(d.detail || "Failed", "error");
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Failed", "error");
+      e.target.reset(); pendingCatImg = null; document.getElementById("catFileStatus").textContent = "";
+      loadCategories();
+    });
+
+    document.getElementById("adminCatList").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-cat-edit]");
+      const togBtn = e.target.closest("[data-cat-toggle]");
+      if (editBtn) {
+        const c = allCategories.find(x => x.id === Number(editBtn.dataset.catEdit));
+        if (!c) return;
+        pendingEditCatImg = null;
+        document.getElementById("editCatId").value = c.id;
+        document.getElementById("editCatEn").value = c.name_en;
+        document.getElementById("editCatTa").value = c.name_ta || "";
+        document.getElementById("editCatOrder").value = c.display_order || 0;
+        document.getElementById("editCatActive").value = c.is_active ? "true" : "false";
+        document.getElementById("editCatImg").value = "";
+        document.getElementById("editCatFile").value = "";
+        document.getElementById("editCatFileStatus").textContent = "";
+        openModal("modalEditCat");
+      } else if (togBtn) {
+        const c = allCategories.find(x => x.id === Number(togBtn.dataset.catToggle));
+        if (!c) return;
+        await apiFetch(`/api/admin/categories/${c.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ name_en: c.name_en, name_ta: c.name_ta, display_order: c.display_order || 0, is_active: !c.is_active }),
+        });
+        loadCategories();
       }
-      e.target.reset();
-      await loadCategories();
-    }
+    });
 
-    async function toggleCategory(catId) {
-      const c = allCategories.find(x => x.id === catId);
-      if (!c) return;
-      await fetch(`/api/admin/categories/${catId}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ name_en: c.name_en, name_ta: c.name_ta, image_url: c.image_url, is_active: !c.is_active }),
+    document.getElementById("editCatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editCatId").value;
+      const body = {
+        name_en: document.getElementById("editCatEn").value,
+        name_ta: document.getElementById("editCatTa").value,
+        display_order: parseInt(document.getElementById("editCatOrder").value || "0"),
+        is_active: document.getElementById("editCatActive").value === "true",
+      };
+      if (pendingEditCatImg) {
+        body.image_base64 = pendingEditCatImg.dataUrl;
+        body.image_mime = pendingEditCatImg.mime;
+      } else if (document.getElementById("editCatImg").value.trim()) {
+        body.image_url = document.getElementById("editCatImg").value.trim();
+      }
+      const res = await apiFetch(`/api/admin/categories/${id}`, { method: "PUT", body: JSON.stringify(body) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Failed", "error"); }
+      closeModal("modalEditCat");
+      loadCategories();
+    });
+
+    // ==========================================
+    // TAB 5: MASTER CATALOG (HIDE + DELETE + THUMBNAILS)
+    // ==========================================
+    document.getElementById("mpFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingMpImg = null; return; }
+      const st = document.getElementById("mpFileStatus");
+      st.textContent = "Compressing...";
+      try {
+        pendingMpImg = await compressImage(f, { maxDims: [220, 180, 150], maxBytes: 36 * 1024, label: "Product thumbnail" });
+        document.getElementById("mpPreviewImg").src = pendingMpImg.dataUrl;
+        document.getElementById("mpPreviewImg").classList.remove("hidden");
+        document.getElementById("mpClearFileBtn").classList.remove("hidden");
+        st.textContent = `Ready: ${formatKb(pendingMpImg.bytes)}`;
+      } catch (err) {
+        pendingMpImg = null; e.target.value = ""; st.textContent = "";
+        uiAlert(err.message, "error");
+      }
+    });
+    document.getElementById("mpClearFileBtn").addEventListener("click", () => {
+      pendingMpImg = null;
+      document.getElementById("mpFile").value = "";
+      document.getElementById("mpPreviewImg").classList.add("hidden");
+      document.getElementById("mpClearFileBtn").classList.add("hidden");
+      document.getElementById("mpFileStatus").textContent = "";
+    });
+
+    document.getElementById("editProdFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { pendingEditProdImg = null; return; }
+      const st = document.getElementById("editProdFileStatus");
+      st.textContent = "Compressing...";
+      try {
+        pendingEditProdImg = await compressImage(f, { maxDims: [220, 180, 150], maxBytes: 36 * 1024, label: "Product thumbnail" });
+        document.getElementById("editProdCurImg").src = pendingEditProdImg.dataUrl;
+        document.getElementById("editProdCurImg").classList.remove("hidden");
+        document.getElementById("editProdCurMono").classList.add("hidden");
+        st.textContent = `Ready: ${formatKb(pendingEditProdImg.bytes)}`;
+      } catch (err) { pendingEditProdImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
+    });
+
+    document.getElementById("addMasterProdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await apiFetch("/api/admin/master-products", {
+        method: "POST",
+        body: JSON.stringify({
+          category_id: Number(document.getElementById("mpCategory").value),
+          name_en: document.getElementById("mpEn").value,
+          name_ta: document.getElementById("mpTa").value,
+          default_unit: document.getElementById("mpUnit").value,
+          image_base64: pendingMpImg ? pendingMpImg.dataUrl : null,
+          image_mime: pendingMpImg ? pendingMpImg.mime : null,
+        }),
       });
-      await loadCategories();
-    }
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Failed", "error");
+      e.target.reset();
+      document.getElementById("mpClearFileBtn").click();
+      loadMasterProducts();
+    });
 
-    async function deleteCategory(catId, name) {
-      const ok = await uiConfirm(
-        `Delete category "${name}"?\nUse "Hide Category" instead if you only want to hide it from customers.`,
-        "Warning: Delete Category",
-        "Yes, Delete"
-      );
-      if (!ok) return;
-      await fetch(`/api/admin/categories/${catId}`, { method: "DELETE", headers: authHeaders() });
-      await loadCategories();
-    }
+    document.getElementById("prodSearchInput").addEventListener("input", renderApprovedProducts);
+    document.getElementById("prodCatFilter").addEventListener("change", renderApprovedProducts);
+    document.getElementById("prodPhotoFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pflt]");
+      if (!btn) return;
+      prodPhotoFilter = btn.dataset.pflt;
+      document.querySelectorAll("#prodPhotoFilterPills .filter-pill").forEach(b => b.classList.toggle("active", b.dataset.pflt === prodPhotoFilter));
+      renderApprovedProducts();
+    });
 
-    // ==========================================
-    // MASTER CATALOG & PENDING CUSTOM PRODUCTS
-    // ==========================================
     async function loadMasterProducts() {
-      const res = await fetch("/api/admin/master-products", { headers: authHeaders() });
+      const res = await apiFetch("/api/admin/master-products");
       const data = await res.json();
-      const prods = data.products || [];
-      const pending = prods.filter(p => !p.is_approved);
-      const approved = prods.filter(p => p.is_approved);
+      allProducts = data.products || [];
 
+      const pending = allProducts.filter(p => !p.is_approved);
       document.getElementById("pendingProdList").innerHTML = pending.length
         ? pending.map(p => `
             <div class="row-card row-flex" style="align-items:center;">
               <div>
-                <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? "(" + escapeHtml(p.name_ta) + ")" : ""}
+                <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `(${escapeHtml(p.name_ta)})` : ""}
                 <div style="font-size:12px; color:var(--muted);">
-                  Category: ${escapeHtml(p.category_name || 'None')} • Unit: ${escapeHtml(p.default_unit)} • From: <b>${escapeHtml(p.submitted_by_store || 'Shop')}</b>
+                  ${escapeHtml(p.category_name || '')} • ${escapeHtml(p.default_unit)} • From: <b>${escapeHtml(p.submitted_by_store || 'Shop')}</b>
                 </div>
               </div>
               <div style="display:flex; gap:7px;">
-                <button class="btn btn-primary" onclick="approveCustomProd(${p.id})">✓ Approve</button>
-                <button class="btn btn-danger" onclick="deleteMasterProd(${p.id})">Reject</button>
+                <button type="button" class="btn btn-primary" data-mp-approve="${p.id}">✓ Approve</button>
+                <button type="button" class="btn btn-danger" data-mp-delete="${p.id}">Reject / Delete</button>
               </div>
             </div>
           `).join("")
         : `<div class="empty">No pending custom products.</div>`;
-
-      document.getElementById("approvedProdList").innerHTML = approved.length
-        ? approved.map(p => `
-            <div class="row-card row-flex" style="align-items:center; padding:9px 12px;">
-              <div>
-                <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `<span style="color:var(--muted); font-size:12px;">(${escapeHtml(p.name_ta)})</span>` : ""}
-                <span class="badge badge-gray" style="margin-left:6px;">${escapeHtml(p.category_name || '')}</span>
-                <span style="font-size:12px; color:var(--muted); margin-left:6px;">${escapeHtml(p.default_unit)}</span>
-              </div>
-              <button class="btn btn-danger" onclick="deleteMasterProd(${p.id})">Delete</button>
-            </div>
-          `).join("")
-        : `<div class="empty">No master products yet.</div>`;
+      renderApprovedProducts();
     }
 
-    async function addMasterProduct(e) {
-      e.preventDefault();
-      const res = await fetch("/api/admin/master-products", {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          category_id: parseInt(document.getElementById("mpCategory").value),
-          name_en: document.getElementById("mpEn").value,
-          name_ta: document.getElementById("mpTa").value,
-          default_unit: document.getElementById("mpUnit").value,
-        }),
+    function renderApprovedProducts() {
+      const q = (document.getElementById("prodSearchInput").value || "").toLowerCase();
+      const catFlt = document.getElementById("prodCatFilter").value;
+      const list = allProducts.filter(p => {
+        if (!p.is_approved) return false;
+        if (catFlt !== "all" && String(p.category_id) !== String(catFlt)) return false;
+        if (prodPhotoFilter === "has" && !p.has_image) return false;
+        if (prodPhotoFilter === "missing" && p.has_image) return false;
+        if (q && !(p.name_en || "").toLowerCase().includes(q) && !(p.name_ta || "").toLowerCase().includes(q)) return false;
+        return true;
       });
-      if (res.ok) { e.target.reset(); loadMasterProducts(); }
-    }
-
-    async function approveCustomProd(id) {
-      await fetch(`/api/admin/master-products/${id}/approve`, { method: "POST", headers: authHeaders() });
-      loadMasterProducts();
-    }
-
-    async function deleteMasterProd(id) {
-      const ok = await uiConfirm(
-        "Remove this product from the master catalog?",
-        "Warning: Remove Product",
-        "Yes, Remove"
-      );
-      if (!ok) return;
-      await fetch(`/api/admin/master-products/${id}`, { method: "DELETE", headers: authHeaders() });
-      loadMasterProducts();
-    }
-
-       // ==========================================
-    // AD BANNERS (PHOTO UPLOAD + AUTO-COMPRESS + URL)
-    // ==========================================
-    const MAX_RAW_AD_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max raw file pick
-    const MAX_COMPRESSED_AD_BYTES = 240 * 1024;    // safety margin under 250 KB server cap
-    let pendingAdImageBase64 = "";
-    let pendingAdImageMime = "";
-
-    function formatKb(bytes) {
-      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-      return Math.max(1, Math.round(bytes / 1024)) + " KB";
-    }
-
-    function clearSelectedAdPhoto() {
-      pendingAdImageBase64 = "";
-      pendingAdImageMime = "";
-      const fileInput = document.getElementById("adFile");
-      if (fileInput) fileInput.value = "";
-      const clearBtn = document.getElementById("adClearFileBtn");
-      if (clearBtn) clearBtn.classList.add("hidden");
-      const previewWrap = document.getElementById("adPreviewWrap");
-      if (previewWrap) previewWrap.classList.add("hidden");
-      const previewImg = document.getElementById("adPreviewImg");
-      if (previewImg) previewImg.removeAttribute("src");
-      const status = document.getElementById("adFileStatus");
-      if (status) {
-        status.style.color = "var(--muted)";
-        status.textContent = "Supports JPG, PNG, or WebP (max 5 MB picked; auto-compressed under 250 KB). Best shape: landscape (16:7).";
-      }
-    }
-
-    function _loadImageFromFile(file) {
-      return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error("Could not read this image. Please choose a JPG, PNG, or WebP photo."));
-        };
-        img.src = url;
-      });
-    }
-
-    function _dataUrlByteLength(dataUrl) {
-      const b64 = dataUrl.split(",")[1] || "";
-      const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
-      return { b64Len: b64.length, bytes: Math.floor((b64.length * 3) / 4) - padding };
-    }
-
-    async function compressAdImage(file) {
-      const img = await _loadImageFromFile(file);
-      const probe = document.createElement("canvas");
-      probe.width = 1;
-      probe.height = 1;
-      const outMime = probe.toDataURL("image/webp").startsWith("data:image/webp")
-        ? "image/webp"
-        : "image/jpeg";
-
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-      const maxDims = [1000, 800, 640];
-      const qualities = [0.82, 0.72, 0.60, 0.48];
-
-      for (const maxDim of maxDims) {
-        const scale = Math.min(1, maxDim / img.naturalWidth, maxDim / img.naturalHeight);
-        const w = Math.max(1, Math.round(img.naturalWidth * scale));
-        const h = Math.max(1, Math.round(img.naturalHeight * scale));
-        canvas.width = w;
-        canvas.height = h;
-        if (outMime === "image/jpeg") {
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, w, h);
-        }
-        ctx.drawImage(img, 0, 0, w, h);
-
-        for (const q of qualities) {
-          const dataUrl = canvas.toDataURL(outMime, q);
-          const actualMime = dataUrl.slice(5, dataUrl.indexOf(";")).toLowerCase();
-          if (!["image/webp", "image/jpeg", "image/png"].includes(actualMime)) continue;
-          const { b64Len, bytes } = _dataUrlByteLength(dataUrl);
-          if (bytes <= MAX_COMPRESSED_AD_BYTES && b64Len <= 350000) {
-            return { dataUrl, mime: actualMime, bytes };
-          }
-        }
-      }
-      throw new Error("This image could not be compressed under 250 KB. Please crop it or pick a smaller photo.");
-    }
-
-    async function handleAdFileSelect(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) {
-        clearSelectedAdPhoto();
-        return;
-      }
-      if (file.size > MAX_RAW_AD_FILE_BYTES) {
-        clearSelectedAdPhoto();
-        return await uiAlert("Please pick an image smaller than 5 MB.", "warning", "File Too Large");
-      }
-
-      const status = document.getElementById("adFileStatus");
-      const publishBtn = document.getElementById("btnPublishAd");
-      status.style.color = "var(--muted)";
-      status.textContent = "Compressing image...";
-      publishBtn.disabled = true;
-
-      try {
-        const compressed = await compressAdImage(file);
-        pendingAdImageBase64 = compressed.dataUrl;
-        pendingAdImageMime = compressed.mime;
-
-        document.getElementById("adPreviewImg").src = compressed.dataUrl;
-        document.getElementById("adPreviewWrap").classList.remove("hidden");
-        document.getElementById("adClearFileBtn").classList.remove("hidden");
-        status.style.color = "var(--primary-dark)";
-        status.textContent = `Ready to upload: ${formatKb(compressed.bytes)} (compressed from ${formatKb(file.size)})`;
-      } catch (err) {
-        clearSelectedAdPhoto();
-        await uiAlert(err.message || "Could not process this image.", "error");
-      } finally {
-        publishBtn.disabled = false;
-      }
-    }
-
-    async function loadAds() {
-      const res = await fetch("/api/admin/ads", { headers: authHeaders() });
-      const data = await res.json();
-      const ads = data.ads || [];
-      document.getElementById("adminAdList").innerHTML = ads.length
-        ? ads.map(a => `
-            <div class="row-card row-flex" style="align-items:center;">
-              <div style="display:flex; align-items:center; gap:12px;">
-                <img class="ad-thumb" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.title || 'Ad')}" />
+      document.getElementById("approvedProdList").innerHTML = list.length
+        ? list.map(p => `
+            <div class="row-card row-flex" style="align-items:center; padding:9px 11px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                ${p.image_url ? `<img class="prod-mini-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" alt="${escapeHtml(p.name_en)}" />` : `<div class="prod-mini-mono">${escapeHtml(monogram(p.name_en))}</div>`}
                 <div>
-                  <strong>${escapeHtml(a.title || 'Homepage Ad')}</strong>
-                  <div style="font-size:12px; color:var(--muted);">Order: ${a.display_order}</div>
+                  <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `<span style="color:var(--muted); font-size:12px;">(${escapeHtml(p.name_ta)})</span>` : ""}
+                  <div style="margin-top:2px;">
+                    <span class="badge badge-gray">${escapeHtml(p.category_name || '')}</span>
+                    <span style="font-size:11.5px; color:var(--muted); margin-left:4px;">${escapeHtml(p.default_unit)}</span>
+                    ${p.is_hidden ? `<span class="badge badge-warn" style="margin-left:4px;">HIDDEN</span>` : ""}
+                  </div>
                 </div>
               </div>
-              <button class="btn btn-danger" onclick="deleteAd(${a.id})">Delete Ad</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-blue" data-mp-edit="${p.id}">Edit / Photo</button>
+                <button type="button" class="btn ${p.is_hidden ? 'btn-primary' : 'btn-outline'}" data-mp-toggle="${p.id}">${p.is_hidden ? 'Unhide' : 'Hide'}</button>
+                <button type="button" class="btn btn-danger" data-mp-delete="${p.id}">Delete</button>
+              </div>
             </div>
           `).join("")
-        : `<div class="empty">No custom ads posted yet. Homepage shows your default "Post Your Ad" contact slide.</div>`;
+        : `<div class="empty">No matching products.</div>`;
     }
 
-    async function addAd(e) {
-      e.preventDefault();
-      const imageUrl = document.getElementById("adImg").value.trim();
+    document.getElementById("view-catalog").addEventListener("click", async (e) => {
+      const appBtn = e.target.closest("[data-mp-approve]");
+      const delBtn = e.target.closest("[data-mp-delete]");
+      const editBtn = e.target.closest("[data-mp-edit]");
+      const togBtn = e.target.closest("[data-mp-toggle]");
 
-      if (!pendingAdImageBase64 && !imageUrl) {
-        return await uiAlert("Please attach a banner photo or paste an image URL.", "warning", "Image Required");
-      }
-
-      const publishBtn = document.getElementById("btnPublishAd");
-      publishBtn.disabled = true;
-      publishBtn.textContent = "Publishing...";
-
-      try {
-        const body = {
-          title: document.getElementById("adTitle").value,
-          image_url: pendingAdImageBase64 ? "" : imageUrl,
-          image_base64: pendingAdImageBase64 || null,
-          image_mime: pendingAdImageBase64 ? pendingAdImageMime : null,
-          display_order: parseInt(document.getElementById("adOrder").value || "0"),
-        };
-
-        const res = await fetch("/api/admin/ads", {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify(body),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          return await uiAlert(data.detail || "Failed to publish ad.", "error");
+      if (appBtn) {
+        await apiFetch(`/api/admin/master-products/${appBtn.dataset.mpApprove}/approve`, { method: "POST" });
+        loadMasterProducts();
+      } else if (delBtn) {
+        const id = Number(delBtn.dataset.mpDelete);
+        const p = allProducts.find(x => x.id === id);
+        const ok = await uiConfirm(`Delete "${p ? p.name_en : "this product"}" from Master Catalog and linked store lists?`, "Warning: Delete Product", "Yes, Delete");
+        if (!ok) return;
+        await apiFetch(`/api/admin/master-products/${id}`, { method: "DELETE" });
+        loadMasterProducts();
+      } else if (togBtn) {
+        const p = allProducts.find(x => x.id === Number(togBtn.dataset.mpToggle));
+        if (!p) return;
+        await apiFetch(`/api/admin/master-products/${p.id}`, { method: "PUT", body: JSON.stringify({ is_hidden: !p.is_hidden }) });
+        loadMasterProducts();
+      } else if (editBtn) {
+        const p = allProducts.find(x => x.id === Number(editBtn.dataset.mpEdit));
+        if (!p) return;
+        pendingEditProdImg = null;
+        document.getElementById("editProdId").value = p.id;
+        document.getElementById("editProdCat").value = p.category_id;
+        document.getElementById("editProdEn").value = p.name_en;
+        document.getElementById("editProdTa").value = p.name_ta || "";
+        document.getElementById("editProdUnit").value = p.default_unit || "";
+        document.getElementById("editProdFile").value = "";
+        document.getElementById("editProdFileStatus").textContent = "";
+        if (p.image_url) {
+          document.getElementById("editProdCurImg").src = p.image_url;
+          document.getElementById("editProdCurImg").classList.remove("hidden");
+          document.getElementById("editProdCurMono").classList.add("hidden");
+          document.getElementById("btnClearProdPhoto").classList.remove("hidden");
+        } else {
+          document.getElementById("editProdCurImg").classList.add("hidden");
+          document.getElementById("editProdCurMono").textContent = monogram(p.name_en);
+          document.getElementById("editProdCurMono").classList.remove("hidden");
+          document.getElementById("btnClearProdPhoto").classList.add("hidden");
         }
-
-        e.target.reset();
-        clearSelectedAdPhoto();
-        await loadAds();
-        await uiAlert("Ad published to homepage!", "success");
-      } catch (err) {
-        await uiAlert(err.message || "Upload failed. Please try again.", "error");
-      } finally {
-        publishBtn.disabled = false;
-        publishBtn.textContent = "Publish Ad to Homepage";
+        openModal("modalEditProd");
       }
-    }
+    });
 
-    async function deleteAd(id) {
-      const ok = await uiConfirm(
-        "Remove this ad from the homepage?",
-        "Warning: Delete Ad",
-        "Yes, Delete"
-      );
+    document.getElementById("editProdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editProdId").value;
+      const body = {
+        category_id: Number(document.getElementById("editProdCat").value),
+        name_en: document.getElementById("editProdEn").value,
+        name_ta: document.getElementById("editProdTa").value,
+        default_unit: document.getElementById("editProdUnit").value,
+      };
+      if (pendingEditProdImg) { body.image_base64 = pendingEditProdImg.dataUrl; body.image_mime = pendingEditProdImg.mime; }
+      const res = await apiFetch(`/api/admin/master-products/${id}`, { method: "PUT", body: JSON.stringify(body) });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Failed", "error"); }
+      closeModal("modalEditProd");
+      loadMasterProducts();
+    });
+
+    document.getElementById("btnClearProdPhoto").addEventListener("click", async () => {
+      const ok = await uiConfirm("Remove this product's thumbnail photo? It will fall back to its first-letter box.", "Warning: Remove Photo", "Yes, Remove");
       if (!ok) return;
-      await fetch(`/api/admin/ads/${id}`, { method: "DELETE", headers: authHeaders() });
-      loadAds();
+      const id = document.getElementById("editProdId").value;
+      const res = await apiFetch(`/api/admin/master-products/${id}`, { method: "PUT", body: JSON.stringify({ clear_image: true }) });
+      if (res.ok) { closeModal("modalEditProd"); loadMasterProducts(); }
+    });
+
+    // ==========================================
+    // TAB 6: MULTI-CITY AD BANNERS
+    // ==========================================
+    function clearAdFormPhoto() {
+      pendingAdImg = null;
+      document.getElementById("adFile").value = "";
+      document.getElementById("adPreviewWrap").classList.add("hidden");
+      document.getElementById("adClearFileBtn").classList.add("hidden");
+      document.getElementById("adFileStatus").textContent = "Supports JPG, PNG, or WebP (max 5 MB picked).";
+    }
+    document.getElementById("adClearFileBtn").addEventListener("click", clearAdFormPhoto);
+
+    document.getElementById("adFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) { clearAdFormPhoto(); return; }
+      const st = document.getElementById("adFileStatus");
+      st.textContent = "Compressing...";
+      try {
+        pendingAdImg = await compressImage(f, { maxDims: [1000, 800, 640], maxBytes: 240 * 1024, label: "Ad banner" });
+        document.getElementById("adPreviewImg").src = pendingAdImg.dataUrl;
+        document.getElementById("adPreviewWrap").classList.remove("hidden");
+        document.getElementById("adClearFileBtn").classList.remove("hidden");
+        st.textContent = `Ready: ${formatKb(pendingAdImg.bytes)} (from ${formatKb(f.size)})`;
+      } catch (err) { clearAdFormPhoto(); uiAlert(err.message, "error"); }
+    });
+
+    function readAdCities(boxId) {
+      const box = document.getElementById(boxId);
+      const isAll = box.querySelector("input[data-ad-all]").checked;
+      const ids = Array.from(box.querySelectorAll("input[type='checkbox']:not([data-ad-all]):checked")).map(cb => Number(cb.value));
+      return { all_locations: isAll, location_ids: isAll ? [] : ids };
     }
 
+    document.getElementById("addAdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const target = readAdCities("adCityChecks");
+      if (!target.all_locations && !target.location_ids.length) {
+        return uiAlert("Pick at least one city or check 'All Cities'.", "warning");
+      }
+      const imageUrl = document.getElementById("adImg").value.trim();
+      if (!pendingAdImg && !imageUrl) return uiAlert("Attach a banner photo or paste an image URL.", "warning");
 
-    // ==========================================
-    // BLOOD REQUESTS & DONORS
-    // ==========================================
-    async function loadBlood() {
-      const res = await fetch("/api/admin/blood", { headers: authHeaders() });
+      const btn = document.getElementById("btnPublishAd");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/ads", {
+          method: "POST",
+          body: JSON.stringify({
+            title: document.getElementById("adTitle").value,
+            display_order: parseInt(document.getElementById("adOrder").value || "0"),
+            image_url: pendingAdImg ? "" : imageUrl,
+            image_base64: pendingAdImg ? pendingAdImg.dataUrl : null,
+            image_mime: pendingAdImg ? pendingAdImg.mime : null,
+            is_active: true,
+            ...target,
+          }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(d.detail || "Upload failed", "error");
+        e.target.reset();
+        clearAdFormPhoto();
+        renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
+        await loadAds();
+        uiAlert("Ad banner published!", "success");
+      } finally { btn.disabled = false; }
+    });
+
+    async function loadAds() {
+      const res = await apiFetch("/api/admin/ads");
       const data = await res.json();
+      allAds = data.ads || [];
+      const locNameMap = new Map(allLocations.map(l => [l.id, l.name_en]));
+      document.getElementById("adminAdList").innerHTML = allAds.length
+        ? allAds.map(a => {
+            const tags = a.all_locations
+              ? `<span class="badge badge-green">All Cities</span>`
+              : (a.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
+            return `
+              <div class="row-card row-flex" style="align-items:center;">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                  <img class="ad-thumb" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.title || 'Ad')}" />
+                  <div>
+                    <strong>${escapeHtml(a.title || 'Ad Banner')}</strong>
+                    <span class="badge ${a.is_active ? 'badge-green' : 'badge-gray'}" style="margin-left:5px;">${a.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
+                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order}</div>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags}</div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit Cities</button>
+                  <button type="button" class="btn btn-outline" data-ad-toggle="${a.id}">${a.is_active ? 'Hide' : 'Show'}</button>
+                  <button type="button" class="btn btn-danger" data-ad-delete="${a.id}">Delete</button>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty">No ads yet. Home Ad Slider stays hidden until you upload one.</div>`;
+    }
 
-      document.getElementById("adminBloodReqList").innerHTML = (data.requests || []).length
-        ? data.requests.map(r => `
+    document.getElementById("adminAdList").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-ad-edit]");
+      const togBtn = e.target.closest("[data-ad-toggle]");
+      const delBtn = e.target.closest("[data-ad-delete]");
+      if (editBtn) {
+        const a = allAds.find(x => x.id === Number(editBtn.dataset.adEdit));
+        if (!a) return;
+        document.getElementById("editAdId").value = a.id;
+        document.getElementById("editAdTitle").value = a.title || "";
+        document.getElementById("editAdOrder").value = a.display_order || 0;
+        document.getElementById("editAdActive").value = a.is_active ? "true" : "false";
+        renderAdCityCheckboxes("editAdCityChecks", "editAdCity", a.all_locations, a.location_ids);
+        openModal("modalEditAd");
+      } else if (togBtn) {
+        const a = allAds.find(x => x.id === Number(togBtn.dataset.adToggle));
+        if (!a) return;
+        await apiFetch(`/api/admin/ads/${a.id}`, { method: "PUT", body: JSON.stringify({ is_active: !a.is_active }) });
+        loadAds();
+      } else if (delBtn) {
+        const ok = await uiConfirm("Delete this ad banner permanently (frees image storage)?", "Warning: Delete Ad", "Yes, Delete");
+        if (!ok) return;
+        await apiFetch(`/api/admin/ads/${delBtn.dataset.adDelete}`, { method: "DELETE" });
+        loadAds();
+      }
+    });
+
+    document.getElementById("editAdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const target = readAdCities("editAdCityChecks");
+      if (!target.all_locations && !target.location_ids.length) return uiAlert("Select at least one city or All Cities.", "warning");
+      const id = document.getElementById("editAdId").value;
+      const res = await apiFetch(`/api/admin/ads/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          title: document.getElementById("editAdTitle").value,
+          display_order: parseInt(document.getElementById("editAdOrder").value || "0"),
+          is_active: document.getElementById("editAdActive").value === "true",
+          ...target,
+        }),
+      });
+      if (res.ok) { closeModal("modalEditAd"); loadAds(); }
+    });
+
+    // ==========================================
+    // TAB 7: SOS / EMERGENCY (NO WARNING ON EMERGENCY NUMBER DELETE)
+    // ==========================================
+    document.getElementById("addEmergencyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const scope = document.getElementById("emScope").value;
+      const res = await apiFetch("/api/admin/emergency", {
+        method: "POST",
+        body: JSON.stringify({
+          icon: document.getElementById("emIcon").value.trim() || "📞",
+          label_en: document.getElementById("emEn").value,
+          label_ta: document.getElementById("emTa").value,
+          phone: document.getElementById("emPhone").value,
+          all_locations: scope === "all",
+          location_id: scope === "all" ? null : Number(scope),
+          display_order: parseInt(document.getElementById("emOrder").value || "0"),
+          is_active: true,
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Failed", "error");
+      e.target.reset();
+      document.getElementById("emIcon").value = "📞";
+      document.getElementById("emOrder").value = "10";
+      loadEmergencyNumbers();
+    });
+
+    async function loadEmergencyNumbers() {
+      const res = await apiFetch("/api/admin/emergency");
+      const data = await res.json();
+      allEmergency = data.numbers || [];
+      document.getElementById("adminEmergencyList").innerHTML = allEmergency.length
+        ? allEmergency.map(n => `
+            <div class="row-card row-flex" style="align-items:center; padding:9px 12px;">
+              <div>
+                <strong>${escapeHtml(n.icon || "📞")} ${escapeHtml(n.label_en)}</strong>
+                ${n.label_ta ? `<span style="font-size:12px; color:var(--muted);">(${escapeHtml(n.label_ta)})</span>` : ""}
+                <div style="margin-top:3px; font-size:12.5px;">
+                  <b>${escapeHtml(n.phone)}</b> •
+                  <span class="badge ${n.all_locations ? 'badge-green' : 'badge-blue'}">${n.all_locations ? 'All Cities' : escapeHtml(n.location_name || '')}</span>
+                  ${n.is_active ? "" : `<span class="badge badge-gray">HIDDEN</span>`}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-blue" data-em-edit="${n.id}">Edit</button>
+                <button type="button" class="btn btn-outline" data-em-toggle="${n.id}">${n.is_active ? 'Hide' : 'Show'}</button>
+                <button type="button" class="btn btn-danger" data-em-delete="${n.id}">Delete</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="empty">No emergency numbers added yet.</div>`;
+    }
+
+    document.getElementById("adminEmergencyList").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-em-edit]");
+      const togBtn = e.target.closest("[data-em-toggle]");
+      const delBtn = e.target.closest("[data-em-delete]");
+      if (editBtn) {
+        const n = allEmergency.find(x => x.id === Number(editBtn.dataset.emEdit));
+        if (!n) return;
+        document.getElementById("editEmId").value = n.id;
+        document.getElementById("editEmIcon").value = n.icon || "📞";
+        document.getElementById("editEmEn").value = n.label_en;
+        document.getElementById("editEmTa").value = n.label_ta || "";
+        document.getElementById("editEmPhone").value = n.phone;
+        document.getElementById("editEmOrder").value = n.display_order || 0;
+        document.getElementById("editEmScope").value = n.all_locations ? "all" : String(n.location_id);
+        document.getElementById("editEmActive").value = n.is_active ? "true" : "false";
+        openModal("modalEditEmergency");
+      } else if (togBtn) {
+        const n = allEmergency.find(x => x.id === Number(togBtn.dataset.emToggle));
+        if (!n) return;
+        await apiFetch(`/api/admin/emergency/${n.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            icon: n.icon, label_en: n.label_en, label_ta: n.label_ta, phone: n.phone,
+            all_locations: n.all_locations, location_id: n.location_id,
+            display_order: n.display_order, is_active: !n.is_active,
+          }),
+        });
+        loadEmergencyNumbers();
+      } else if (delBtn) {
+        // Immediate delete — NO warning popup (per requirement)
+        await apiFetch(`/api/admin/emergency/${delBtn.dataset.emDelete}`, { method: "DELETE" });
+        loadEmergencyNumbers();
+      }
+    });
+
+    document.getElementById("editEmForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const scope = document.getElementById("editEmScope").value;
+      const id = document.getElementById("editEmId").value;
+      const res = await apiFetch(`/api/admin/emergency/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          icon: document.getElementById("editEmIcon").value.trim() || "📞",
+          label_en: document.getElementById("editEmEn").value,
+          label_ta: document.getElementById("editEmTa").value,
+          phone: document.getElementById("editEmPhone").value,
+          all_locations: scope === "all",
+          location_id: scope === "all" ? null : Number(scope),
+          display_order: parseInt(document.getElementById("editEmOrder").value || "0"),
+          is_active: document.getElementById("editEmActive").value === "true",
+        }),
+      });
+      if (res.ok) { closeModal("modalEditEmergency"); loadEmergencyNumbers(); }
+    });
+
+    // Blood Requests & Donors
+    async function loadBlood() {
+      const res = await apiFetch("/api/admin/blood");
+      const data = await res.json();
+      const reqs = data.requests || [];
+      const donors = data.donors || [];
+
+      document.getElementById("adminBloodReqList").innerHTML = reqs.length
+        ? reqs.map(r => `
             <div class="row-card row-flex" style="border-left:4px solid var(--danger);">
               <div>
                 <strong>${escapeHtml(r.patient_name)}</strong>
-                <span class="badge badge-red" style="margin-left:6px;">${escapeHtml(r.blood_group)}</span>
+                <span class="badge badge-red" style="margin-left:5px;">${escapeHtml(r.blood_group)}</span>
                 ${r.units ? `<span style="font-size:12px;">(${escapeHtml(r.units)})</span>` : ""}
+                <span class="badge ${r.is_active ? 'badge-warn' : 'badge-gray'}" style="margin-left:4px;">${r.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
                 <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-                  Hospital: ${escapeHtml(r.hospital_address)} • Mobile: <b>${escapeHtml(r.mobile)}</b>
+                  City: <b>${escapeHtml(r.hospital_city_text || r.location_name || '—')}</b> • Hospital: ${escapeHtml(r.hospital_address)} • Mobile: <b>${escapeHtml(r.mobile)}</b>
                 </div>
               </div>
-              <button class="btn btn-danger" onclick="deleteBloodReq(${r.id})">Mark Fulfilled / Delete</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline" data-breq-toggle="${r.id}">${r.is_active ? 'Fulfill / Hide' : 'Re-activate'}</button>
+                <button type="button" class="btn btn-danger" data-breq-delete="${r.id}">Delete</button>
+              </div>
             </div>
           `).join("")
-        : `<div class="empty">No active urgent blood requests.</div>`;
+        : `<div class="empty">No urgent blood requests.</div>`;
 
-      document.getElementById("adminBloodDonorList").innerHTML = (data.donors || []).length
-        ? data.donors.map(d => `
+      document.getElementById("adminBloodDonorList").innerHTML = donors.length
+        ? donors.map(d => `
             <div class="row-card row-flex" style="align-items:center; padding:9px 12px;">
               <div>
                 <span class="badge badge-red" style="margin-right:6px;">${escapeHtml(d.blood_group)}</span>
                 <strong>${escapeHtml(d.name)}</strong> • ${escapeHtml(d.mobile)}
+                ${d.location_name ? `<span class="badge badge-blue" style="margin-left:5px;">${escapeHtml(d.location_name)}</span>` : ""}
+                ${d.area_note ? `<span style="font-size:11.5px; color:var(--muted);">(${escapeHtml(d.area_note)})</span>` : ""}
               </div>
-              <button class="btn btn-danger" onclick="deleteBloodDonor(${d.id})">Remove</button>
+              <button type="button" class="btn btn-danger" data-bdonor-delete="${d.id}">Delete</button>
             </div>
           `).join("")
         : `<div class="empty">No blood donors registered yet.</div>`;
     }
 
-    async function deleteBloodReq(id) {
-      const ok = await uiConfirm(
-        "Mark this blood request as fulfilled and remove it?",
-        "Warning: Remove Blood Request",
-        "Yes, Remove"
-      );
-      if (!ok) return;
-      await fetch(`/api/admin/blood/requests/${id}`, { method: "DELETE", headers: authHeaders() });
-      await loadAdminPanel();
-      loadBlood();
-    }
-
-    async function deleteBloodDonor(id) {
-      const ok = await uiConfirm(
-        "Remove this registered blood donor?",
-        "Warning: Remove Donor",
-        "Yes, Remove"
-      );
-      if (!ok) return;
-      await fetch(`/api/admin/blood/donors/${id}`, { method: "DELETE", headers: authHeaders() });
-      loadBlood();
-    }
+    document.getElementById("view-emergency").addEventListener("click", async (e) => {
+      const tBtn = e.target.closest("[data-breq-toggle]");
+      const dReq = e.target.closest("[data-breq-delete]");
+      const dDon = e.target.closest("[data-bdonor-delete]");
+      if (tBtn) {
+        await apiFetch(`/api/admin/blood/requests/${tBtn.dataset.breqToggle}/toggle`, { method: "POST" });
+        await loadAdminOverview(); loadBlood();
+      } else if (dReq) {
+        const ok = await uiConfirm("Delete this urgent blood request?", "Warning: Delete Blood Request", "Yes, Delete");
+        if (!ok) return;
+        await apiFetch(`/api/admin/blood/requests/${dReq.dataset.breqDelete}`, { method: "DELETE" });
+        await loadAdminOverview(); loadBlood();
+      } else if (dDon) {
+        const ok = await uiConfirm("Delete this registered blood donor?", "Warning: Delete Donor", "Yes, Delete");
+        if (!ok) return;
+        await apiFetch(`/api/admin/blood/donors/${dDon.dataset.bdonorDelete}`, { method: "DELETE" });
+        loadBlood();
+      }
+    });
 
     // ==========================================
-    // ORDERS & SETTINGS
+    // TAB 8: SETTINGS
     // ==========================================
-    async function loadOrders() {
-      const res = await fetch("/api/admin/orders", { headers: authHeaders() });
-      const data = await res.json();
-      const orders = data.orders || [];
-      document.getElementById("adminOrderList").innerHTML = orders.length
-        ? orders.map(o => `
-            <div class="row-card">
-              <div class="row-flex">
-                <div>
-                  <strong>Order #${o.id} — ${escapeHtml(o.store_name)}</strong>
-                  <span class="badge ${o.status === 'delivered' ? 'badge-green' : 'badge-warn'}" style="margin-left:6px;">${escapeHtml(o.status.toUpperCase())}</span>
-                  <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-                    Customer: <b>${escapeHtml(o.customer_name)}</b> (${escapeHtml(o.customer_mobile)}) • ${escapeHtml(o.customer_address)}
-                  </div>
-                </div>
-                <strong style="font-size:15px; color:var(--primary);">₹${o.total_amount}</strong>
-              </div>
-              <div style="font-size:12px; background:#F9FAFB; padding:8px; border-radius:7px; margin-top:8px;">
-                ${o.items.map(i => `${escapeHtml(i.name_en)} (${escapeHtml(i.unit)}) × ${i.qty} = ₹${i.line_total}`).join(" | ")}
-              </div>
-              ${o.status !== "delivered"
-            ? `<div class="actions-row"><button class="btn btn-primary" onclick="adminDeliverOrder(${o.id})">Mark Delivered ✓</button></div>`
-            : ""
-          }
-            </div>
-          `).join("")
-        : `<div class="empty">No orders placed yet.</div>`;
-    }
-
-    async function adminDeliverOrder(id) {
-      const ok = await _openUiPopup({
-        title: "Confirm Delivery",
-        message: `Mark Order #${id} as delivered?`,
-        type: "success",
-        okText: "Yes, Delivered",
-        showCancel: true,
-      });
-      if (!ok) return;
-      await fetch(`/api/admin/orders/${id}/deliver`, { method: "POST", headers: authHeaders() });
-      loadOrders();
-    }
-
-    async function saveSettings(e) {
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const res = await fetch("/api/admin/settings", {
+      const res = await apiFetch("/api/admin/settings", {
         method: "PUT",
-        headers: authHeaders(),
         body: JSON.stringify({
-          delivery_fee: document.getElementById("setDeliveryFee").value,
+          brand_name: document.getElementById("setBrandName").value,
+          support_email: document.getElementById("setSupportEmail").value,
+          support_mobile: document.getElementById("setSupportMobile").value,
+          show_support_mobile: document.getElementById("setShowSupportMobile").value,
+          admin_order_email: document.getElementById("setAdminOrderEmail").value,
+          admin_order_whatsapp: document.getElementById("setAdminOrderWa").value,
           blood_expiry_hours: document.getElementById("setBloodHours").value,
-          ad_contact_email: document.getElementById("setAdEmail").value,
-          ad_contact_mobile: document.getElementById("setAdMobile").value,
+          ad_slider_interval_sec: document.getElementById("setSliderSec").value,
+          cancel_window_minutes: document.getElementById("setCancelMins").value,
+          addon_window_minutes: document.getElementById("setAddonMins").value,
           customer_cart_caption: document.getElementById("setCartCaption").value,
           shopkeeper_caption: document.getElementById("setOwnerCaption").value,
           admin_support_text: document.getElementById("setSupportText").value,
         }),
       });
-      if (res.ok) await uiAlert("Settings saved live!", "success");
-    }
+      if (res.ok) { await loadAdminOverview(); uiAlert("All settings saved live!", "success"); }
+    });
 
-    // Copy-safe HTML Escapers
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&" + "amp;")
-        .replace(/</g, "&" + "lt;")
-        .replace(/>/g, "&" + "gt;")
-        .replace(/"/g, "&" + "quot;")
-        .replace(/'/g, "&" + "#39;");
-    }
-    function escapeJs(str) {
-      return String(str || "").replace(/'/g, "\\'");
-    }
-
-    if (adminToken) loadAdminPanel();
+    // Boot (checks existing HttpOnly cookie silently)
+    loadAdminOverview(true);
   </script>
 </body>
-
 </html>

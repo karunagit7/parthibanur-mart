@@ -4,395 +4,207 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="m7muZAojKvVuVnYS1hzj3i1Cg7KXyfKxE6QYJxvhu-o" />
-  <title>Parthibanur Mart — Local Delivery (623608)</title>
-  <style>
-    /* ==========================================
-       EASY-TO-EDIT THEME COLORS & FONTS
-       Change --primary to #EA580C for Orange, or #15803D for Emerald Green
-    ========================================== */
-    :root {
-      --primary: #15803D;
-      --primary-dark: #166534;
-      --primary-light: #DCFCE7;
-      --danger: #DC2626;
-      --danger-light: #FEE2E2;
-      --bg: #F7F8FA;
-      --card: #FFFFFF;
-      --text: #111827;
-      --muted: #6B7280;
-      --border: #E5E7EB;
-      --radius: 14px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 130px; }
-    .container { max-width: 540px; margin: 0 auto; padding: 0 14px; }
-
-    /* Header */
-    header {
-      position: sticky; top: 0; z-index: 50;
-      background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
-    }
-    .header-inner {
-      max-width: 540px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .brand h1 { font-size: 18px; font-weight: 800; color: var(--primary); line-height: 1.1; }
-    .brand span { font-size: 11px; color: var(--muted); font-weight: 600; }
-
-    /* Urgent Red Blood Horn */
-    .blood-horn-btn {
-      display: none; align-items: center; gap: 6px;
-      background: var(--danger); color: #fff; border: none;
-      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      cursor: pointer; animation: pulse 1.6s infinite;
-    }
-    .blood-horn-btn.visible { display: inline-flex; }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
-      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-    }
-
-    /* Banner Slider */
-    .slider-wrap {
-      margin-top: 14px; position: relative; border-radius: var(--radius);
-      overflow: hidden; background: #1F2937; aspect-ratio: 16 / 7;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-    .slide {
-      position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease;
-      display: flex; align-items: center; justify-content: center;
-      pointer-events: none;
-    }
-    .slide.active { opacity: 1; pointer-events: auto; }
-    .slide img { width: 100%; height: 100%; object-fit: cover; }
-    .slide-placeholder {
-      width: 100%; height: 100%; padding: 18px;
-      background: linear-gradient(135deg, #15803D, #0F766E);
-      color: #fff; display: flex; flex-direction: column; justify-content: center; text-align: center;
-    }
-    .slide-placeholder h3 { font-size: 17px; margin-bottom: 6px; }
-    .slide-placeholder p { font-size: 13px; opacity: 0.95; }
-    .slide-blood {
-      width: 100%; height: 100%; padding: 16px;
-      background: linear-gradient(135deg, #B91C1C, #DC2626);
-      color: #fff; display: flex; flex-direction: column; justify-content: center; cursor: pointer;
-    }
-    .slide-blood .tag {
-      display: inline-block; background: #fff; color: var(--danger);
-      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;
-      width: fit-content; margin-bottom: 6px;
-    }
-    .slide-blood h3 { font-size: 17px; margin-bottom: 4px; }
-    .slide-blood p { font-size: 13px; opacity: 0.95; }
-    .slider-dots {
-      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 6px; z-index: 5;
-    }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.45); cursor: pointer; }
-    .dot.active { background: #fff; width: 18px; border-radius: 99px; }
-
-    /* Section Headings */
-    .section-title {
-      font-size: 16px; font-weight: 800; margin: 18px 0 10px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .back-btn {
-      background: var(--card); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
-      cursor: pointer; color: var(--text); margin-top: 14px; display: inline-flex; align-items: center; gap: 5px;
-    }
-
-    /* Category Grid */
-    .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .cat-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      overflow: hidden; cursor: pointer; transition: transform 0.15s;
-    }
-    .cat-card:active { transform: scale(0.98); }
-    .cat-card img { width: 100%; height: 105px; object-fit: cover; background: #E5E7EB; display: block; }
-    .cat-info { padding: 10px; text-align: center; }
-    .cat-info .en { font-size: 14px; font-weight: 700; }
-    .cat-info .ta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-    /* Store Cards */
-    .store-list { display: flex; flex-direction: column; gap: 10px; }
-    .store-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px; display: flex; gap: 12px; align-items: center; cursor: pointer;
-    }
-    .store-card.closed { opacity: 0.6; }
-    .store-thumb {
-      width: 66px; height: 66px; border-radius: 10px; object-fit: cover;
-      background: #E5E7EB; flex-shrink: 0;
-    }
-    .store-meta { flex: 1; min-width: 0; }
-    .store-meta h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
-    .store-meta p { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .badge {
-      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
-      border-radius: 99px; margin-top: 5px;
-    }
-    .badge-open { background: var(--primary-light); color: var(--primary-dark); }
-    .badge-closed { background: var(--danger-light); color: var(--danger); }
-
-    /* Search Bar & Product Rows */
-    .search-input {
-      width: 100%; padding: 11px 14px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 14px; background: var(--card); margin: 10px 0 12px;
-      outline: none;
-    }
-    .search-input:focus { border-color: var(--primary); }
-    .prod-list { display: flex; flex-direction: column; gap: 10px; }
-    .prod-row {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .prod-info .en { font-size: 15px; font-weight: 700; }
-    .prod-info .ta { font-size: 12px; color: var(--muted); }
-    .prod-info .unit { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .prod-right { text-align: right; flex-shrink: 0; }
-    .prod-price { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
-    .add-btn {
-      background: var(--primary-light); color: var(--primary-dark); border: 1px solid var(--primary);
-      padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
-    .qty-box {
-      display: inline-flex; align-items: center; gap: 10px;
-      background: var(--primary); color: #fff; border-radius: 8px; padding: 4px 8px;
-    }
-    .qty-box button {
-      background: transparent; border: none; color: #fff; font-size: 16px; font-weight: 800;
-      width: 22px; cursor: pointer;
-    }
-    .qty-box span { font-size: 14px; font-weight: 700; min-width: 16px; text-align: center; }
-
-    /* Floating Cart Bar */
-    .floating-cart {
-      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 28px); max-width: 512px; z-index: 60;
-      background: var(--primary); color: #fff; padding: 12px 16px;
-      border-radius: 12px; display: none; align-items: center; justify-content: space-between;
-      box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35); cursor: pointer;
-    }
-    .floating-cart.visible { display: flex; }
-    .floating-cart strong { font-size: 14px; }
-    .floating-cart span { font-size: 14px; font-weight: 800; }
-
-    /* Cart & Checkout */
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px; margin-bottom: 12px;
-    }
-    .bill-line { display: flex; justify-content: space-between; font-size: 14px; margin: 6px 0; }
-    .bill-total {
-      display: flex; justify-content: space-between; font-size: 16px; font-weight: 800;
-      border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 10px;
-    }
-    .form-group { margin-bottom: 10px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-    .form-group input, .form-group textarea, .form-group select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 9px; font-size: 14px; background: #fff; outline: none;
-    }
-    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--primary); }
-    .btn-primary {
-      width: 100%; background: var(--primary); color: #fff; border: none;
-      padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer;
-    }
-    .btn-danger {
-      width: 100%; background: var(--danger); color: #fff; border: none;
-      padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
-    }
-    .btn-outline {
-      width: 100%; background: #fff; color: var(--text); border: 1px solid var(--border);
-      padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
-
-    /* Running Caption */
-    .ticker-wrap {
-      background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
-      border-radius: 10px; overflow: hidden; white-space: nowrap; padding: 8px 0; margin-top: 10px;
-    }
-    .ticker-text {
-      display: inline-block; padding-left: 100%; font-size: 13px; font-weight: 600;
-      animation: marquee 18s linear infinite;
-    }
-    @keyframes marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-
-    /* Blood Donors */
-    .blood-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-    .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    .pill {
-      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
-      background: var(--card); font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-    }
-    .pill.active { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .donor-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
-    }
-    .blood-badge {
-      background: var(--danger-light); color: var(--danger); font-weight: 800;
-      font-size: 14px; width: 44px; height: 44px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .call-btn {
-      background: var(--primary); color: #fff; text-decoration: none;
-      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
-    }
-
-    /* Bottom Navigation */
-    nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 70;
-      background: var(--card); border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 8px 0;
-    }
-    .nav-item {
-      background: none; border: none; color: var(--muted); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 11px; font-weight: 700; text-decoration: none; position: relative; min-width: 70px;
-    }
-    .nav-item.active { color: var(--primary); }
-    .nav-icon { font-size: 20px; line-height: 1; }
-    .cart-dot {
-      position: absolute; top: -3px; right: 14px;
-      background: var(--danger); color: #fff; font-size: 10px; font-weight: 800;
-      min-width: 17px; height: 17px; border-radius: 99px;
-      display: none; align-items: center; justify-content: center; padding: 0 4px;
-    }
-    .cart-dot.visible { display: flex; }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--card); width: 100%; max-width: 440px; max-height: 88vh;
-      overflow-y: auto; border-radius: 16px; padding: 18px;
-    }
-    .modal h3 { font-size: 17px; margin-bottom: 10px; }
-    .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-
-    .view { display: none; }
-    .view.active { display: block; }
-    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
-  </style>
+  <title>{{ page_title }}</title>
+  <link rel="stylesheet" href="/static/theme.css?v=1" />
+  <link rel="stylesheet" href="/static/customer.css?v=1" />
 </head>
-<body>
+<body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
   <!-- TOP HEADER -->
   <header>
     <div class="header-inner">
-      <div class="brand" onclick="showTab('home')" style="cursor:pointer;">
-        <h1>Parthibanur Mart</h1>
-        <span>Parthibanur • 623608</span>
+      <div class="brand-group">
+        <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
+        <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
-      <!-- Red Urgent Blood Horn (Visible ONLY when active blood requests exist) -->
-      <button id="bloodHornBtn" class="blood-horn-btn" onclick="openBloodAlertModal()">
-        📢 Urgent Blood
-      </button>
+      <!-- Pulsing red urgent blood button (hidden when 0 active requests exist) -->
+      <button type="button" id="bloodHornBtn" class="blood-horn-btn">📢 Urgent Blood</button>
     </div>
   </header>
 
+  <!-- SLIM GLOBAL URGENT BLOOD TICKER (All cities; hidden when 0 requests or on SOS tab) -->
+  <div id="urgentTopTicker" class="urgent-top-ticker hidden" role="button" tabindex="0">
+    <div id="urgentTopTickerText" class="urgent-top-ticker-text"></div>
+  </div>
+
   <main class="container">
 
-    <!-- ==================== VIEW 1: HOME (ADS + CATEGORIES) ==================== -->
+    <!-- ==================== VIEW 1: HOME ==================== -->
     <section id="view-home" class="view active">
-      <div class="slider-wrap" id="adSlider"></div>
+      <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
+      <div class="slider-wrap hidden" id="adSlider"></div>
 
-      <div class="section-title">
+      <!-- Empty-City Launch Card (shown when city has 0 approved stores) -->
+      <div id="launchCityCard" class="launch-card hidden">
+        <h3 id="launchCityTitle">Launching Soon!</h3>
+        <p id="launchCitySub">Own a hotel, maligai, or shop here? Be the first store on our app.</p>
+        <a id="launchCityLink" href="/owner" class="btn btn-primary" style="padding:11px 20px; font-size:14px;">
+          List Your Store →
+        </a>
+      </div>
+
+      <div class="section-title hidden" id="catSectionTitle">
         <span>Shop by Category</span>
       </div>
       <div class="cat-grid" id="categoryGrid">
-        <div class="empty-state">Loading categories...</div>
+        <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
       </div>
 
-      <div class="card" style="margin-top: 18px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div class="card list-store-strip hidden" id="listStoreStrip">
         <div>
-          <div style="font-size:14px; font-weight:800;">Own a shop in Parthibanur?</div>
-          <div style="font-size:12px; color:var(--muted);">List your store & start getting local orders.</div>
+          <div style="font-size:13.5px; font-weight:800;" id="listStoreStripTitle">Own a shop here?</div>
+          <div style="font-size:12px; color:var(--muted);">List your store & start receiving local orders.</div>
         </div>
-        <a href="/owner" style="background:var(--primary); color:#fff; text-decoration:none; padding:9px 14px; border-radius:9px; font-size:13px; font-weight:700; white-space:nowrap;">
+        <a id="listStoreStripLink" href="/owner" class="btn btn-primary" style="padding:9px 13px; white-space:nowrap;">
           List Store
         </a>
       </div>
+
+      <div id="homeSupportFooter" class="support-footer"></div>
     </section>
 
     <!-- ==================== VIEW 2: STORES IN CATEGORY ==================== -->
     <section id="view-stores" class="view">
-      <button class="back-btn" onclick="showTab('home')">← Categories</button>
+      <button type="button" class="back-btn" id="btnBackToCats">← Categories</button>
       <div class="section-title" id="storesCategoryTitle">Stores</div>
       <div class="store-list" id="storeList"></div>
     </section>
 
     <!-- ==================== VIEW 3: STORE PRODUCTS ==================== -->
     <section id="view-products" class="view">
-      <button class="back-btn" onclick="openCategory(currentCategoryId, currentCategoryName)">← Stores</button>
-      <div class="card" style="margin-top:12px;">
-        <h2 id="storeTitle" style="font-size:18px;"></h2>
-        <p id="storeAddress" style="font-size:13px; color:var(--muted); margin-top:3px;"></p>
+      <button type="button" class="back-btn" id="btnBackToStores">← Stores</button>
+      <div class="store-header-card">
+        <div id="storefrontStrip" class="storefront-strip hidden">
+          <img id="storefrontImg" alt="" />
+        </div>
+        <div class="store-header-body">
+          <div style="min-width:0;">
+            <h2 id="storeTitle" style="font-size:17.5px; line-height:1.2;"></h2>
+            <p id="storeAddress" style="font-size:12.5px; color:var(--muted); margin-top:3px;"></p>
+          </div>
+          <span id="storeFeeBadge" class="badge badge-green" style="white-space:nowrap;"></span>
+        </div>
       </div>
-      <input type="text" id="productSearch" class="search-input" placeholder="Search items (e.g. Biryani, Dosa, Sugar)..." oninput="renderProducts()" />
+      <input type="text" id="productSearch" class="search-input" placeholder="Search items (e.g. Biryani, Dosa, Mustard, Sugar)..." />
       <div class="prod-list" id="productList"></div>
     </section>
 
-    <!-- ==================== VIEW 4: CART & CHECKOUT ==================== -->
+    <!-- ==================== VIEW 4: CART, CHECKOUT & LAST ORDER ==================== -->
     <section id="view-cart" class="view">
       <div class="section-title">Your Cart</div>
       <div id="cartContent"></div>
-    </section>
 
-    <!-- ==================== VIEW 5: BLOOD DONORS ==================== -->
-    <section id="view-blood" class="view">
-      <div class="section-title">Blood Donors — இரத்த தானம்</div>
-      <div class="blood-actions">
-        <button class="btn-primary" style="font-size:13px; padding:11px;" onclick="openModal('modalDonor')">+ Add Your Contribution</button>
-        <button class="btn-danger" style="font-size:13px; padding:11px;" onclick="openModal('modalBloodReq')">📢 Need Blood (Urgent)</button>
+      <!-- Self-Service Order Lookup (always accessible, even when cart is empty) -->
+      <div class="card" id="lastOrderCard" style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <h3 style="font-size:15px;">📦 Your Last Order</h3>
+          <button type="button" class="link-btn" id="btnToggleManualLookup" style="font-size:12px;">Use another phone?</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          View status, cancel (valid 7 min only), or add missing products (valid 10 min only).
+        </p>
+
+        <div id="savedOrderQuickBtnWrap" class="hidden" style="margin-bottom:10px;">
+          <button type="button" id="btnOpenSavedLastOrder" class="btn btn-outline btn-full" style="border-color:var(--primary); color:var(--primary-dark);">
+            View Saved Order
+          </button>
+        </div>
+
+        <form id="manualOrderLookupForm" class="hidden" style="margin-bottom:10px;">
+          <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group">
+              <label for="lookupOrderId">Order ID *</label>
+              <input type="number" id="lookupOrderId" required placeholder="e.g. 45" />
+            </div>
+            <div class="form-group">
+              <label for="lookupCode">Private Secret Code *</label>
+              <input type="text" id="lookupCode" required maxlength="8" inputmode="numeric" placeholder="e.g. 4829" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lookupMobile">Mobile Number *</label>
+            <input type="tel" id="lookupMobile" required placeholder="10-digit mobile used at checkout" />
+          </div>
+          <button type="submit" id="btnManualLookup" class="btn btn-primary btn-full">Check Order</button>
+        </form>
+
+        <div id="lastOrderResult"></div>
       </div>
 
+      <div id="cartSupportFooter" class="support-footer"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: SOS / EMERGENCY HUB ==================== -->
+    <section id="view-sos" class="view">
+      <div class="section-title">🚨 SOS / Emergency — அவசர உதவி</div>
+
+      <!-- Urgent Blood Slider ONLY (no store ads; hidden when 0 active requests) -->
+      <div class="slider-wrap hidden" id="sosBloodSlider" style="margin-top:6px; margin-bottom:14px;"></div>
+
+      <div class="section-title" style="margin-top:10px;">
+        <span>Emergency Numbers</span>
+        <span class="badge badge-blue" id="sosCityBadge"></span>
+      </div>
+      <div class="emergency-grid" id="emergencyGrid"></div>
+
+      <div class="section-title" style="margin-top:20px;">
+        <span>Blood Donors — இரத்த தானம்</span>
+      </div>
+      <div class="blood-actions">
+        <button type="button" id="btnOpenAddDonor" class="btn btn-primary" style="font-size:12.5px; padding:11px;">+ Add Your Contribution</button>
+        <button type="button" id="btnOpenNeedBlood" class="btn btn-danger" style="font-size:12.5px; padding:11px;">📢 Need Blood (Urgent)</button>
+      </div>
+
+      <div class="pill-row" id="donorCityPills"></div>
       <div class="pill-row" id="bloodFilterPills"></div>
       <div id="donorList"></div>
+
+      <div id="sosSupportFooter" class="support-footer"></div>
     </section>
 
   </main>
 
-  <!-- FLOATING CART BAR (Instamart / Zepto Style) -->
-  <div id="floatingCart" class="floating-cart" onclick="showTab('cart')">
+  <!-- FLOATING CART BAR -->
+  <div id="floatingCart" class="floating-cart" role="button" tabindex="0">
     <strong id="floatingCartInfo">0 Items • ₹0</strong>
     <span>View Cart →</span>
   </div>
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <button class="nav-item active" id="nav-home" onclick="showTab('home')">
+    <button type="button" class="nav-item active" id="nav-home" data-nav="home">
       <span class="nav-icon">🏠</span><span>Home</span>
     </button>
-    <button class="nav-item" id="nav-blood" onclick="showTab('blood')">
-      <span class="nav-icon">🩸</span><span>Blood</span>
+    <button type="button" class="nav-item" id="nav-sos" data-nav="sos">
+      <span class="nav-icon">🚨</span><span style="font-size:10px; line-height:1.1; text-align:center;">SOS / Emergency</span>
     </button>
-    <button class="nav-item" id="nav-cart" onclick="showTab('cart')">
+    <button type="button" class="nav-item" id="nav-cart" data-nav="cart">
       <span class="nav-icon">🛒</span><span>Cart</span>
       <span id="cartDot" class="cart-dot">0</span>
     </button>
-    <a class="nav-item" href="/owner">
+    <a class="nav-item" id="navListStore" href="/owner">
       <span class="nav-icon">🏪</span><span>List Store</span>
     </a>
   </nav>
 
-  <!-- ==================== MODAL: URGENT BLOOD DETAILS ==================== -->
+  <!-- ==================== MODAL: CHOOSE LOCATION ==================== -->
+  <div id="modalLocations" class="modal-backdrop">
+    <div class="modal">
+      <h3>📍 Choose Your Location</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+        உங்கள் ஊரைத் தேர்ந்தெடுக்கவும் — each city keeps its own separate cart.
+      </p>
+      <div id="locationChoicesList"></div>
+      <button type="button" class="btn btn-outline btn-full" data-close-modal="modalLocations" style="margin-top:6px;">Close</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: URGENT BLOOD ALERTS ==================== -->
   <div id="modalBloodAlerts" class="modal-backdrop">
     <div class="modal">
       <h3 style="color:var(--danger);">📢 Urgent Blood Requests</h3>
       <div id="bloodAlertList"></div>
-      <button class="btn-outline" style="margin-top:12px;" onclick="closeModal('modalBloodAlerts')">Close</button>
+      <button type="button" class="btn btn-outline btn-full" data-close-modal="modalBloodAlerts" style="margin-top:10px;">Close</button>
     </div>
   </div>
 
@@ -400,26 +212,34 @@
   <div id="modalDonor" class="modal-backdrop">
     <div class="modal">
       <h3>Add Your Blood Contribution</h3>
-      <form onsubmit="submitDonor(event)">
+      <form id="donorForm">
         <div class="form-group">
-          <label>Full Name *</label>
+          <label for="donorName">Full Name *</label>
           <input type="text" id="donorName" required placeholder="Enter your name" />
         </div>
         <div class="form-group">
-          <label>Mobile Number *</label>
+          <label for="donorMobile">Mobile Number *</label>
           <input type="tel" id="donorMobile" required placeholder="10-digit mobile number" />
         </div>
         <div class="form-group">
-          <label>Blood Group *</label>
+          <label for="donorGroup">Blood Group *</label>
           <select id="donorGroup" required>
             <option value="">Select Blood Group</option>
             <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
             <option>B+</option><option>B-</option><option>AB+</option><option>AB-</option>
           </select>
         </div>
+        <div class="form-group">
+          <label for="donorCity">City / Village</label>
+          <select id="donorCity"></select>
+        </div>
+        <div class="form-group">
+          <label for="donorArea">Area / Landmark (Optional)</label>
+          <input type="text" id="donorArea" placeholder="e.g. Near Bus Stand" />
+        </div>
         <div class="modal-btns">
-          <button type="button" class="btn-outline" onclick="closeModal('modalDonor')">Cancel</button>
-          <button type="submit" class="btn-primary">Submit</button>
+          <button type="button" class="btn btn-outline" data-close-modal="modalDonor">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit</button>
         </div>
       </form>
     </div>
@@ -430,15 +250,15 @@
     <div class="modal">
       <h3 style="color:var(--danger);">Urgent Blood Request</h3>
       <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        This will immediately appear at the top of the website and activate the red urgent alert.
+        Shows immediately on the top ticker, red alert button, and SOS page across all cities (not inside Home store ads).
       </p>
-      <form onsubmit="submitBloodRequest(event)">
+      <form id="bloodReqForm">
         <div class="form-group">
-          <label>Patient Name *</label>
+          <label for="reqPatient">Patient Name *</label>
           <input type="text" id="reqPatient" required placeholder="Patient name" />
         </div>
         <div class="form-group">
-          <label>Blood Group Needed *</label>
+          <label for="reqGroup">Blood Group Needed *</label>
           <select id="reqGroup" required>
             <option value="">Select Blood Group</option>
             <option>O+</option><option>O-</option><option>A+</option><option>A-</option>
@@ -446,24 +266,32 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Units (Optional)</label>
+          <label for="reqUnits">Units (Optional)</label>
           <input type="text" id="reqUnits" placeholder="e.g. 2 Units" />
         </div>
         <div class="form-group">
-          <label>Hospital Name & Address *</label>
-          <textarea id="reqHospital" rows="2" required placeholder="Hospital name, city/area"></textarea>
+          <label for="reqCity">City / Village</label>
+          <select id="reqCity"></select>
         </div>
         <div class="form-group">
-          <label>Contact Mobile Number *</label>
+          <label for="reqOtherCity">Or Other Hospital City (e.g. Madurai GH)</label>
+          <input type="text" id="reqOtherCity" placeholder="Optional" />
+        </div>
+        <div class="form-group">
+          <label for="reqHospital">Hospital Name & Address *</label>
+          <textarea id="reqHospital" rows="2" required placeholder="Hospital name, ward/landmark"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="reqMobile">Contact Mobile Number *</label>
           <input type="tel" id="reqMobile" required placeholder="Attender mobile number" />
         </div>
         <div class="form-group">
-          <label>Other Details (Optional)</label>
+          <label for="reqNotes">Other Details (Optional)</label>
           <input type="text" id="reqNotes" placeholder="Any extra info" />
         </div>
         <div class="modal-btns">
-          <button type="button" class="btn-outline" onclick="closeModal('modalBloodReq')">Cancel</button>
-          <button type="submit" class="btn-danger">Post Urgent Alert</button>
+          <button type="button" class="btn btn-outline" data-close-modal="modalBloodReq">Cancel</button>
+          <button type="submit" class="btn btn-danger">Post Urgent Alert</button>
         </div>
       </form>
     </div>
@@ -473,63 +301,309 @@
   <div id="modalConfirmOrder" class="modal-backdrop">
     <div class="modal">
       <h3>Confirm Your Order</h3>
-      <p style="font-size:14px; color:var(--text); margin-bottom:10px;">
-        Once you click <b>Confirm</b>, your order will be placed and sent directly to the shop owner.
+      <p style="font-size:13.5px; color:var(--text); margin-bottom:10px;">
+        Once you tap <b>Confirm Order</b>, your order will be sent to Admin and the shop owner.
       </p>
-      <div style="background:var(--primary-light); color:var(--primary-dark); padding:10px; border-radius:9px; font-size:13px; font-weight:700; margin-bottom:10px;">
-        💵 Cash on Delivery: Pay ₹<span id="confirmTotalAmt">0</span> to the delivery partner after receiving your order.
+      <div class="alert-box alert-success">
+        💵 Cash on Delivery: Pay ₹<span id="confirmTotalAmt">0</span> after receiving your order.
       </div>
       <div class="modal-btns">
-        <button type="button" class="btn-outline" onclick="closeModal('modalConfirmOrder')">Cancel</button>
-        <button type="button" id="btnFinalPlaceOrder" class="btn-primary" onclick="placeOrderFinal()">Confirm Order</button>
+        <button type="button" class="btn btn-outline" data-close-modal="modalConfirmOrder">Cancel</button>
+        <button type="button" id="btnFinalPlaceOrder" class="btn btn-primary">Confirm Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD MISSING PRODUCTS (10 MIN WINDOW) ==================== -->
+  <div id="modalAddonProducts" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="margin:0;">➕ Add Missing Items</h3>
+        <button type="button" class="btn btn-outline" data-close-modal="modalAddonProducts" style="padding:5px 10px;">Close</button>
+      </div>
+      <p id="addonStoreTitle" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></p>
+      <input type="text" id="addonSearch" class="search-input" placeholder="Search items from this store..." style="margin:4px 0 10px;" />
+      <div id="addonProductList" style="max-height:46vh; overflow-y:auto;"></div>
+      <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:10px;">
+        <div id="addonSummary" style="font-size:13px; font-weight:700; margin-bottom:8px; color:var(--primary-dark);">
+          Selected extra items: 0 • ₹0 (No extra delivery fee)
+        </div>
+        <button type="button" id="btnSubmitAddon" class="btn btn-primary btn-full">Add Selected Items to Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM UI POPUP ==================== -->
+  <div id="uiPopupBackdrop" class="ui-popup-backdrop" hidden>
+    <div id="uiPopupBox" class="ui-popup-box" role="dialog" aria-modal="true" aria-labelledby="uiPopupTitle">
+      <div class="ui-popup-header">
+        <span id="uiPopupIcon" class="ui-popup-icon">⚠️</span>
+        <div id="uiPopupTitle" class="ui-popup-title">Notice</div>
+      </div>
+      <p id="uiPopupMsg" class="ui-popup-msg"></p>
+      <div class="ui-popup-actions">
+        <button type="button" id="uiPopupCancel" class="ui-btn ui-btn-cancel">Cancel</button>
+        <button type="button" id="uiPopupOk" class="ui-btn ui-btn-info">OK</button>
       </div>
     </div>
   </div>
 
   <script>
     // ==========================================
-    // APP STATE
+    // COPY-SAFE HELPERS & CUSTOM UI POPUP
     // ==========================================
-    let settings = { delivery_fee: "20", ad_contact_email: "", ad_contact_mobile: "", customer_cart_caption: "" };
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#39;");
+    }
+
+    function monogram(name) {
+      const ch = String(name || "?").trim().charAt(0).toUpperCase();
+      return ch || "?";
+    }
+
+    function safeTel(phone) {
+      const clean = String(phone || "").replace(/[^0-9+*#-]/g, "");
+      return clean ? "tel:" + clean : "#";
+    }
+
+    function fmtRs(val) {
+      const n = Number(val || 0);
+      return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, "");
+    }
+
+    let _uiCancelFn = null;
+    function _openUiPopup({ title, message, type = "info", okText = "OK", showCancel = false }) {
+      if (_uiCancelFn) _uiCancelFn();
+      const backdrop = document.getElementById("uiPopupBackdrop");
+      const box = document.getElementById("uiPopupBox");
+      const icons = { warning: "⚠️", info: "ℹ️", success: "✅", error: "❌" };
+      const btnCls = { warning: "ui-btn ui-btn-warn", info: "ui-btn ui-btn-info", success: "ui-btn ui-btn-success", error: "ui-btn ui-btn-error" };
+      box.className = `ui-popup-box type-${type}`;
+      document.getElementById("uiPopupIcon").textContent = icons[type] || "ℹ️";
+      document.getElementById("uiPopupTitle").textContent = title;
+      document.getElementById("uiPopupMsg").textContent = message;
+      const okBtn = document.getElementById("uiPopupOk");
+      const cancelBtn = document.getElementById("uiPopupCancel");
+      okBtn.textContent = okText;
+      okBtn.className = btnCls[type] || "ui-btn ui-btn-info";
+      cancelBtn.style.display = showCancel ? "inline-block" : "none";
+      backdrop.hidden = false;
+
+      return new Promise((resolve) => {
+        const close = (val) => {
+          backdrop.hidden = true;
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          backdrop.removeEventListener("click", onBg);
+          document.removeEventListener("keydown", onKey);
+          _uiCancelFn = null;
+          resolve(val);
+        };
+        const onOk = () => close(true);
+        const onCancel = () => close(false);
+        const onBg = (e) => { if (e.target === backdrop) onCancel(); };
+        const onKey = (e) => { if (e.key === "Escape") onCancel(); };
+        _uiCancelFn = onCancel;
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        backdrop.addEventListener("click", onBg);
+        document.addEventListener("keydown", onKey);
+        (showCancel ? cancelBtn : okBtn).focus();
+      });
+    }
+
+    function uiAlert(message, type = "info", title) {
+      const defaults = { info: "Notice", success: "Done", warning: "Warning", error: "Error" };
+      return _openUiPopup({ title: title || defaults[type] || "Notice", message, type, okText: "OK", showCancel: false });
+    }
+    function uiConfirm(message, title = "Warning", okText = "Yes, Confirm") {
+      return _openUiPopup({ title, message, type: "warning", okText, showCancel: true });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    document.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-close-modal]");
+      if (c) closeModal(c.dataset.closeModal);
+    });
+
+    // Broken product image -> clean first-letter monogram fallback
+    document.addEventListener("error", (e) => {
+      const img = e.target;
+      if (img && img.tagName === "IMG" && img.classList.contains("prod-thumb")) {
+        const div = document.createElement("div");
+        div.className = "prod-monogram";
+        div.textContent = img.dataset.mono || "?";
+        img.replaceWith(div);
+      }
+    }, true);
+
+    // ==========================================
+    // STORAGE KEYS & APP STATE
+    // ==========================================
+    const CITY_KEY = "ullurmart_city_slug";
+    const CARTS_KEY = "ullurmart_carts_v2";
+    const PROFILE_KEY = "ullurmart_cust_profile";
+    const LAST_ORDER_KEY = "ullurmart_last_order";
+
+    let settings = {};
+    let locations = [];
+    let currentLocation = null;
+    let totalStoresInCity = 0;
     let categories = [];
     let ads = [];
+    let emergencyNumbers = [];
     let bloodRequests = [];
+
     let currentCategoryId = null;
     let currentCategoryName = "";
     let currentStore = null;
     let currentProducts = [];
+
     let selectedBloodFilter = "All";
+    let selectedDonorCity = "all";
 
-    // Cart stored in localStorage: { store_id, store_name, items: [{ inventory_id, name_en, name_ta, unit, price, qty }] }
-    let cart = JSON.parse(localStorage.getItem("pmart_cart") || "null") || { store_id: null, store_name: "", items: [] };
-    let sliderTimer = null;
-    let currentSlideIdx = 0;
+    let adSliderTimer = null;
+    let adSlideIdx = 0;
+    let sosSliderTimer = null;
+    let sosSlideIdx = 0;
 
-    function saveCart() {
-      localStorage.setItem("pmart_cart", JSON.stringify(cart));
+    // Self-service Last Order state
+    let activeOrderAuth = null; // { mode: "token", order_id, order_token } OR { mode: "manual", order_id, mobile, cancel_code }
+    let activeOrderData = null;
+    let addonStoreProducts = [];
+    let addonSelection = new Map(); // inventory_id -> { product, qty }
+
+    // ==========================================
+    // PER-CITY CART STORAGE
+    // ==========================================
+    function _readAllCarts() {
+      try { return JSON.parse(localStorage.getItem(CARTS_KEY) || "{}") || {}; }
+      catch (_) { return {}; }
+    }
+
+    function getCart() {
+      if (!currentLocation) return { store_id: null, store_name: "", items: [] };
+      const all = _readAllCarts();
+      return all[String(currentLocation.id)] || { store_id: null, store_name: "", items: [] };
+    }
+
+    function setCart(cartObj) {
+      if (!currentLocation) return;
+      const all = _readAllCarts();
+      const key = String(currentLocation.id);
+      if (!cartObj || !cartObj.items || cartObj.items.length === 0) {
+        delete all[key];
+      } else {
+        all[key] = cartObj;
+      }
+      localStorage.setItem(CARTS_KEY, JSON.stringify(all));
       updateCartBars();
     }
 
     // ==========================================
-    // INITIALIZE APP
+    // BOOTSTRAP & CITY ROUTING
     // ==========================================
     async function initApp() {
+      const bodySlug = (document.body.dataset.initialSlug || "").trim();
+      const isRoot = document.body.dataset.isRoot === "true";
+      const savedSlug = (localStorage.getItem(CITY_KEY) || "").trim();
+      const targetSlug = isRoot ? (savedSlug || bodySlug) : (bodySlug || savedSlug);
+
+      const url = targetSlug
+        ? `/api/public/bootstrap?slug=${encodeURIComponent(targetSlug)}`
+        : "/api/public/bootstrap";
+
       try {
-        const res = await fetch("/api/public/bootstrap");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Failed to load");
         const data = await res.json();
-        settings = data.settings || settings;
+
+        settings = data.settings || {};
+        locations = data.locations || [];
+        currentLocation = data.current_location || null;
+        totalStoresInCity = data.total_stores_in_city || 0;
         categories = data.categories || [];
         ads = data.ads || [];
+        emergencyNumbers = data.emergency_numbers || [];
         bloodRequests = data.blood_requests || [];
 
-        renderBloodHorn();
-        renderSlider();
-        renderCategories();
+        const brand = settings.brand_name || "Ullurmart-Rmd";
+        document.getElementById("brandTitle").textContent = brand;
+
+        if (currentLocation) {
+          localStorage.setItem(CITY_KEY, currentLocation.slug);
+          document.title = `${brand} — ${currentLocation.name_en}`;
+          document.getElementById("locPillBtn").textContent = `📍 ${currentLocation.name_en} ▾`;
+          document.getElementById("sosCityBadge").textContent = currentLocation.name_en;
+          document.getElementById("navListStore").href = `/owner?city=${encodeURIComponent(currentLocation.slug)}`;
+          document.getElementById("launchCityTitle").textContent = `${currentLocation.name_en} is Launching Soon!`;
+          document.getElementById("launchCitySub").textContent = `Own a hotel, maligai, or shop in ${currentLocation.name_en}? List your store now and start receiving orders.`;
+          document.getElementById("launchCityLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
+          document.getElementById("listStoreStripTitle").textContent = `Own a shop in ${currentLocation.name_en}?`;
+          document.getElementById("listStoreStripLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
+        } else {
+          document.getElementById("locPillBtn").textContent = "📍 Select City";
+        }
+
+        renderSupportFooters();
+        populateBloodCitySelects();
+        renderBloodHornAndTicker();
+        renderHomeAdSlider();
+        renderHomeCategories();
+        renderSosSlider();
+        renderEmergencyNumbers();
         updateCartBars();
-      } catch (err) {
-        document.getElementById("categoryGrid").innerHTML = `<div class="empty-state">Unable to load store data. Please refresh.</div>`;
+        refreshSavedOrderHint();
+      } catch (_) {
+        document.getElementById("categoryGrid").innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Unable to load store data. Please refresh.</div>`;
       }
     }
+
+    function renderSupportFooters() {
+      const parts = [];
+      if (settings.support_mobile) {
+        parts.push(`<a href="${safeTel(settings.support_mobile)}">📞 ${escapeHtml(settings.support_mobile)}</a>`);
+      }
+      if (settings.support_email) {
+        parts.push(`<a href="mailto:${escapeHtml(settings.support_email)}">✉️ ${escapeHtml(settings.support_email)}</a>`);
+      }
+      const html = parts.length ? `Need help? Support: ${parts.join(" • ")}` : "";
+      document.getElementById("homeSupportFooter").innerHTML = html;
+      document.getElementById("cartSupportFooter").innerHTML = html;
+      document.getElementById("sosSupportFooter").innerHTML = html;
+    }
+
+    // Location picker -> full page redirect to /{slug} for strict isolation
+    document.getElementById("locPillBtn").addEventListener("click", () => {
+      const box = document.getElementById("locationChoicesList");
+      box.innerHTML = locations.map(l => {
+        const isCur = currentLocation && l.id === currentLocation.id;
+        return `
+          <button type="button" class="loc-choice ${isCur ? "current" : ""}" data-pick-slug="${escapeHtml(l.slug)}">
+            <div>
+              <div class="loc-choice-title">${escapeHtml(l.name_en)} ${l.name_ta ? `(${escapeHtml(l.name_ta)})` : ""}</div>
+              <div class="loc-choice-sub">Delivery Fee: ₹${fmtRs(l.delivery_fee)} • /${escapeHtml(l.slug)}</div>
+            </div>
+            <span style="font-size:16px; color:var(--primary); font-weight:800;">${isCur ? "✓" : "→"}</span>
+          </button>`;
+      }).join("");
+      openModal("modalLocations");
+    });
+
+    document.getElementById("locationChoicesList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick-slug]");
+      if (!btn) return;
+      const slug = btn.dataset.pickSlug;
+      localStorage.setItem(CITY_KEY, slug);
+      window.location.href = "/" + encodeURIComponent(slug);
+    });
 
     // ==========================================
     // NAVIGATION
@@ -537,122 +611,187 @@
     function showView(viewId) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById(viewId).classList.add("active");
+      updateTickerVisibility();
+      updateCartBars();
       window.scrollTo(0, 0);
     }
 
     function showTab(tab) {
-      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
       if (tab === "home") {
         document.getElementById("nav-home").classList.add("active");
         showView("view-home");
-      } else if (tab === "blood") {
-        document.getElementById("nav-blood").classList.add("active");
-        showView("view-blood");
+      } else if (tab === "sos") {
+        document.getElementById("nav-sos").classList.add("active");
+        showView("view-sos");
+        renderDonorCityPills();
         renderBloodFilters();
         loadDonors();
       } else if (tab === "cart") {
         document.getElementById("nav-cart").classList.add("active");
         showView("view-cart");
         renderCartPage();
+        refreshSavedOrderHint();
       }
-      updateCartBars();
     }
 
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
+    document.querySelector(".bottom-nav").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-nav]");
+      if (btn) showTab(btn.dataset.nav);
+    });
+    document.getElementById("floatingCart").addEventListener("click", () => showTab("cart"));
+    document.getElementById("btnBackToCats").addEventListener("click", () => showTab("home"));
+    document.getElementById("btnBackToStores").addEventListener("click", () => {
+      if (currentCategoryId) openCategory(currentCategoryId, currentCategoryName);
+      else showTab("home");
+    });
 
     // ==========================================
-    // RED BLOOD HORN & AD SLIDER
+    // URGENT BLOOD HORN, GLOBAL TOP TICKER & SLIDERS
     // ==========================================
-    function renderBloodHorn() {
-      const btn = document.getElementById("bloodHornBtn");
+    function updateTickerVisibility() {
+      const ticker = document.getElementById("urgentTopTicker");
+      const onSos = document.getElementById("view-sos").classList.contains("active");
+      ticker.classList.toggle("hidden", bloodRequests.length === 0 || onSos);
+    }
+
+    function renderBloodHornAndTicker() {
+      const horn = document.getElementById("bloodHornBtn");
+      const tickerText = document.getElementById("urgentTopTickerText");
       if (bloodRequests.length > 0) {
-        btn.classList.add("visible");
-        btn.textContent = `📢 Urgent Blood (${bloodRequests.length})`;
+        horn.classList.add("visible");
+        horn.textContent = `📢 Urgent (${bloodRequests.length})`;
+        const msg = bloodRequests.map(r => {
+          const city = r.city_display ? ` • ${r.city_display}` : "";
+          const units = r.units ? ` • ${r.units}` : "";
+          return `🚨 URGENT: ${r.blood_group} Blood Needed${units}${city} (${r.hospital_address}) — Tap to call`;
+        }).join("    |    ");
+        tickerText.textContent = msg;
       } else {
-        btn.classList.remove("visible");
+        horn.classList.remove("visible");
+        tickerText.textContent = "";
       }
+      updateTickerVisibility();
     }
 
     function openBloodAlertModal() {
-      const box = document.getElementById("bloodAlertList");
-      box.innerHTML = bloodRequests.map(r => `
-        <div class="card" style="border-left:4px solid var(--danger);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+      document.getElementById("bloodAlertList").innerHTML = bloodRequests.map(r => `
+        <div class="card" style="border-left:4px solid var(--danger); margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <strong style="font-size:15px;">${escapeHtml(r.patient_name)}</strong>
-            <span class="badge badge-closed" style="font-size:13px;">${escapeHtml(r.blood_group)}</span>
+            <span class="badge badge-closed" style="font-size:12.5px;">${escapeHtml(r.blood_group)}</span>
           </div>
-          ${r.units ? `<div style="font-size:13px; margin-top:4px;"><b>Units:</b> ${escapeHtml(r.units)}</div>` : ""}
-          <div style="font-size:13px; margin-top:4px;"><b>Hospital:</b> ${escapeHtml(r.hospital_address)}</div>
-          ${r.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:4px;">${escapeHtml(r.notes)}</div>` : ""}
-          <div style="margin-top:10px;">
-            <a href="tel:${escapeHtml(r.mobile)}" class="call-btn" style="background:var(--danger); display:inline-block;">📞 Call ${escapeHtml(r.mobile)}</a>
+          ${r.city_display ? `<div style="font-size:12.5px; margin-top:4px;"><b>City:</b> ${escapeHtml(r.city_display)}</div>` : ""}
+          ${r.units ? `<div style="font-size:12.5px; margin-top:3px;"><b>Units:</b> ${escapeHtml(r.units)}</div>` : ""}
+          <div style="font-size:12.5px; margin-top:3px;"><b>Hospital:</b> ${escapeHtml(r.hospital_address)}</div>
+          ${r.notes ? `<div style="font-size:12px; color:var(--muted); margin-top:3px;">${escapeHtml(r.notes)}</div>` : ""}
+          <div style="margin-top:9px;">
+            <a href="${safeTel(r.mobile)}" class="call-btn" style="background:var(--danger); display:inline-block;">📞 Call ${escapeHtml(r.mobile)}</a>
           </div>
         </div>
       `).join("");
       openModal("modalBloodAlerts");
     }
 
-    function renderSlider() {
-      const container = document.getElementById("adSlider");
-      const slides = [];
+    document.getElementById("bloodHornBtn").addEventListener("click", openBloodAlertModal);
+    document.getElementById("urgentTopTicker").addEventListener("click", openBloodAlertModal);
 
-      // 1. Priority Urgent Blood Alerts in Slider
-      bloodRequests.forEach(r => {
-        slides.push(`
-          <div class="slide-blood" onclick="openBloodAlertModal()">
-            <span class="tag">📢 URGENT BLOOD NEEDED: ${escapeHtml(r.blood_group)}</span>
-            <h3>${escapeHtml(r.patient_name)} ${r.units ? `(${escapeHtml(r.units)})` : ""}</h3>
-            <p>${escapeHtml(r.hospital_address)} • Tap for contact</p>
-          </div>
-        `);
-      });
-
-      // 2. Admin Uploaded Ad Banners
-      ads.forEach(ad => {
-        slides.push(`<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || 'Ad')}" />`);
-      });
-
-      // 3. Default "Post Your Ad" Slide
-      slides.push(`
-        <div class="slide-placeholder">
-          <h3>📢 Advertise Your Shop Here!</h3>
-          <p>Post your ad on Parthibanur Mart homepage.<br>Contact: <b>${escapeHtml(settings.ad_contact_email)}</b> | <b>${escapeHtml(settings.ad_contact_mobile)}</b></p>
-        </div>
-      `);
-
-      container.innerHTML =
-        slides.map((html, i) => `<div class="slide ${i === 0 ? "active" : ""}">${html}</div>`).join("") +
-        `<div class="slider-dots">${slides.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" onclick="goToSlide(${i})"></span>`).join("")}</div>`;
-
-      currentSlideIdx = 0;
-      if (sliderTimer) clearInterval(sliderTimer);
-      if (slides.length > 1) {
-        sliderTimer = setInterval(() => goToSlide((currentSlideIdx + 1) % slides.length), 6000);
+    // Home Ad Slider (Strictly ADS ONLY; hidden if 0 ads)
+    function renderHomeAdSlider() {
+      const box = document.getElementById("adSlider");
+      if (adSliderTimer) { clearInterval(adSliderTimer); adSliderTimer = null; }
+      if (!ads.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML =
+        ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("") +
+        (ads.length > 1
+          ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
+          : "");
+      adSlideIdx = 0;
+      const intervalMs = Math.max(2000, Number(settings.ad_slider_interval_sec || 6) * 1000);
+      if (ads.length > 1) {
+        adSliderTimer = setInterval(() => setSlide("#adSlider", (adSlideIdx + 1) % ads.length, "ad"), intervalMs);
       }
     }
 
-    function goToSlide(idx) {
-      const slideEls = document.querySelectorAll("#adSlider .slide");
-      const dotEls = document.querySelectorAll("#adSlider .dot");
-      if (!slideEls.length) return;
-      slideEls.forEach((el, i) => el.classList.toggle("active", i === idx));
-      dotEls.forEach((el, i) => el.classList.toggle("active", i === idx));
-      currentSlideIdx = idx;
+    // SOS Slider (Strictly URGENT BLOOD ONLY; hidden if 0 requests)
+    function renderSosSlider() {
+      const box = document.getElementById("sosBloodSlider");
+      if (sosSliderTimer) { clearInterval(sosSliderTimer); sosSliderTimer = null; }
+      if (!bloodRequests.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML =
+        bloodRequests.map((r, i) => `
+          <div class="slide ${i === 0 ? "active" : ""}">
+            <div class="slide-blood" data-open-blood="1">
+              <span class="tag">📢 URGENT BLOOD: ${escapeHtml(r.blood_group)}${r.city_display ? " • " + escapeHtml(r.city_display) : ""}</span>
+              <h3>${escapeHtml(r.patient_name)}${r.units ? ` (${escapeHtml(r.units)})` : ""}</h3>
+              <p>${escapeHtml(r.hospital_address)} • Tap to call</p>
+            </div>
+          </div>
+        `).join("") +
+        (bloodRequests.length > 1
+          ? `<div class="slider-dots">${bloodRequests.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-sos-dot="${i}"></span>`).join("")}</div>`
+          : "");
+      sosSlideIdx = 0;
+      if (bloodRequests.length > 1) {
+        sosSliderTimer = setInterval(() => setSlide("#sosBloodSlider", (sosSlideIdx + 1) % bloodRequests.length, "sos"), 5000);
+      }
     }
+
+    function setSlide(sel, idx, which) {
+      const slides = document.querySelectorAll(`${sel} .slide`);
+      const dots = document.querySelectorAll(`${sel} .dot`);
+      slides.forEach((el, i) => el.classList.toggle("active", i === idx));
+      dots.forEach((el, i) => el.classList.toggle("active", i === idx));
+      if (which === "ad") adSlideIdx = idx; else sosSlideIdx = idx;
+    }
+
+    document.getElementById("adSlider").addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-ad-dot]");
+      if (dot) setSlide("#adSlider", Number(dot.dataset.adDot), "ad");
+    });
+    document.getElementById("sosBloodSlider").addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-sos-dot]");
+      if (dot) { setSlide("#sosBloodSlider", Number(dot.dataset.sosDot), "sos"); return; }
+      if (e.target.closest("[data-open-blood]")) openBloodAlertModal();
+    });
 
     // ==========================================
     // CATEGORIES, STORES & PRODUCTS
     // ==========================================
-    function renderCategories() {
+    function renderHomeCategories() {
       const grid = document.getElementById("categoryGrid");
-      if (!categories.length) {
-        grid.innerHTML = `<div class="empty-state">No categories available yet.</div>`;
+      const title = document.getElementById("catSectionTitle");
+      const launch = document.getElementById("launchCityCard");
+      const strip = document.getElementById("listStoreStrip");
+
+      if (!totalStoresInCity || !categories.length) {
+        grid.innerHTML = "";
+        title.classList.add("hidden");
+        strip.classList.add("hidden");
+        launch.classList.remove("hidden");
         return;
       }
+
+      launch.classList.add("hidden");
+      title.classList.remove("hidden");
+      strip.classList.remove("hidden");
+
       grid.innerHTML = categories.map(c => `
-        <div class="cat-card" onclick="openCategory(${c.id}, '${escapeJs(c.name_en)}')">
-          <img src="${escapeHtml(c.image_url || 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=400')}" alt="${escapeHtml(c.name_en)}" />
+        <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
+          ${c.image_url
+            ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(c.name_en)}" />`
+            : `<div style="height:100px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(c.name_en))}</div>`}
           <div class="cat-info">
             <div class="en">${escapeHtml(c.name_en)}</div>
             ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
@@ -661,52 +800,84 @@
       `).join("");
     }
 
+    document.getElementById("categoryGrid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-cat-id]");
+      if (card) openCategory(Number(card.dataset.catId), card.dataset.catName);
+    });
+
     async function openCategory(catId, catName) {
+      if (!currentLocation) return;
       currentCategoryId = catId;
       currentCategoryName = catName;
-      document.getElementById("storesCategoryTitle").textContent = catName;
+      document.getElementById("storesCategoryTitle").textContent = `${catName} — ${currentLocation.name_en}`;
       document.getElementById("storeList").innerHTML = `<div class="empty-state">Loading stores...</div>`;
       showView("view-stores");
 
-      const res = await fetch(`/api/public/categories/${catId}/stores`);
+      const res = await fetch(`/api/public/categories/${catId}/stores?location_id=${encodeURIComponent(currentLocation.id)}`);
       const data = await res.json();
       const stores = data.stores || [];
 
       if (!stores.length) {
-        document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} yet.</div>`;
+        document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} for ${escapeHtml(currentLocation.name_en)} yet.</div>`;
         return;
       }
 
       document.getElementById("storeList").innerHTML = stores.map(s => `
-        <div class="store-card ${s.is_open ? "" : "closed"}" onclick="openStore(${s.id}, ${s.is_open})">
-          <img class="store-thumb" src="${escapeHtml(s.image_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200')}" alt="${escapeHtml(s.store_name)}" />
+        <div class="store-card ${s.is_open ? "" : "closed"}" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
+          ${s.image_url
+            ? `<img class="store-thumb" src="${escapeHtml(s.image_url)}" loading="lazy" alt="${escapeHtml(s.store_name)}" />`
+            : `<div class="store-thumb">${escapeHtml(monogram(s.store_name))}</div>`}
           <div class="store-meta">
             <h3>${escapeHtml(s.store_name)}</h3>
             <p>${escapeHtml(s.address)}</p>
-            <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
+            <div style="margin-top:5px; display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+              <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
+              <span class="badge badge-gray">Delivery ₹${fmtRs(s.delivery_fee)}</span>
+            </div>
           </div>
         </div>
       `).join("");
     }
 
+    document.getElementById("storeList").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-store-id]");
+      if (card) openStore(Number(card.dataset.storeId), card.dataset.storeOpen === "1");
+    });
+
     async function openStore(storeId, isOpen) {
-      if (!isOpen) {
-        alert("This store is currently closed.");
-        return;
-      }
+      if (!isOpen) return uiAlert("This store is currently closed. Please check back later.", "warning", "Store Closed");
       document.getElementById("productSearch").value = "";
-      document.getElementById("productList").innerHTML = `<div class="empty-state">Loading menu...</div>`;
+      document.getElementById("productList").innerHTML = `<div class="empty-state">Loading products...</div>`;
       showView("view-products");
 
-      const res = await fetch(`/api/public/stores/${storeId}/products`);
+      const res = await fetch(`/api/public/stores/${storeId}/products?location_id=${encodeURIComponent(currentLocation.id)}`);
+      if (!res.ok) {
+        document.getElementById("productList").innerHTML = `<div class="empty-state">Store unavailable in this city.</div>`;
+        return;
+      }
       const data = await res.json();
       currentStore = data.store;
       currentProducts = data.products || [];
 
       document.getElementById("storeTitle").textContent = currentStore.store_name;
-      document.getElementById("storeAddress").textContent = currentStore.address;
+      document.getElementById("storeAddress").textContent = `${currentStore.address} • ${currentStore.location_name}`;
+      document.getElementById("storeFeeBadge").textContent = `Delivery ₹${fmtRs(currentStore.delivery_fee)}`;
+
+      // Storefront top strip — visible ONLY if Admin uploaded a photo for THIS store
+      const strip = document.getElementById("storefrontStrip");
+      const img = document.getElementById("storefrontImg");
+      if (currentStore.image_url) {
+        img.src = currentStore.image_url;
+        img.alt = currentStore.store_name;
+        strip.classList.remove("hidden");
+      } else {
+        img.removeAttribute("src");
+        strip.classList.add("hidden");
+      }
       renderProducts();
     }
+
+    document.getElementById("productSearch").addEventListener("input", renderProducts);
 
     function renderProducts() {
       const q = (document.getElementById("productSearch").value || "").toLowerCase();
@@ -714,257 +885,635 @@
         (p.name_en || "").toLowerCase().includes(q) || (p.name_ta || "").toLowerCase().includes(q)
       );
       const list = document.getElementById("productList");
-
       if (!filtered.length) {
-        list.innerHTML = `<div class="empty-state">No items available right now.</div>`;
+        list.innerHTML = `<div class="empty-state">No matching products available right now.</div>`;
         return;
       }
-
+      const cart = getCart();
       list.innerHTML = filtered.map(p => {
-        const inCart = cart.store_id === currentStore.id
+        const inCart = currentStore && cart.store_id === currentStore.id
           ? cart.items.find(i => i.inventory_id === p.inventory_id)
           : null;
+        const thumb = p.image_url
+          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="${escapeHtml(p.name_en)}" />`
+          : `<div class="prod-monogram">${escapeHtml(monogram(p.name_en))}</div>`;
         return `
           <div class="prod-row">
-            <div class="prod-info">
-              <div class="en">${escapeHtml(p.name_en)}</div>
-              ${p.name_ta ? `<div class="ta">${escapeHtml(p.name_ta)}</div>` : ""}
-              <div class="unit">${escapeHtml(p.unit)}</div>
+            <div class="prod-left">
+              ${thumb}
+              <div class="prod-info">
+                <div class="en">${escapeHtml(p.name_en)}</div>
+                ${p.name_ta ? `<div class="ta">${escapeHtml(p.name_ta)}</div>` : ""}
+                <div class="unit">${escapeHtml(p.unit)}</div>
+              </div>
             </div>
             <div class="prod-right">
-              <div class="prod-price">₹${p.price}</div>
+              <div class="prod-price">₹${fmtRs(p.price)}</div>
               ${inCart
                 ? `<div class="qty-box">
-                     <button onclick="changeQty(${p.inventory_id}, -1)">−</button>
+                     <button type="button" data-qty-id="${p.inventory_id}" data-delta="-1">−</button>
                      <span>${inCart.qty}</span>
-                     <button onclick="changeQty(${p.inventory_id}, 1)">+</button>
+                     <button type="button" data-qty-id="${p.inventory_id}" data-delta="1">+</button>
                    </div>`
-                : `<button class="add-btn" onclick="addToCart(${p.inventory_id})">+ ADD</button>`
-              }
+                : `<button type="button" class="add-btn" data-add-id="${p.inventory_id}">+ ADD</button>`}
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
     }
 
-    // ==========================================
-    // CART LOGIC (STRICT 1 STORE PER CART)
-    // ==========================================
-    function addToCart(inventoryId) {
-      const prod = currentProducts.find(p => p.inventory_id === inventoryId);
-      if (!prod) return;
+    document.getElementById("productList").addEventListener("click", async (e) => {
+      const addBtn = e.target.closest("[data-add-id]");
+      if (addBtn) { await addToCart(Number(addBtn.dataset.addId)); return; }
+      const qBtn = e.target.closest("[data-qty-id]");
+      if (qBtn) changeQty(Number(qBtn.dataset.qtyId), Number(qBtn.dataset.delta));
+    });
 
+    // ==========================================
+    // CART (1 STORE PER CART, SEPARATE PER CITY)
+    // ==========================================
+    async function addToCart(inventoryId) {
+      const prod = currentProducts.find(p => p.inventory_id === inventoryId);
+      if (!prod || !currentStore) return;
+      let cart = getCart();
       if (cart.items.length > 0 && cart.store_id !== currentStore.id) {
-        const ok = confirm(`Your cart has items from "${cart.store_name}". Clear cart and switch to "${currentStore.store_name}"?`);
+        const ok = await uiConfirm(
+          `Your ${currentLocation.name_en} cart has items from "${cart.store_name}". Clear it and switch to "${currentStore.store_name}"?`,
+          "Switch Store?",
+          "Yes, Clear & Switch"
+        );
         if (!ok) return;
         cart = { store_id: currentStore.id, store_name: currentStore.store_name, items: [] };
       }
-
       cart.store_id = currentStore.id;
       cart.store_name = currentStore.store_name;
-      const existing = cart.items.find(i => i.inventory_id === inventoryId);
-      if (existing) existing.qty += 1;
+      const ex = cart.items.find(i => i.inventory_id === inventoryId);
+      if (ex) ex.qty += 1;
       else cart.items.push({ ...prod, qty: 1 });
-
-      saveCart();
+      setCart(cart);
       renderProducts();
     }
 
     function changeQty(inventoryId, delta) {
+      const cart = getCart();
       const idx = cart.items.findIndex(i => i.inventory_id === inventoryId);
       if (idx === -1) return;
       cart.items[idx].qty += delta;
       if (cart.items[idx].qty <= 0) cart.items.splice(idx, 1);
-      if (cart.items.length === 0) cart = { store_id: null, store_name: "", items: [] };
+      if (!cart.items.length) setCart({ store_id: null, store_name: "", items: [] });
+      else setCart(cart);
 
-      saveCart();
       if (document.getElementById("view-products").classList.contains("active")) renderProducts();
       if (document.getElementById("view-cart").classList.contains("active")) renderCartPage();
     }
 
     function updateCartBars() {
-      const totalQty = cart.items.reduce((sum, i) => sum + i.qty, 0);
-      const subtotal = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const cart = getCart();
+      const qty = cart.items.reduce((s, i) => s + i.qty, 0);
+      const sub = cart.items.reduce((s, i) => s + i.price * i.qty, 0);
       const dot = document.getElementById("cartDot");
-      const bar = document.getElementById("floatingCart");
-
-      dot.textContent = totalQty;
-      dot.classList.toggle("visible", totalQty > 0);
-
-      const onCartPage = document.getElementById("view-cart").classList.contains("active");
-      bar.classList.toggle("visible", totalQty > 0 && !onCartPage);
-      document.getElementById("floatingCartInfo").textContent = `${totalQty} Item${totalQty > 1 ? "s" : ""} • ₹${subtotal}`;
+      dot.textContent = qty;
+      dot.classList.toggle("visible", qty > 0);
+      const onCart = document.getElementById("view-cart").classList.contains("active");
+      document.getElementById("floatingCart").classList.toggle("visible", qty > 0 && !onCart);
+      document.getElementById("floatingCartInfo").textContent = `${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
     }
 
     function renderCartPage() {
       const box = document.getElementById("cartContent");
+      const cart = getCart();
+      const cityName = currentLocation ? currentLocation.name_en : "";
+
       if (!cart.items.length) {
         box.innerHTML = `
-          <div class="empty-state">
-            <div style="font-size:40px; margin-bottom:10px;">🛒</div>
-            Your cart is empty.<br><br>
-            <button class="btn-primary" style="max-width:200px;" onclick="showTab('home')">Browse Stores</button>
-          </div>
-        `;
+          <div class="card empty-state" style="padding:26px 16px;">
+            <div style="font-size:36px; margin-bottom:8px;">🛒</div>
+            Your ${escapeHtml(cityName)} cart is empty.<br><br>
+            <button type="button" class="btn btn-primary" style="padding:10px 20px;" id="btnCartBrowse">Browse ${escapeHtml(cityName)} Stores</button>
+          </div>`;
+        document.getElementById("btnCartBrowse").addEventListener("click", () => showTab("home"));
         return;
       }
 
-      const subtotal = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
-      const deliveryFee = parseFloat(settings.delivery_fee || "20");
-      const grandTotal = subtotal + deliveryFee;
+      const subtotal = cart.items.reduce((s, i) => s + i.price * i.qty, 0);
+      const fee = currentLocation ? Number(currentLocation.delivery_fee || 0) : 20;
+      const grandTotal = Math.round((subtotal + fee) * 100) / 100;
+      let savedProfile = {};
+      try { savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch (_) {}
 
       box.innerHTML = `
         <div class="card">
-          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Ordering from <b style="color:var(--text);">${escapeHtml(cart.store_name)}</b></div>
+          <div style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">
+            Ordering from <b style="color:var(--text);">${escapeHtml(cart.store_name)}</b> (${escapeHtml(cityName)})
+          </div>
           ${cart.items.map(i => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F3F4F6;">
-              <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F3F4F6; gap:8px;">
+              <div style="min-width:0;">
                 <div style="font-size:14px; font-weight:700;">${escapeHtml(i.name_en)}</div>
-                <div style="font-size:12px; color:var(--muted);">${escapeHtml(i.unit)} • ₹${i.price}</div>
+                <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(i.unit)} • ₹${fmtRs(i.price)}</div>
               </div>
-              <div style="display:flex; align-items:center; gap:10px;">
+              <div style="display:flex; align-items:center; gap:9px; flex-shrink:0;">
                 <div class="qty-box">
-                  <button onclick="changeQty(${i.inventory_id}, -1)">−</button>
+                  <button type="button" data-cqty-id="${i.inventory_id}" data-delta="-1">−</button>
                   <span>${i.qty}</span>
-                  <button onclick="changeQty(${i.inventory_id}, 1)">+</button>
+                  <button type="button" data-cqty-id="${i.inventory_id}" data-delta="1">+</button>
                 </div>
-                <strong style="min-width:48px; text-align:right;">₹${i.price * i.qty}</strong>
+                <strong style="min-width:46px; text-align:right;">₹${fmtRs(i.price * i.qty)}</strong>
               </div>
-            </div>
-          `).join("")}
+            </div>`).join("")}
 
-          <div style="margin-top:12px;">
-            <div class="bill-line"><span>Items Subtotal</span><span>₹${subtotal}</span></div>
-            <div class="bill-line"><span>Delivery Charge</span><span>₹${deliveryFee}</span></div>
-            <div class="bill-total"><span>Total Payable (Cash on Delivery)</span><span style="color:var(--primary);">₹${grandTotal}</span></div>
+          <div style="margin-top:11px;">
+            <div class="bill-line"><span>Items Subtotal</span><span>₹${fmtRs(subtotal)}</span></div>
+            <div class="bill-line"><span>Delivery Charge (${escapeHtml(cityName)})</span><span>₹${fmtRs(fee)}</span></div>
+            <div class="bill-total"><span>Total Payable (Cash on Delivery)</span><span style="color:var(--primary);">₹${fmtRs(grandTotal)}</span></div>
           </div>
         </div>
 
         <div class="card">
           <h3 style="font-size:15px; margin-bottom:10px;">Delivery Details (No Account Needed)</h3>
-          <form id="checkoutForm" onsubmit="openConfirmOrder(event, ${grandTotal})">
+          <form id="checkoutForm">
             <div class="form-group">
-              <label>Your Name *</label>
-              <input type="text" id="custName" required placeholder="Enter your name" />
+              <label>Delivery Town (Locked to Selected Store)</label>
+              <div class="locked-town-box" id="lockedTownBox" role="button" tabindex="0">
+                <span>📍 ${escapeHtml(cityName)}</span>
+                <span>🔒</span>
+              </div>
             </div>
             <div class="form-group">
-              <label>Mobile Number *</label>
-              <input type="tel" id="custMobile" required placeholder="10-digit mobile number" />
+              <label for="custName">Your Name *</label>
+              <input type="text" id="custName" required value="${escapeHtml(savedProfile.name || "")}" placeholder="Enter your name" />
             </div>
             <div class="form-group">
-              <label>Full Delivery Address *</label>
-              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark, Parthibanur"></textarea>
+              <label for="custMobile">Mobile Number *</label>
+              <input type="tel" id="custMobile" required value="${escapeHtml(savedProfile.mobile || "")}" placeholder="10-digit mobile number" />
             </div>
             <div class="form-group">
-              <label>Email (Optional — enter to receive delivery status)</label>
-              <input type="email" id="custEmail" placeholder="yourname@gmail.com (optional)" />
+              <label for="custAddress">Full Delivery Address *</label>
+              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark">${escapeHtml(savedProfile.address || "")}</textarea>
             </div>
-            <button type="submit" class="btn-primary">Order Now • ₹${grandTotal}</button>
+            <button type="submit" class="btn btn-primary btn-full">Order Now • ₹${fmtRs(grandTotal)}</button>
           </form>
+          ${settings.customer_cart_caption ? `<div class="ticker-wrap"><div class="ticker-text">${escapeHtml(settings.customer_cart_caption)}</div></div>` : ""}
+        </div>`;
 
-          <div class="ticker-wrap">
-            <div class="ticker-text">${escapeHtml(settings.customer_cart_caption)}</div>
-          </div>
-        </div>
-      `;
+      box.querySelectorAll("[data-cqty-id]").forEach(btn => {
+        btn.addEventListener("click", () => changeQty(Number(btn.dataset.cqtyId), Number(btn.dataset.delta)));
+      });
+      document.getElementById("lockedTownBox").addEventListener("click", () => {
+        uiAlert(
+          `Delivery town is locked to ${cityName} because your cart has items from "${cart.store_name}" (${cityName}).\n\nTo order from another town, change your location on the Home dashboard.`,
+          "warning",
+          "Delivery Town Locked"
+        );
+      });
+      document.getElementById("checkoutForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        document.getElementById("confirmTotalAmt").textContent = fmtRs(grandTotal);
+        openModal("modalConfirmOrder");
+      });
     }
 
-    function openConfirmOrder(e, grandTotal) {
-      e.preventDefault();
-      document.getElementById("confirmTotalAmt").textContent = grandTotal;
-      openModal("modalConfirmOrder");
-    }
-
-    async function placeOrderFinal() {
+    document.getElementById("btnFinalPlaceOrder").addEventListener("click", async () => {
       const btn = document.getElementById("btnFinalPlaceOrder");
-      btn.disabled = true;
-      btn.textContent = "Placing...";
-
+      const cart = getCart();
+      btn.disabled = true; btn.textContent = "Placing...";
       try {
+        const custName = document.getElementById("custName").value.trim();
+        const custMobile = document.getElementById("custMobile").value.trim();
+        const custAddress = document.getElementById("custAddress").value.trim();
+
         const res = await fetch("/api/public/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             store_id: cart.store_id,
-            customer_name: document.getElementById("custName").value,
-            customer_mobile: document.getElementById("custMobile").value,
-            customer_address: document.getElementById("custAddress").value,
-            customer_email: document.getElementById("custEmail").value,
+            customer_name: custName,
+            customer_mobile: custMobile,
+            customer_address: custAddress,
             items: cart.items.map(i => ({ inventory_id: i.inventory_id, qty: i.qty })),
           }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || "Order failed");
 
         closeModal("modalConfirmOrder");
-        cart = { store_id: null, store_name: "", items: [] };
-        saveCart();
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: custName, mobile: custMobile, address: custAddress }));
+        localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({
+          order_id: data.order_id,
+          order_token: data.order_token,
+          cancel_code: data.cancel_code,
+          store_name: data.store_name,
+          location_name: data.location_name,
+          total_amount: data.total_amount,
+        }));
+        setCart({ store_id: null, store_name: "", items: [] });
+
+        const brand = settings.brand_name || "Ullurmart-Rmd";
+        const selfWaText = `My ${brand} Order #${data.order_id} (${data.location_name}) | Private Code: ${data.cancel_code}`;
+        const selfWaHref = "https://wa.me/?text=" + encodeURIComponent(selfWaText);
 
         document.getElementById("cartContent").innerHTML = `
-          <div class="card" style="text-align:center; padding:28px 16px;">
-            <div style="font-size:44px; margin-bottom:10px;">✅</div>
-            <h2 style="color:var(--primary); margin-bottom:6px;">Order #${data.order_id} Placed!</h2>
-            <p style="font-size:14px; color:var(--muted); margin-bottom:14px;">
-              Your order has been sent to the shop owner.<br>
-              Please pay <b>₹${data.total_amount}</b> in cash when your order arrives.
+          <div class="card" style="text-align:center; padding:22px 15px;">
+            <div style="font-size:40px; margin-bottom:6px;">✅</div>
+            <h2 style="color:var(--primary); margin-bottom:4px;">Order #${data.order_id} Placed!</h2>
+            <p style="font-size:13px; color:var(--muted);">
+              ${escapeHtml(data.store_name)} (${escapeHtml(data.location_name)}) • Cash on Delivery: <b>₹${fmtRs(data.total_amount)}</b>
             </p>
-            <button class="btn-primary" onclick="showTab('home')">Back to Home</button>
-          </div>
-        `;
+            <div class="secret-code-box">
+              <div style="font-size:11.5px; font-weight:800; color:var(--warn-text);">YOUR PRIVATE SECRET CODE (CUSTOMER ONLY)</div>
+              <div class="secret-code-val" id="placedCodeVal">${escapeHtml(data.cancel_code)}</div>
+              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:6px;">
+                <button type="button" class="btn btn-warn" id="btnCopyCode">Copy Code</button>
+                <a class="btn-wa" href="${selfWaHref}" target="_blank" rel="noopener">Save to My WhatsApp</a>
+              </div>
+              <div style="font-size:11px; color:var(--warn-text);">
+                Needed only to cancel (${data.cancel_window_minutes} min) or add missing items (${data.addon_window_minutes} min) from another phone. Saved automatically on this phone.
+              </div>
+            </div>
+            <div class="modal-btns">
+              <button type="button" class="btn btn-outline" id="btnPlacedViewLast">View Last Order</button>
+              <button type="button" class="btn btn-primary" id="btnPlacedHome">Back to Home</button>
+            </div>
+          </div>`;
+
+        document.getElementById("btnCopyCode").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(data.cancel_code); uiAlert(`Copied Secret Code: ${data.cancel_code}`, "success"); }
+          catch (_) { uiAlert(`Your Secret Code is ${data.cancel_code}`, "info"); }
+        });
+        document.getElementById("btnPlacedHome").addEventListener("click", () => showTab("home"));
+        document.getElementById("btnPlacedViewLast").addEventListener("click", () => {
+          refreshSavedOrderHint();
+          openSavedLastOrder();
+        });
+        refreshSavedOrderHint();
       } catch (err) {
-        alert(err.message);
+        await uiAlert(err.message, "error", "Order Failed");
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Confirm Order";
+        btn.disabled = false; btn.textContent = "Confirm Order";
+      }
+    });
+
+    // ==========================================
+    // YOUR LAST ORDER (7-MIN CANCEL & 10-MIN ADD-ON)
+    // ==========================================
+    function _getSavedLastOrder() {
+      try { return JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || "null"); }
+      catch (_) { return null; }
+    }
+
+    function refreshSavedOrderHint() {
+      const saved = _getSavedLastOrder();
+      const wrap = document.getElementById("savedOrderQuickBtnWrap");
+      const btn = document.getElementById("btnOpenSavedLastOrder");
+      if (saved && saved.order_id && saved.order_token) {
+        btn.textContent = `Open Order #${saved.order_id} (${saved.store_name || ""} • ₹${fmtRs(saved.total_amount)})`;
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+        document.getElementById("manualOrderLookupForm").classList.remove("hidden");
       }
     }
 
-    // ==========================================
-    // BLOOD DONORS & REQUESTS
-    // ==========================================
-    function renderBloodFilters() {
-      const groups = ["All", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
-      document.getElementById("bloodFilterPills").innerHTML = groups.map(g => `
-        <button class="pill ${selectedBloodFilter === g ? "active" : ""}" onclick="setBloodFilter('${g}')">${g}</button>
-      `).join("");
+    document.getElementById("btnToggleManualLookup").addEventListener("click", () => {
+      document.getElementById("manualOrderLookupForm").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnOpenSavedLastOrder").addEventListener("click", openSavedLastOrder);
+
+    async function openSavedLastOrder() {
+      const saved = _getSavedLastOrder();
+      if (!saved) return;
+      activeOrderAuth = { mode: "token", order_id: saved.order_id, order_token: saved.order_token };
+      await fetchAndRenderLastOrder(activeOrderAuth);
     }
 
-    function setBloodFilter(group) {
-      selectedBloodFilter = group;
-      renderBloodFilters();
-      loadDonors();
+    document.getElementById("manualOrderLookupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      activeOrderAuth = {
+        mode: "manual",
+        order_id: Number(document.getElementById("lookupOrderId").value),
+        mobile: document.getElementById("lookupMobile").value.trim(),
+        cancel_code: document.getElementById("lookupCode").value.trim(),
+      };
+      await fetchAndRenderLastOrder(activeOrderAuth);
+    });
+
+    function _authBody(auth) {
+      return auth.mode === "token"
+        ? { order_id: auth.order_id, order_token: auth.order_token }
+        : { order_id: auth.order_id, mobile: auth.mobile, cancel_code: auth.cancel_code };
     }
 
-    async function loadDonors() {
-      const url = selectedBloodFilter === "All"
-        ? "/api/public/blood/donors"
-        : `/api/public/blood/donors?blood_group=${encodeURIComponent(selectedBloodFilter)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      const donors = data.donors || [];
+    async function fetchAndRenderLastOrder(auth) {
+      const box = document.getElementById("lastOrderResult");
+      box.innerHTML = `<div class="empty" style="padding:12px;">Checking order...</div>`;
+      try {
+        const res = await fetch("/api/public/orders/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(_authBody(auth)),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          box.innerHTML = `<div class="alert-box alert-err" style="margin-bottom:0;">${escapeHtml(data.detail || "Order lookup failed.")}</div>`;
+          return;
+        }
+        activeOrderData = data;
+        renderLastOrderCard(data);
+      } catch (_) {
+        box.innerHTML = `<div class="alert-box alert-err" style="margin-bottom:0;">Network error. Please try again.</div>`;
+      }
+    }
 
-      const box = document.getElementById("donorList");
-      if (!donors.length) {
-        box.innerHTML = `<div class="empty-state">No donors listed for ${escapeHtml(selectedBloodFilter)} yet.</div>`;
-        return;
+    function renderLastOrderCard(o) {
+      const saved = _getSavedLastOrder();
+      const showLocalCode = saved && Number(saved.order_id) === Number(o.order_id) && saved.cancel_code;
+      const badgeCls = o.status === "delivered" ? "badge-delivered" : o.status === "canceled" ? "badge-canceled" : "badge-placed";
+
+      const groups = new Map();
+      (o.items || []).forEach(it => {
+        const b = it.batch_no || 0;
+        if (!groups.has(b)) groups.set(b, []);
+        groups.get(b).push(it);
+      });
+      let itemsHtml = "";
+      for (const [b, list] of groups.entries()) {
+        if (b > 0) itemsHtml += `<div class="batch-divider">➕ Extra Items (Add-on #${b})</div>`;
+        itemsHtml += list.map(i => {
+          const nm = i.name_ta ? `${escapeHtml(i.name_en)} / ${escapeHtml(i.name_ta)}` : escapeHtml(i.name_en);
+          return `<div style="font-size:12.5px; padding:2px 0;">${nm} (${escapeHtml(i.unit)}) × ${i.qty} = <b>₹${fmtRs(i.line_total)}</b></div>`;
+        }).join("");
       }
 
-      box.innerHTML = donors.map(d => `
-        <div class="donor-card">
-          <div style="display:flex; align-items:center; gap:12px;">
-            <div class="blood-badge">${escapeHtml(d.blood_group)}</div>
-            <div>
-              <div style="font-size:15px; font-weight:700;">${escapeHtml(d.name)}</div>
-              <div style="font-size:13px; color:var(--muted);">${escapeHtml(d.mobile)}</div>
+      document.getElementById("lastOrderResult").innerHTML = `
+        <div style="border:1px solid var(--border); border-radius:11px; padding:12px; background:var(--surface-soft);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+            <strong>Order #${o.order_id} • ${escapeHtml(o.store_name)}</strong>
+            <span class="badge ${badgeCls}">${escapeHtml(o.status.toUpperCase())}${o.status === "canceled" ? " / ரத்து" : ""}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
+            ${escapeHtml(o.location_name)} • Total Payable: <b style="color:var(--primary);">₹${fmtRs(o.total_amount)}</b>
+            ${showLocalCode ? ` • Private Code: <b style="color:var(--warn-text);">${escapeHtml(saved.cancel_code)}</b>` : ""}
+          </div>
+          <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px;">
+            ${itemsHtml}
+          </div>
+          <div class="last-order-actions">
+            <div class="last-order-btn-wrap">
+              <button type="button" id="btnLastCancel" class="btn btn-danger ${o.can_cancel ? "" : "btn-blurred"}" style="padding:10px;">
+                Cancel Order
+              </button>
+              <div class="last-order-note">Valid ${o.cancel_window_minutes} min only</div>
+            </div>
+            <div class="last-order-btn-wrap">
+              <button type="button" id="btnLastAddon" class="btn btn-primary ${o.can_addon ? "" : "btn-blurred"}" style="padding:10px;">
+                + Missing Products
+              </button>
+              <div class="last-order-note">Valid ${o.addon_window_minutes} min only</div>
             </div>
           </div>
-          <a href="tel:${escapeHtml(d.mobile)}" class="call-btn">📞 Call</a>
-        </div>
-      `).join("");
+        </div>`;
+
+      document.getElementById("btnLastCancel").addEventListener("click", handleLastOrderCancelClick);
+      document.getElementById("btnLastAddon").addEventListener("click", handleLastOrderAddonClick);
     }
 
-    async function submitDonor(e) {
+    async function handleLastOrderCancelClick() {
+      const o = activeOrderData;
+      if (!o) return;
+      if (o.status === "canceled") return uiAlert("This order is already canceled / ரத்து.", "info");
+      if (o.status === "delivered") return uiAlert("This order has already been delivered.", "info");
+      if (!o.can_cancel) {
+        return uiAlert(`Cancel is valid only for ${o.cancel_window_minutes} minutes after placing the order.`, "warning", "Cancel Time Over");
+      }
+
+      const ok = await uiConfirm(
+        `Are you sure you want to cancel Order #${o.order_id}?\nCancel / ரத்து?`,
+        "Warning: Cancel Order",
+        "Yes, Cancel / ரத்து"
+      );
+      if (!ok) return;
+
+      const res = await fetch(`/api/public/orders/${o.order_id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(_authBody(activeOrderAuth)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        await uiAlert(data.detail || "Could not cancel order.", "warning");
+        await fetchAndRenderLastOrder(activeOrderAuth);
+        return;
+      }
+      await uiAlert("Your order has been CANCELED / ரத்து. Admin and the store have been notified.", "success");
+      await fetchAndRenderLastOrder(activeOrderAuth);
+    }
+
+    async function handleLastOrderAddonClick() {
+      const o = activeOrderData;
+      if (!o) return;
+      if (o.status === "canceled") return uiAlert("Cannot add items to a canceled order.", "info");
+      if (o.status === "delivered") return uiAlert("This order has already been delivered.", "info");
+      if (!o.can_addon) {
+        return uiAlert(`Adding missing products is valid only for ${o.addon_window_minutes} minutes after placing the order.`, "warning", "Add-On Time Over");
+      }
+
+      addonSelection = new Map();
+      document.getElementById("addonStoreTitle").textContent = `Store: ${o.store_name} (${o.location_name}) — no extra delivery fee`;
+      document.getElementById("addonSearch").value = "";
+      document.getElementById("addonProductList").innerHTML = `<div class="empty">Loading store menu...</div>`;
+      updateAddonSummary();
+      openModal("modalAddonProducts");
+
+      const res = await fetch(`/api/public/stores/${o.store_id}/products`);
+      if (!res.ok) {
+        document.getElementById("addonProductList").innerHTML = `<div class="empty">Could not load items.</div>`;
+        return;
+      }
+      const data = await res.json();
+      addonStoreProducts = data.products || [];
+      renderAddonProducts();
+    }
+
+    document.getElementById("addonSearch").addEventListener("input", renderAddonProducts);
+
+    function renderAddonProducts() {
+      const q = (document.getElementById("addonSearch").value || "").toLowerCase();
+      const filtered = addonStoreProducts.filter(p =>
+        (p.name_en || "").toLowerCase().includes(q) || (p.name_ta || "").toLowerCase().includes(q)
+      );
+      const box = document.getElementById("addonProductList");
+      if (!filtered.length) {
+        box.innerHTML = `<div class="empty">No matching items.</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(p => {
+        const sel = addonSelection.get(p.inventory_id);
+        const qty = sel ? sel.qty : 0;
+        const thumb = p.image_url
+          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="" style="width:44px; height:44px;" />`
+          : `<div class="prod-monogram" style="width:44px; height:44px; font-size:18px;">${escapeHtml(monogram(p.name_en))}</div>`;
+        return `
+          <div class="prod-row" style="padding:8px 9px; margin-bottom:7px;">
+            <div class="prod-left">
+              ${thumb}
+              <div class="prod-info">
+                <div class="en" style="font-size:13.5px;">${escapeHtml(p.name_en)}</div>
+                ${p.name_ta ? `<div class="ta" style="font-size:11px;">${escapeHtml(p.name_ta)}</div>` : ""}
+                <div class="unit">${escapeHtml(p.unit)} • <b>₹${fmtRs(p.price)}</b></div>
+              </div>
+            </div>
+            <div class="prod-right">
+              ${qty > 0
+                ? `<div class="qty-box">
+                     <button type="button" data-aqty-id="${p.inventory_id}" data-delta="-1">−</button>
+                     <span>${qty}</span>
+                     <button type="button" data-aqty-id="${p.inventory_id}" data-delta="1">+</button>
+                   </div>`
+                : `<button type="button" class="add-btn" data-aqty-id="${p.inventory_id}" data-delta="1">+ ADD</button>`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    document.getElementById("addonProductList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-aqty-id]");
+      if (!btn) return;
+      const id = Number(btn.dataset.aqtyId);
+      const delta = Number(btn.dataset.delta);
+      const prod = addonStoreProducts.find(p => p.inventory_id === id);
+      if (!prod) return;
+      const cur = addonSelection.get(id);
+      const nextQty = (cur ? cur.qty : 0) + delta;
+      if (nextQty <= 0) addonSelection.delete(id);
+      else addonSelection.set(id, { product: prod, qty: Math.min(99, nextQty) });
+      updateAddonSummary();
+      renderAddonProducts();
+    });
+
+    function updateAddonSummary() {
+      let count = 0; let sum = 0;
+      addonSelection.forEach(v => { count += v.qty; sum += v.product.price * v.qty; });
+      document.getElementById("addonSummary").textContent = `Selected extra items: ${count} • ₹${fmtRs(sum)} (No extra delivery fee)`;
+    }
+
+    document.getElementById("btnSubmitAddon").addEventListener("click", async () => {
+      if (!addonSelection.size || !activeOrderData) return uiAlert("Select at least one extra item.", "warning");
+      const btn = document.getElementById("btnSubmitAddon");
+      btn.disabled = true; btn.textContent = "Adding...";
+      try {
+        const items = [];
+        addonSelection.forEach(v => items.push({ inventory_id: v.product.inventory_id, qty: v.qty }));
+        const res = await fetch(`/api/public/orders/${activeOrderData.order_id}/addon`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ..._authBody(activeOrderAuth), items }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          closeModal("modalAddonProducts");
+          await uiAlert(data.detail || "Could not add items.", "warning");
+          await fetchAndRenderLastOrder(activeOrderAuth);
+          return;
+        }
+        closeModal("modalAddonProducts");
+        await uiAlert(`${data.message}\nExtra: ₹${fmtRs(data.extra_subtotal)}\nNew Total: ₹${fmtRs(data.new_total_amount)}`, "success");
+        await fetchAndRenderLastOrder(activeOrderAuth);
+      } finally {
+        btn.disabled = false; btn.textContent = "Add Selected Items to Order";
+      }
+    });
+
+    // ==========================================
+    // SOS / EMERGENCY NUMBERS & BLOOD DONORS
+    // ==========================================
+    function renderEmergencyNumbers() {
+      const box = document.getElementById("emergencyGrid");
+      if (!emergencyNumbers.length) {
+        box.innerHTML = `<div class="empty" style="grid-column:1 / -1;">No emergency numbers listed yet.</div>`;
+        return;
+      }
+      box.innerHTML = emergencyNumbers.map(n => `
+        <div class="emergency-card">
+          <div class="emergency-card-top">
+            <span class="emergency-icon">${escapeHtml(n.icon || "📞")}</span>
+            <div style="min-width:0;">
+              <div class="emergency-name">${escapeHtml(n.label_en)}</div>
+              ${n.label_ta ? `<div class="emergency-ta">${escapeHtml(n.label_ta)}</div>` : ""}
+            </div>
+          </div>
+          <a href="${safeTel(n.phone)}" class="emergency-call">📞 ${escapeHtml(n.phone)}</a>
+        </div>`).join("");
+    }
+
+    function populateBloodCitySelects() {
+      const curId = currentLocation ? currentLocation.id : "";
+      const html = `<option value="">Select City (Optional)</option>` +
+        locations.map(l => `<option value="${l.id}" ${l.id === curId ? "selected" : ""}>${escapeHtml(l.name_en)}</option>`).join("");
+      document.getElementById("donorCity").innerHTML = html;
+      document.getElementById("reqCity").innerHTML = html;
+    }
+
+    function renderDonorCityPills() {
+      const box = document.getElementById("donorCityPills");
+      box.innerHTML = `<button type="button" class="pill ${selectedDonorCity === "all" ? "city-active" : ""}" data-dcity="all">All Cities</button>` +
+        locations.map(l => `<button type="button" class="pill ${String(selectedDonorCity) === String(l.id) ? "city-active" : ""}" data-dcity="${l.id}">${escapeHtml(l.name_en)}</button>`).join("");
+    }
+
+    function renderBloodFilters() {
+      const groups = ["All", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+      document.getElementById("bloodFilterPills").innerHTML = groups.map(g =>
+        `<button type="button" class="pill ${selectedBloodFilter === g ? "active" : ""}" data-bgrp="${g}">${g}</button>`
+      ).join("");
+    }
+
+    document.getElementById("donorCityPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dcity]");
+      if (!btn) return;
+      selectedDonorCity = btn.dataset.dcity;
+      renderDonorCityPills();
+      loadDonors();
+    });
+    document.getElementById("bloodFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bgrp]");
+      if (!btn) return;
+      selectedBloodFilter = btn.dataset.bgrp;
+      renderBloodFilters();
+      loadDonors();
+    });
+    document.getElementById("btnOpenAddDonor").addEventListener("click", () => openModal("modalDonor"));
+    document.getElementById("btnOpenNeedBlood").addEventListener("click", () => openModal("modalBloodReq"));
+
+    async function loadDonors() {
+      const params = new URLSearchParams();
+      if (selectedBloodFilter !== "All") params.set("blood_group", selectedBloodFilter);
+      if (selectedDonorCity !== "all") params.set("location_id", selectedDonorCity);
+      const q = params.toString();
+      const res = await fetch("/api/public/blood/donors" + (q ? "?" + q : ""));
+      const data = await res.json();
+      const donors = data.donors || [];
+      const box = document.getElementById("donorList");
+      if (!donors.length) {
+        box.innerHTML = `<div class="empty-state">No donors listed for this filter yet.</div>`;
+        return;
+      }
+      box.innerHTML = donors.map(d => `
+        <div class="donor-card">
+          <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+            <div class="blood-badge">${escapeHtml(d.blood_group)}</div>
+            <div style="min-width:0;">
+              <div style="font-size:14.5px; font-weight:700;">${escapeHtml(d.name)}</div>
+              <div style="font-size:12px; color:var(--muted);">
+                ${escapeHtml(d.mobile)}${d.location_name ? " • " + escapeHtml(d.location_name) : ""}${d.area_note ? " (" + escapeHtml(d.area_note) + ")" : ""}
+              </div>
+            </div>
+          </div>
+          <a href="${safeTel(d.mobile)}" class="call-btn">📞 Call</a>
+        </div>`).join("");
+    }
+
+    document.getElementById("donorForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const locVal = document.getElementById("donorCity").value;
       const res = await fetch("/api/public/blood/donors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -972,18 +1521,22 @@
           name: document.getElementById("donorName").value,
           mobile: document.getElementById("donorMobile").value,
           blood_group: document.getElementById("donorGroup").value,
+          location_id: locVal ? Number(locVal) : null,
+          area_note: document.getElementById("donorArea").value,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail || "Failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Failed", "error");
       e.target.reset();
+      populateBloodCitySelects();
       closeModal("modalDonor");
       loadDonors();
-      alert(data.message);
-    }
+      uiAlert(data.message, "success");
+    });
 
-    async function submitBloodRequest(e) {
+    document.getElementById("bloodReqForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const locVal = document.getElementById("reqCity").value;
       const res = await fetch("/api/public/blood/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -991,31 +1544,22 @@
           patient_name: document.getElementById("reqPatient").value,
           blood_group: document.getElementById("reqGroup").value,
           units: document.getElementById("reqUnits").value,
+          location_id: locVal ? Number(locVal) : null,
+          hospital_city_text: document.getElementById("reqOtherCity").value,
           hospital_address: document.getElementById("reqHospital").value,
           mobile: document.getElementById("reqMobile").value,
           notes: document.getElementById("reqNotes").value,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail || "Failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Failed", "error");
       e.target.reset();
+      populateBloodCitySelects();
       closeModal("modalBloodReq");
-      await initApp(); // Immediately shows red horn & top banner slide
-      alert(data.message);
-    }
-
-    // Helpers
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&" + "amp;")
-        .replace(/</g, "&" + "lt;")
-        .replace(/>/g, "&" + "gt;")
-        .replace(/"/g, "&" + "quot;")
-        .replace(/'/g, "&" + "#39;");
-    }
-    function escapeJs(str) {
-      return String(str || "").replace(/'/g, "\\'");
-    }
+      await initApp();
+      showTab("sos");
+      uiAlert(data.message, "success");
+    });
 
     initApp();
   </script>
