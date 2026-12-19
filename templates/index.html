@@ -82,7 +82,7 @@
             <h2 id="storeTitle" style="font-size:17.5px; line-height:1.2;"></h2>
             <p id="storeAddress" style="font-size:12.5px; color:var(--muted); margin-top:3px;"></p>
           </div>
-          <span id="storeFeeBadge" class="badge badge-green" style="white-space:nowrap;"></span>
+          <span id="storeFeeBadge" class="badge badge-green hidden" style="white-space:nowrap;"></span>
         </div>
       </div>
       <input type="text" id="productSearch" class="search-input" placeholder="Search items (e.g. Biryani, Dosa, Mustard, Sugar)..." />
@@ -451,6 +451,7 @@
     const CARTS_KEY = "ullurmart_carts_v2";
     const PROFILE_KEY = "ullurmart_cust_profile";
     const LAST_ORDER_KEY = "ullurmart_last_order";
+    const FREE_DELIVERY_NUDGE_RANGE = 100;
 
     let settings = {};
     let locations = [];
@@ -474,11 +475,10 @@
     let sosSliderTimer = null;
     let sosSlideIdx = 0;
 
-    // Self-service Last Order state
-    let activeOrderAuth = null; // { mode: "token", order_id, order_token } OR { mode: "manual", order_id, mobile, cancel_code }
+    let activeOrderAuth = null;
     let activeOrderData = null;
     let addonStoreProducts = [];
-    let addonSelection = new Map(); // inventory_id -> { product, qty }
+    let addonSelection = new Map();
 
     // ==========================================
     // PER-CITY CART STORAGE
@@ -589,7 +589,7 @@
           <button type="button" class="loc-choice ${isCur ? "current" : ""}" data-pick-slug="${escapeHtml(l.slug)}">
             <div>
               <div class="loc-choice-title">${escapeHtml(l.name_en)} ${l.name_ta ? `(${escapeHtml(l.name_ta)})` : ""}</div>
-              <div class="loc-choice-sub">Delivery Fee: ₹${fmtRs(l.delivery_fee)} • /${escapeHtml(l.slug)}</div>
+              <div class="loc-choice-sub">/${escapeHtml(l.slug)}</div>
             </div>
             <span style="font-size:16px; color:var(--primary); font-weight:800;">${isCur ? "✓" : "→"}</span>
           </button>`;
@@ -832,7 +832,7 @@
             <p>${escapeHtml(s.address)}</p>
             <div style="margin-top:5px; display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
               <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
-              <span class="badge badge-gray">Delivery ₹${fmtRs(s.delivery_fee)}</span>
+              ${(s.fssai_number || "").trim() ? `<span class="badge badge-green">✓ FSSAI Certified</span>` : ""}
             </div>
           </div>
         </div>
@@ -861,7 +861,25 @@
 
       document.getElementById("storeTitle").textContent = currentStore.store_name;
       document.getElementById("storeAddress").textContent = `${currentStore.address} • ${currentStore.location_name}`;
-      document.getElementById("storeFeeBadge").textContent = `Delivery ₹${fmtRs(currentStore.delivery_fee)}`;
+
+      // Clickable FSSAI badge ONLY when fssai_number is set (no delivery fee on store header)
+      const feeBadge = document.getElementById("storeFeeBadge");
+      const fssai = (currentStore.fssai_number || "").trim();
+      if (fssai) {
+        feeBadge.textContent = "✓ FSSAI Certified";
+        feeBadge.className = "badge badge-green";
+        feeBadge.style.cursor = "pointer";
+        feeBadge.onclick = () => uiAlert(
+          `FSSAI License No: ${fssai}\nVerified for ${currentStore.store_name}.`,
+          "success",
+          "FSSAI Certified"
+        );
+        feeBadge.classList.remove("hidden");
+      } else {
+        feeBadge.textContent = "";
+        feeBadge.onclick = null;
+        feeBadge.classList.add("hidden");
+      }
 
       // Storefront top strip — visible ONLY if Admin uploaded a photo for THIS store
       const strip = document.getElementById("storefrontStrip");
@@ -996,12 +1014,22 @@
 
       const subtotal = cart.items.reduce((s, i) => s + i.price * i.qty, 0);
       const fee = currentLocation ? Number(currentLocation.delivery_fee || 0) : 20;
-      const grandTotal = Math.round((subtotal + fee) * 100) / 100;
+      const freeAbove = currentLocation ? Number(currentLocation.free_delivery_above || 0) : 0;
+      const remaining = freeAbove > 0 ? Math.max(0, freeAbove - subtotal) : 0;
+      const qualifiesFree = freeAbove > 0 && subtotal >= freeAbove;
+      const discount = qualifiesFree ? fee : 0;
+      const grandTotal = Math.round((subtotal + fee - discount) * 100) / 100;
+
       let savedProfile = {};
       try { savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch (_) {}
 
+      const nudgeHtml = (freeAbove > 0 && remaining > 0 && remaining <= FREE_DELIVERY_NUDGE_RANGE)
+        ? `<div class="alert-box alert-success" style="margin-bottom:10px;">🎉 Add <b>₹${fmtRs(remaining)}</b> more to get <b>FREE delivery</b>!</div>`
+        : "";
+
       box.innerHTML = `
         <div class="card">
+          ${nudgeHtml}
           <div style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">
             Ordering from <b style="color:var(--text);">${escapeHtml(cart.store_name)}</b> (${escapeHtml(cityName)})
           </div>
@@ -1024,6 +1052,7 @@
           <div style="margin-top:11px;">
             <div class="bill-line"><span>Items Subtotal</span><span>₹${fmtRs(subtotal)}</span></div>
             <div class="bill-line"><span>Delivery Charge (${escapeHtml(cityName)})</span><span>₹${fmtRs(fee)}</span></div>
+            ${discount > 0 ? `<div class="bill-line" style="color:var(--primary); font-weight:700;"><span>Delivery Fee Discount</span><span>-₹${fmtRs(discount)}</span></div>` : ""}
             <div class="bill-total"><span>Total Payable (Cash on Delivery)</span><span style="color:var(--primary);">₹${fmtRs(grandTotal)}</span></div>
           </div>
         </div>

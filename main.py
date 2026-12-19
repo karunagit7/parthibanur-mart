@@ -591,6 +591,13 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
     esc = html.escape
     subject = f"[{brand} • {city_name}] New Order #{order['id']} — {store['store_name']} (₹{_fmt_price(float(order['total_amount']))})"
 
+    discount_val = float(order.get("delivery_discount") or 0)
+    discount_line = (
+        f"<p style='text-align:right;margin:3px 0;color:#15803d;'>Delivery Fee Discount: <b>-₹{_fmt_price(discount_val)}</b></p>"
+        if discount_val > 0
+        else ""
+    )
+
     common_details = f"""
         <p style="line-height:1.6;">
             <b>City:</b> {esc(city_name)}<br>
@@ -609,6 +616,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
         </table>
         <p style="text-align:right;margin:3px 0;">Subtotal: <b>₹{_fmt_price(float(order['subtotal']))}</b></p>
         <p style="text-align:right;margin:3px 0;">Delivery Fee: <b>₹{_fmt_price(float(order['delivery_fee']))}</b></p>
+        {discount_line}
         <p style="text-align:right;font-size:17px;margin:6px 0;">Total Cash to Collect: <b style="color:#15803d;">₹{_fmt_price(float(order['total_amount']))}</b></p>
     """
 
@@ -778,7 +786,8 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
     if slug:
         cur.execute(
             """
-            SELECT id, name_en, name_ta, slug, delivery_fee, display_order
+            SELECT id, name_en, name_ta, slug, delivery_fee,
+                   COALESCE(free_delivery_above, 0) AS free_delivery_above, display_order
             FROM locations
             WHERE LOWER(slug) = LOWER(%s) AND is_active = TRUE
             LIMIT 1;
@@ -788,12 +797,14 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
         loc = cur.fetchone()
         if loc:
             loc["delivery_fee"] = float(loc["delivery_fee"])
+            loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
             return loc
         return None
     if location_id is not None:
         cur.execute(
             """
-            SELECT id, name_en, name_ta, slug, delivery_fee, display_order
+            SELECT id, name_en, name_ta, slug, delivery_fee,
+                   COALESCE(free_delivery_above, 0) AS free_delivery_above, display_order
             FROM locations
             WHERE id = %s AND is_active = TRUE
             LIMIT 1;
@@ -803,11 +814,13 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
         loc = cur.fetchone()
         if loc:
             loc["delivery_fee"] = float(loc["delivery_fee"])
+            loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
             return loc
         return None
     cur.execute(
         """
-        SELECT id, name_en, name_ta, slug, delivery_fee, display_order
+        SELECT id, name_en, name_ta, slug, delivery_fee,
+               COALESCE(free_delivery_above, 0) AS free_delivery_above, display_order
         FROM locations
         WHERE is_active = TRUE
         ORDER BY display_order ASC, id ASC
@@ -817,6 +830,7 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
     loc = cur.fetchone()
     if loc:
         loc["delivery_fee"] = float(loc["delivery_fee"])
+        loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
     return loc
 
 
@@ -944,7 +958,8 @@ def public_bootstrap(
         settings = _get_settings(cur)
         cur.execute(
             """
-            SELECT id, name_en, name_ta, slug, delivery_fee, display_order
+            SELECT id, name_en, name_ta, slug, delivery_fee,
+                   COALESCE(free_delivery_above, 0) AS free_delivery_above, display_order
             FROM locations
             WHERE is_active = TRUE
             ORDER BY display_order ASC, id ASC;
@@ -953,6 +968,7 @@ def public_bootstrap(
         locations = cur.fetchall()
         for l in locations:
             l["delivery_fee"] = float(l["delivery_fee"])
+            l["free_delivery_above"] = float(l["free_delivery_above"] or 0)
 
         current_loc = None
         if slug:
@@ -1095,7 +1111,9 @@ def public_stores_by_category(category_id: int, location_id: int = Query(...)):
             """
             SELECT s.id, s.store_name, s.address, s.image_url,
                    (s.image_data IS NOT NULL) AS has_image, s.image_version,
-                   s.is_open, s.location_id, l.name_en AS location_name, l.delivery_fee
+                   s.is_open, COALESCE(s.fssai_number, '') AS fssai_number,
+                   s.location_id, l.name_en AS location_name, l.delivery_fee,
+                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above
             FROM stores s
             JOIN locations l ON l.id = s.location_id
             WHERE s.category_id = %s
@@ -1117,9 +1135,11 @@ def public_stores_by_category(category_id: int, location_id: int = Query(...)):
                     "address": s["address"],
                     "image_url": img,
                     "is_open": s["is_open"],
+                    "fssai_number": (s["fssai_number"] or "").strip(),
                     "location_id": s["location_id"],
                     "location_name": s["location_name"],
                     "delivery_fee": float(s["delivery_fee"]),
+                    "free_delivery_above": float(s["free_delivery_above"] or 0),
                 }
             )
         return {"stores": stores}
@@ -1138,8 +1158,9 @@ def public_store_products(store_id: int, location_id: Optional[int] = Query(None
             """
             SELECT s.id, s.store_name, s.address, s.image_url,
                    (s.image_data IS NOT NULL) AS has_image, s.image_version,
-                   s.is_open, s.status, s.is_hidden, s.location_id,
-                   l.name_en AS location_name, l.delivery_fee, l.is_active AS loc_active
+                   s.is_open, s.status, s.is_hidden, COALESCE(s.fssai_number, '') AS fssai_number,
+                   s.location_id, l.name_en AS location_name, l.delivery_fee,
+                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above, l.is_active AS loc_active
             FROM stores s
             JOIN locations l ON l.id = s.location_id
             WHERE s.id = %s;
@@ -1197,9 +1218,11 @@ def public_store_products(store_id: int, location_id: Optional[int] = Query(None
                 "address": store["address"],
                 "image_url": store_img,
                 "is_open": store["is_open"],
+                "fssai_number": (store["fssai_number"] or "").strip(),
                 "location_id": store["location_id"],
                 "location_name": store["location_name"],
                 "delivery_fee": float(store["delivery_fee"]),
+                "free_delivery_above": float(store["free_delivery_above"] or 0),
             },
             "products": products,
         }
@@ -1256,7 +1279,8 @@ def create_order(payload: OrderCreateIn, request: Request):
         cur.execute(
             """
             SELECT s.id, s.store_name, s.mobile, s.email, s.is_open, s.status, s.is_hidden,
-                   s.location_id, l.name_en AS location_name, l.delivery_fee, l.is_active AS loc_active
+                   s.location_id, l.name_en AS location_name, l.delivery_fee,
+                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above, l.is_active AS loc_active
             FROM stores s
             JOIN locations l ON l.id = s.location_id
             WHERE s.id = %s;
@@ -1271,6 +1295,7 @@ def create_order(payload: OrderCreateIn, request: Request):
 
         settings = _get_settings(cur)
         delivery_fee = float(store["delivery_fee"])
+        free_above = float(store["free_delivery_above"] or 0)
         cancel_mins = _int_setting(settings, "cancel_window_minutes", CANCEL_WINDOW_MINUTES, 1, 60)
         addon_mins = _int_setting(settings, "addon_window_minutes", ADDON_WINDOW_MINUTES, 1, 60)
 
@@ -1322,7 +1347,8 @@ def create_order(payload: OrderCreateIn, request: Request):
         if not verified_items:
             raise HTTPException(status_code=400, detail="No valid items in cart.")
 
-        total_amount = round(subtotal + delivery_fee, 2)
+        delivery_discount = delivery_fee if (free_above > 0 and subtotal >= free_above) else 0.0
+        total_amount = round(subtotal + delivery_fee - delivery_discount, 2)
         order_token = secrets.token_urlsafe(24)
         cancel_code = f"{secrets.randbelow(10000):04d}"
 
@@ -1331,10 +1357,10 @@ def create_order(payload: OrderCreateIn, request: Request):
             INSERT INTO orders (
                 store_id, store_name_snapshot, location_id, location_name_snapshot,
                 customer_name, customer_mobile, customer_address,
-                subtotal, delivery_fee, total_amount, status,
+                subtotal, delivery_fee, delivery_discount, total_amount, status,
                 order_token_hash, cancel_code_hash
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
             RETURNING id, created_at;
             """,
             (
@@ -1347,6 +1373,7 @@ def create_order(payload: OrderCreateIn, request: Request):
                 cust_addr,
                 subtotal,
                 delivery_fee,
+                delivery_discount,
                 total_amount,
                 sha256_hex(order_token),
                 hash_secret(cancel_code),
@@ -1387,6 +1414,7 @@ def create_order(payload: OrderCreateIn, request: Request):
             "customer_address": cust_addr,
             "subtotal": subtotal,
             "delivery_fee": delivery_fee,
+            "delivery_discount": delivery_discount,
             "total_amount": total_amount,
         }
         _send_new_order_notifications(settings, store, store["location_name"], order_obj, verified_items)
@@ -1402,6 +1430,7 @@ def create_order(payload: OrderCreateIn, request: Request):
             "location_name": store["location_name"],
             "subtotal": subtotal,
             "delivery_fee": delivery_fee,
+            "delivery_discount": delivery_discount,
             "total_amount": total_amount,
             "cancel_window_minutes": cancel_mins,
             "addon_window_minutes": addon_mins,
@@ -1611,7 +1640,7 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
 
         batch_no = (order["addon_count"] or 0) + 1
         new_subtotal = round(float(order["subtotal"]) + extra_subtotal, 2)
-        new_total = round(new_subtotal + float(order["delivery_fee"]), 2)
+        new_total = round(float(order["total_amount"]) + extra_subtotal, 2)
 
         for vi in new_items:
             cur.execute(
@@ -2468,10 +2497,19 @@ def admin_overview(_: bool = Depends(require_admin)):
         cur.execute("SELECT COUNT(*) AS c FROM master_products WHERE is_approved = FALSE;")
         pending_products = cur.fetchone()["c"]
 
-        cur.execute("SELECT id, name_en, name_ta, slug, delivery_fee, is_active, display_order FROM locations ORDER BY display_order ASC, id ASC;")
+        cur.execute(
+            """
+            SELECT id, name_en, name_ta, slug, delivery_fee,
+                   COALESCE(free_delivery_above, 0) AS free_delivery_above,
+                   is_active, display_order
+            FROM locations
+            ORDER BY display_order ASC, id ASC;
+            """
+        )
         locations = cur.fetchall()
         for l in locations:
             l["delivery_fee"] = float(l["delivery_fee"])
+            l["free_delivery_above"] = float(l["free_delivery_above"] or 0)
 
         return {
             "stats": {
@@ -2519,6 +2557,7 @@ class LocationIn(BaseModel):
     name_ta: Optional[str] = ""
     slug: str
     delivery_fee: float = 20
+    free_delivery_above: float = 0
     is_active: bool = False
     display_order: int = 0
 
@@ -2530,7 +2569,9 @@ def admin_list_locations(_: bool = Depends(require_admin)):
     try:
         cur.execute(
             """
-            SELECT l.id, l.name_en, l.name_ta, l.slug, l.delivery_fee, l.is_active, l.display_order,
+            SELECT l.id, l.name_en, l.name_ta, l.slug, l.delivery_fee,
+                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above,
+                   l.is_active, l.display_order,
                    (SELECT COUNT(*) FROM stores s WHERE s.location_id = l.id AND s.status = 'approved' AND s.is_hidden = FALSE) AS active_store_count
             FROM locations l
             ORDER BY l.display_order ASC, l.id ASC;
@@ -2539,6 +2580,7 @@ def admin_list_locations(_: bool = Depends(require_admin)):
         rows = cur.fetchall()
         for r in rows:
             r["delivery_fee"] = float(r["delivery_fee"])
+            r["free_delivery_above"] = float(r["free_delivery_above"] or 0)
         return {"locations": rows}
     finally:
         cur.close()
@@ -2548,8 +2590,8 @@ def admin_list_locations(_: bool = Depends(require_admin)):
 @app.post("/api/admin/locations")
 def admin_create_location(payload: LocationIn, _: bool = Depends(require_admin)):
     slug = _clean_slug(payload.slug)
-    if payload.delivery_fee < 0:
-        raise HTTPException(status_code=400, detail="Delivery fee cannot be negative.")
+    if payload.delivery_fee < 0 or payload.free_delivery_above < 0:
+        raise HTTPException(status_code=400, detail="Delivery fees cannot be negative.")
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -2558,8 +2600,8 @@ def admin_create_location(payload: LocationIn, _: bool = Depends(require_admin))
             raise HTTPException(status_code=400, detail=f"Slug '{slug}' is already used by another city.")
         cur.execute(
             """
-            INSERT INTO locations (name_en, name_ta, slug, delivery_fee, is_active, display_order)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO locations (name_en, name_ta, slug, delivery_fee, free_delivery_above, is_active, display_order)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             RETURNING id;
             """,
             (
@@ -2567,6 +2609,7 @@ def admin_create_location(payload: LocationIn, _: bool = Depends(require_admin))
                 (payload.name_ta or "").strip(),
                 slug,
                 payload.delivery_fee,
+                payload.free_delivery_above,
                 payload.is_active,
                 payload.display_order,
             ),
@@ -2582,8 +2625,8 @@ def admin_create_location(payload: LocationIn, _: bool = Depends(require_admin))
 @app.put("/api/admin/locations/{loc_id}")
 def admin_update_location(loc_id: int, payload: LocationIn, _: bool = Depends(require_admin)):
     slug = _clean_slug(payload.slug)
-    if payload.delivery_fee < 0:
-        raise HTTPException(status_code=400, detail="Delivery fee cannot be negative.")
+    if payload.delivery_fee < 0 or payload.free_delivery_above < 0:
+        raise HTTPException(status_code=400, detail="Delivery fees cannot be negative.")
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -2593,7 +2636,8 @@ def admin_update_location(loc_id: int, payload: LocationIn, _: bool = Depends(re
         cur.execute(
             """
             UPDATE locations
-            SET name_en=%s, name_ta=%s, slug=%s, delivery_fee=%s, is_active=%s, display_order=%s
+            SET name_en=%s, name_ta=%s, slug=%s, delivery_fee=%s,
+                free_delivery_above=%s, is_active=%s, display_order=%s
             WHERE id=%s
             RETURNING id;
             """,
@@ -2602,6 +2646,7 @@ def admin_update_location(loc_id: int, payload: LocationIn, _: bool = Depends(re
                 (payload.name_ta or "").strip(),
                 slug,
                 payload.delivery_fee,
+                payload.free_delivery_above,
                 payload.is_active,
                 payload.display_order,
                 loc_id,
@@ -2628,6 +2673,8 @@ def admin_list_stores(location_id: Optional[int] = Query(None), _: bool = Depend
             f"""
             SELECT s.id, s.location_id, l.name_en AS location_name, s.store_name, s.owner_name,
                    s.address, s.mobile, s.email, s.category_id, s.requested_category,
+                   COALESCE(s.fssai_number, '') AS fssai_number,
+                   s.fssai_expiry_date, s.fssai_expiry_warned_for,
                    s.image_url, (s.image_data IS NOT NULL) AS has_image, s.image_version,
                    s.status, s.is_hidden, s.is_open, s.created_at, c.name_en AS category_name
             FROM stores s
@@ -2643,6 +2690,8 @@ def admin_list_stores(location_id: Optional[int] = Query(None), _: bool = Depend
             img = _img_ver_url("stores", s["id"], s["image_version"]) if s["has_image"] else (s["image_url"] or "")
             s["image_url"] = img
             s["created_at"] = s["created_at"].isoformat() if s["created_at"] else ""
+            s["fssai_expiry_date"] = s["fssai_expiry_date"].isoformat() if s["fssai_expiry_date"] else ""
+            s["fssai_expiry_warned_for"] = s["fssai_expiry_warned_for"].isoformat() if s["fssai_expiry_warned_for"] else ""
             stores.append(s)
         return {"stores": stores}
     finally:
@@ -2662,6 +2711,8 @@ class AdminStoreUpdateIn(BaseModel):
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
     clear_image: Optional[bool] = False
+    fssai_number: Optional[str] = None
+    fssai_expiry_date: Optional[str] = None
 
 
 @app.put("/api/admin/stores/{store_id}")
@@ -2674,6 +2725,9 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
         if not store:
             raise HTTPException(status_code=404, detail="Store not found.")
 
+        settings = _get_settings(cur)
+        brand = _brand_name(settings)
+
         new_status = payload.status if payload.status is not None else store["status"]
         new_cat = payload.category_id if payload.category_id is not None else store["category_id"]
         new_loc = payload.location_id if payload.location_id is not None else store["location_id"]
@@ -2682,40 +2736,52 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
         new_open = payload.is_open if payload.is_open is not None else store["is_open"]
         new_hidden = payload.is_hidden if payload.is_hidden is not None else store["is_hidden"]
 
+        new_fssai = (
+            payload.fssai_number.strip()
+            if payload.fssai_number is not None
+            else (store.get("fssai_number") or "")
+        )
+        if payload.fssai_expiry_date is not None:
+            new_expiry = payload.fssai_expiry_date.strip() or None
+        else:
+            new_expiry = store.get("fssai_expiry_date")
+
         cur.execute(
             """
             UPDATE stores
             SET status=%s, category_id=%s, location_id=%s, store_name=%s,
-                address=%s, is_open=%s, is_hidden=%s
+                address=%s, is_open=%s, is_hidden=%s,
+                fssai_number=%s, fssai_expiry_date=%s
             WHERE id=%s;
             """,
-            (new_status, new_cat, new_loc, new_name, new_addr, new_open, new_hidden, store_id),
+            (
+                new_status, new_cat, new_loc, new_name,
+                new_addr, new_open, new_hidden,
+                new_fssai, new_expiry, store_id,
+            ),
         )
 
         if payload.clear_image:
             cur.execute(
-                "UPDATE stores SET image_data=NULL, image_mime=NULL, image_url='', image_version=image_version+1 WHERE id=%s;",
+                "UPDATE stores SET image_url = '', image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;",
                 (store_id,),
             )
         elif payload.image_base64:
             img_bytes, img_mime = _decode_image(payload.image_base64, payload.image_mime, MAX_STORE_IMAGE_BYTES, "Storefront photo")
             cur.execute(
-                "UPDATE stores SET image_data=%s, image_mime=%s, image_url='', image_version=image_version+1 WHERE id=%s;",
+                "UPDATE stores SET image_data = %s, image_mime = %s, image_url = '', image_version = image_version + 1 WHERE id = %s;",
                 (img_bytes, img_mime, store_id),
             )
-        elif payload.image_url is not None:
+        elif payload.image_url is not None and payload.image_url.strip():
             clean_url = _clean_optional_url(payload.image_url)
             cur.execute(
-                "UPDATE stores SET image_data=NULL, image_mime=NULL, image_url=%s, image_version=image_version+1 WHERE id=%s;",
+                "UPDATE stores SET image_url = %s, image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;",
                 (clean_url, store_id),
             )
 
-        # Immediately revoke owner sessions if suspended or hidden
         if new_status != "approved" or new_hidden:
             cur.execute("DELETE FROM user_sessions WHERE store_id = %s;", (store_id,))
 
-        settings = _get_settings(cur)
-        brand = _brand_name(settings)
         conn.commit()
 
         if store["status"] != "approved" and new_status == "approved":
@@ -2726,6 +2792,50 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
                 sender_name=brand,
             )
         return {"message": "Store updated."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/admin/fssai/check-expiry")
+def admin_check_fssai_expiry(_: bool = Depends(require_admin)):
+    """Sends 1-week expiry warning email ONLY for stores that have an expiry date set."""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        settings = _get_settings(cur)
+        brand = _brand_name(settings)
+        admin_email = (settings.get("admin_order_email") or SENDER_EMAIL).strip()
+
+        cur.execute(
+            """
+            SELECT id, store_name, email, fssai_number, fssai_expiry_date
+            FROM stores
+            WHERE fssai_expiry_date IS NOT NULL
+              AND fssai_expiry_date >= CURRENT_DATE
+              AND fssai_expiry_date <= (CURRENT_DATE + INTERVAL '7 days')
+              AND COALESCE(fssai_expiry_warned_for, DATE '1900-01-01') <> fssai_expiry_date;
+            """
+        )
+        rows = cur.fetchall()
+        notified = []
+        for s in rows:
+            exp_str = s["fssai_expiry_date"].isoformat()
+            subj = f"[{brand}] FSSAI Expiry Warning (1 Week): {s['store_name']}"
+            body = (
+                f"<p><b>{html.escape(s['store_name'])}</b> (FSSAI: <b>{html.escape(s['fssai_number'] or '')}</b>) "
+                f"expires on <b>{html.escape(exp_str)}</b> (within 1 week). Please inform the store owner.</p>"
+            )
+            sent_admin = send_email(admin_email, subj, body, sender_name=brand)
+            sent_owner = send_email(s["email"], subj, body, sender_name=brand)
+            if sent_admin or sent_owner:
+                cur.execute(
+                    "UPDATE stores SET fssai_expiry_warned_for = %s WHERE id = %s;",
+                    (s["fssai_expiry_date"], s["id"]),
+                )
+                notified.append({"store_id": s["id"], "store_name": s["store_name"], "expiry_date": exp_str})
+        conn.commit()
+        return {"checked": len(rows), "notified": notified}
     finally:
         cur.close()
         conn.close()

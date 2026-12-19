@@ -75,6 +75,7 @@ def init_db():
                 name_ta TEXT DEFAULT '',
                 slug TEXT UNIQUE NOT NULL,
                 delivery_fee NUMERIC(10, 2) NOT NULL DEFAULT 20,
+                free_delivery_above NUMERIC(10, 2) NOT NULL DEFAULT 0,
                 is_active BOOLEAN NOT NULL DEFAULT TRUE,
                 display_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -103,6 +104,9 @@ def init_db():
                 password_hash TEXT NOT NULL,
                 category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
                 requested_category TEXT DEFAULT '',
+                fssai_number TEXT DEFAULT '',
+                fssai_expiry_date DATE,
+                fssai_expiry_warned_for DATE,
                 image_url TEXT DEFAULT '',
                 image_data BYTEA,
                 image_mime TEXT,
@@ -172,6 +176,7 @@ def init_db():
                 customer_address TEXT NOT NULL,
                 subtotal NUMERIC(10, 2) NOT NULL DEFAULT 0,
                 delivery_fee NUMERIC(10, 2) NOT NULL DEFAULT 0,
+                delivery_discount NUMERIC(10, 2) NOT NULL DEFAULT 0,
                 total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'placed',
                 order_token_hash TEXT NOT NULL DEFAULT '',
@@ -264,6 +269,7 @@ def init_db():
         # 2. SAFE COLUMN MIGRATIONS (IF OLD V1 EXISTS)
         # ------------------------------------------
         migrations = [
+            "ALTER TABLE locations ADD COLUMN IF NOT EXISTS free_delivery_above NUMERIC(10, 2) NOT NULL DEFAULT 0;",
             "ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_data BYTEA;",
             "ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_mime TEXT;",
             "ALTER TABLE categories ADD COLUMN IF NOT EXISTS image_version INTEGER NOT NULL DEFAULT 1;",
@@ -273,6 +279,9 @@ def init_db():
             "ALTER TABLE stores ADD COLUMN IF NOT EXISTS image_mime TEXT;",
             "ALTER TABLE stores ADD COLUMN IF NOT EXISTS image_version INTEGER NOT NULL DEFAULT 1;",
             "ALTER TABLE stores ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT FALSE;",
+            "ALTER TABLE stores ADD COLUMN IF NOT EXISTS fssai_number TEXT DEFAULT '';",
+            "ALTER TABLE stores ADD COLUMN IF NOT EXISTS fssai_expiry_date DATE;",
+            "ALTER TABLE stores ADD COLUMN IF NOT EXISTS fssai_expiry_warned_for DATE;",
             "ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS otp_hash TEXT DEFAULT '';",
             "ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;",
             "ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();",
@@ -286,6 +295,7 @@ def init_db():
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS store_name_snapshot TEXT NOT NULL DEFAULT '';",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL;",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS location_name_snapshot TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_discount NUMERIC(10, 2) NOT NULL DEFAULT 0;",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_token_hash TEXT NOT NULL DEFAULT '';",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_code_hash TEXT NOT NULL DEFAULT '';",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS lookup_attempts INTEGER NOT NULL DEFAULT 0;",

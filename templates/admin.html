@@ -110,9 +110,12 @@
       <!-- ==================== TAB 2: STORES ==================== -->
       <div id="view-stores" class="admin-view hidden">
         <div class="card">
-          <h2>Stores & Approval Queue</h2>
+          <div class="row-flex" style="align-items:center; margin-bottom:6px;">
+            <h2 style="margin-bottom:0;">Stores & Approval Queue</h2>
+            <button type="button" class="btn btn-outline" id="btnCheckFssaiExpiry">📧 Check 1-Week FSSAI Expiry</button>
+          </div>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Hide-only (no Delete button in UI). Assign a category and city before approving. Moving an existing store asks for confirmation first.
+            Hide-only (no Delete button in UI). Assign category, city, and optional FSSAI details. Leave Expiry Date blank if not needed (no warning email will be sent).
           </p>
           <div class="filter-pills" id="storeCityFilterPills"></div>
           <div id="adminStoreList"></div>
@@ -145,6 +148,10 @@
                 <input type="number" step="1" min="0" id="locFee" required value="20" />
               </div>
               <div class="form-group">
+                <label for="locFreeAbove">Free Delivery Above (₹) (0 = Off)</label>
+                <input type="number" step="1" min="0" id="locFreeAbove" value="0" />
+              </div>
+              <div class="form-group">
                 <label for="locOrder">Display Order</label>
                 <input type="number" id="locOrder" value="10" />
               </div>
@@ -163,7 +170,7 @@
         <div class="card">
           <h2>Manage Locations & Delivery Fees (Hide-Only)</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Edit any city's name, URL slug, or delivery fee right here. Adding a new city automatically adds its fee box here and its dropdown across the app.
+            Edit any city's name, URL slug, delivery fee, or <b>Free Delivery Above (₹)</b> (`0` = always charge delivery fee).
           </p>
           <div id="adminLocationList"></div>
         </div>
@@ -1036,18 +1043,15 @@
     });
 
     function syncLocationSelectors() {
-      // Store filter pills
       const pillBox = document.getElementById("storeCityFilterPills");
       pillBox.innerHTML = `<button type="button" class="filter-pill ${selectedStoreCityId === 'all' ? 'active' : ''}" data-city-flt="all">All Cities</button>` +
         allLocations.map(l => `<button type="button" class="filter-pill ${String(selectedStoreCityId) === String(l.id) ? 'active' : ''}" data-city-flt="${l.id}">${escapeHtml(l.name_en)}${l.is_active ? "" : " (Hidden)"}</button>`).join("");
 
-      // Emergency scope dropdowns
       const scopeHtml = `<option value="all">All Cities (Common — e.g. 108, 100)</option>` +
         allLocations.map(l => `<option value="${l.id}">${escapeHtml(l.name_en)}</option>`).join("");
       document.getElementById("emScope").innerHTML = scopeHtml;
       document.getElementById("editEmScope").innerHTML = scopeHtml;
 
-      // Ad city checkboxes (Add form)
       renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
     }
 
@@ -1212,8 +1216,28 @@
     });
 
     // ==========================================
-    // TAB 2: STORES (HIDE-ONLY)
+    // TAB 2: STORES (HIDE-ONLY + FSSAI)
     // ==========================================
+    document.getElementById("btnCheckFssaiExpiry").addEventListener("click", async () => {
+      const btn = document.getElementById("btnCheckFssaiExpiry");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/fssai/check-expiry", { method: "POST" });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(d.detail || "Check failed", "error");
+        const count = (d.notified || []).length;
+        uiAlert(
+          count > 0
+            ? `Sent 1-week FSSAI expiry warning email for ${count} store(s).`
+            : "No stores are within 7 days of FSSAI expiry (or warnings were already sent).",
+          "success",
+          "FSSAI Expiry Check"
+        );
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById("storeCityFilterPills").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-city-flt]");
       if (!btn) return;
@@ -1238,6 +1262,7 @@
 
       box.innerHTML = allStores.map(s => {
         const badgeCls = s.status === "approved" ? "badge-green" : s.status === "pending_approval" ? "badge-warn" : "badge-red";
+        const expDate = (s.fssai_expiry_date || "").slice(0, 10);
         return `
           <div class="row-card">
             <div class="row-flex">
@@ -1248,22 +1273,33 @@
                   <span class="badge ${badgeCls}">${escapeHtml(s.status)}</span>
                   ${s.is_hidden ? `<span class="badge badge-gray">HIDDEN</span>` : ""}
                   ${s.status === "approved" && !s.is_hidden ? `<span class="badge ${s.is_open ? 'badge-green' : 'badge-gray'}">${s.is_open ? 'OPEN' : 'CLOSED'}</span>` : ""}
+                  ${s.fssai_number ? `<span class="badge badge-green">✓ FSSAI</span>` : ""}
                 </div>
                 <div style="font-size:12px; color:var(--muted); margin-top:4px;">
                   Owner: <b>${escapeHtml(s.owner_name)}</b> • ${escapeHtml(s.mobile)} • ${escapeHtml(s.email)}<br>
                   Address: ${escapeHtml(s.address)}
+                  ${s.fssai_number ? `<br>FSSAI: <b>${escapeHtml(s.fssai_number)}</b>${expDate ? ` • Expiry: <b>${escapeHtml(expDate)}</b>` : ""}` : ""}
                   ${s.requested_category ? `<br><span style="color:#B45309; font-weight:700;">Requested Category: ${escapeHtml(s.requested_category)}</span>` : ""}
                 </div>
                 ${s.image_url ? `<img class="store-banner-thumb" src="${escapeHtml(s.image_url)}" alt="${escapeHtml(s.store_name)}" style="margin-top:8px;" />` : ""}
               </div>
-              <div style="display:flex; flex-direction:column; gap:6px; min-width:190px;">
+              <div style="display:flex; flex-direction:column; gap:6px; min-width:200px;">
+                <label style="font-size:11px; color:var(--muted); font-weight:700; display:block;">City / Location</label>
                 <select id="storeLoc_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
                   ${allLocations.map(l => `<option value="${l.id}" ${s.location_id === l.id ? "selected" : ""}>${escapeHtml(l.name_en)}${l.is_active ? "" : " (Hidden)"}</option>`).join("")}
                 </select>
+
+                <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">Assigned Category</label>
                 <select id="storeCat_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
                   <option value="">-- Select Category --</option>
                   ${allCategories.map(c => `<option value="${c.id}" ${s.category_id === c.id ? "selected" : ""}>${escapeHtml(c.name_en)}</option>`).join("")}
                 </select>
+
+                <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">FSSAI Number (Optional)</label>
+                <input id="storeFssai_${s.id}" type="text" value="${escapeHtml(s.fssai_number || '')}" placeholder="14-digit number" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;" />
+
+                <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">FSSAI Expiry (Optional)</label>
+                <input id="storeFssaiExp_${s.id}" type="date" value="${escapeHtml(expDate)}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;" />
               </div>
             </div>
             <div class="actions-row">
@@ -1272,7 +1308,7 @@
                 : `<button type="button" class="btn btn-outline" data-store-action="toggle-open" data-id="${s.id}">${s.is_open ? 'Force Close' : 'Force Open'}</button>
                    <button type="button" class="btn btn-blue" data-store-action="inv" data-id="${s.id}">Edit Prices</button>
                    <button type="button" class="btn btn-outline" data-store-action="suspend" data-id="${s.id}">Suspend</button>`}
-              <button type="button" class="btn btn-outline" data-store-action="save-meta" data-id="${s.id}">Save City & Cat</button>
+              <button type="button" class="btn btn-outline" data-store-action="save-meta" data-id="${s.id}">Save Details</button>
               <button type="button" class="btn btn-blue" data-store-action="photo" data-id="${s.id}">${s.image_url ? 'Change Photo' : '+ Store Photo'}</button>
               <button type="button" class="btn ${s.is_hidden ? 'btn-primary' : 'btn-warn'}" data-store-action="toggle-hide" data-id="${s.id}">${s.is_hidden ? 'Unhide' : 'Hide'}</button>
               <button type="button" class="btn btn-outline" data-store-action="reset-pw" data-id="${s.id}">Reset Password</button>
@@ -1292,12 +1328,21 @@
 
       const selCat = document.getElementById("storeCat_" + storeId).value;
       const selLoc = Number(document.getElementById("storeLoc_" + storeId).value);
+      const fssaiNum = (document.getElementById("storeFssai_" + storeId)?.value || "").trim();
+      const fssaiExp = document.getElementById("storeFssaiExp_" + storeId)?.value || "";
 
       if (action === "approve") {
         if (!selCat) return await uiAlert("Select a Category before approving.", "warning", "Category Required");
         const res = await apiFetch(`/api/admin/stores/${storeId}`, {
           method: "PUT",
-          body: JSON.stringify({ status: "approved", category_id: Number(selCat), location_id: selLoc, is_open: true }),
+          body: JSON.stringify({
+            status: "approved",
+            category_id: Number(selCat),
+            location_id: selLoc,
+            is_open: true,
+            fssai_number: fssaiNum,
+            fssai_expiry_date: fssaiExp,
+          }),
         });
         if (res.ok) { await loadAdminOverview(); await loadStores(); await uiAlert("Store approved!", "success"); }
       } else if (action === "save-meta") {
@@ -1315,9 +1360,14 @@
         }
         const res = await apiFetch(`/api/admin/stores/${storeId}`, {
           method: "PUT",
-          body: JSON.stringify({ category_id: selCat ? Number(selCat) : null, location_id: selLoc }),
+          body: JSON.stringify({
+            category_id: selCat ? Number(selCat) : null,
+            location_id: selLoc,
+            fssai_number: fssaiNum,
+            fssai_expiry_date: fssaiExp,
+          }),
         });
-        if (res.ok) { await loadStores(); await uiAlert("City & category saved!", "success"); }
+        if (res.ok) { await loadStores(); await uiAlert("Store details saved!", "success"); }
       } else if (action === "toggle-open") {
         await apiFetch(`/api/admin/stores/${storeId}`, { method: "PUT", body: JSON.stringify({ is_open: !store.is_open }) });
         loadStores();
@@ -1485,6 +1535,7 @@
           name_ta: document.getElementById("locTa").value,
           slug: document.getElementById("locSlug").value,
           delivery_fee: parseFloat(document.getElementById("locFee").value || "20"),
+          free_delivery_above: parseFloat(document.getElementById("locFreeAbove").value || "0"),
           display_order: parseInt(document.getElementById("locOrder").value || "0"),
           is_active: document.getElementById("locActive").value === "true",
         }),
@@ -1493,6 +1544,7 @@
       if (!res.ok) return uiAlert(d.detail || "Could not add location.", "error");
       e.target.reset();
       document.getElementById("locFee").value = "20";
+      document.getElementById("locFreeAbove").value = "0";
       document.getElementById("locOrder").value = "10";
       slugManuallyEdited = false;
       await loadLocations();
@@ -1524,6 +1576,10 @@
             <div class="form-group" style="margin:0;">
               <label>Delivery Fee (₹)</label>
               <input type="number" step="1" min="0" id="l_fee_${l.id}" value="${l.delivery_fee}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Free Delivery Above (₹)</label>
+              <input type="number" step="1" min="0" id="l_free_${l.id}" value="${l.free_delivery_above ?? 0}" />
             </div>
             <div class="form-group" style="margin:0;">
               <label>Order</label>
@@ -1558,6 +1614,7 @@
         name_ta: document.getElementById("l_ta_" + id).value.trim(),
         slug: document.getElementById("l_slug_" + id).value.trim(),
         delivery_fee: parseFloat(document.getElementById("l_fee_" + id).value || "0"),
+        free_delivery_above: parseFloat(document.getElementById("l_free_" + id).value || "0"),
         display_order: parseInt(document.getElementById("l_ord_" + id).value || "0"),
         is_active: togBtn ? !loc.is_active : loc.is_active,
       };
@@ -2114,7 +2171,6 @@
         });
         loadEmergencyNumbers();
       } else if (delBtn) {
-        // Immediate delete — NO warning popup (per requirement)
         await apiFetch(`/api/admin/emergency/${delBtn.dataset.emDelete}`, { method: "DELETE" });
         loadEmergencyNumbers();
       }
