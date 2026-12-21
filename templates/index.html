@@ -556,7 +556,7 @@
           document.getElementById("launchCityTitle").textContent = `${currentLocation.name_en} is Launching Soon!`;
           document.getElementById("launchCitySub").textContent = `Own a hotel, maligai, or shop in ${currentLocation.name_en}? List your store now and start receiving orders.`;
           document.getElementById("launchCityLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
-          document.getElementById("listStoreStripTitle").textContent = `Own a shop in ${currentLocation.name_en}?`;
+          //document.getElementById("listStoreStripTitle").textContent = `Own a shop in ${currentLocation.name_en}?`;
           document.getElementById("listStoreStripLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
         } else {
           document.getElementById("locPillBtn").textContent = "📍 Select City";
