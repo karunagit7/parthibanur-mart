@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="m7muZAojKvVuVnYS1hzj3i1Cg7KXyfKxE6QYJxvhu-o" />
+  <meta property="og:site_name" content="VaigaiHub" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "VaigaiHub",
+  "alternateName": "Vaigai Hub",
+  "url": "https://vaigaihub.onrender.com/"
+}
+</script>
   <title>{{ page_title }}</title>
   <link rel="stylesheet" href="/static/theme.css?v=1" />
   <link rel="stylesheet" href="/static/customer.css?v=1" />
@@ -561,6 +571,9 @@
         renderEmergencyNumbers();
         updateCartBars();
         refreshSavedOrderHint();
+        if (isRoot && !savedSlug && locations.length > 1) {
+  document.getElementById("locPillBtn").click();
+}
       } catch (_) {
         document.getElementById("categoryGrid").innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Unable to load store data. Please refresh.</div>`;
       }
