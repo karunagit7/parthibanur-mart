@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="m7muZAojKvVuVnYS1hzj3i1Cg7KXyfKxE6QYJxvhu-o" />
   <meta property="og:site_name" content="VaigaiHub" />
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "VaigaiHub",
-  "alternateName": "Vaigai Hub",
-  "url": "https://vaigaihub.onrender.com/"
-}
-</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "VaigaiHub",
+    "alternateName": "Vaigai Hub",
+    "url": "https://vaigaihub.onrender.com/"
+  }
+  </script>
   <title>{{ page_title }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=1" />
-  <link rel="stylesheet" href="/static/customer.css?v=1" />
+  <link rel="stylesheet" href="/static/theme.css?v=2" />
+  <link rel="stylesheet" href="/static/customer.css?v=2" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -58,16 +58,6 @@
       </div>
       <div class="cat-grid" id="categoryGrid">
         <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
-      </div>
-
-      <div class="card list-store-strip hidden" id="listStoreStrip">
-        <div>
-          <div style="font-size:13.5px; font-weight:800;" id="listStoreStripTitle">Own a shop here?</div>
-          <div style="font-size:12px; color:var(--muted);">List your store & start receiving local orders.</div>
-        </div>
-        <a id="listStoreStripLink" href="/owner" class="btn btn-primary" style="padding:9px 13px; white-space:nowrap;">
-          List Store
-        </a>
       </div>
 
       <div id="homeSupportFooter" class="support-footer"></div>
@@ -544,7 +534,7 @@
         emergencyNumbers = data.emergency_numbers || [];
         bloodRequests = data.blood_requests || [];
 
-        const brand = settings.brand_name || "Ullurmart-Rmd";
+        const brand = settings.brand_name || "VaigaiHub";
         document.getElementById("brandTitle").textContent = brand;
 
         if (currentLocation) {
@@ -556,8 +546,6 @@
           document.getElementById("launchCityTitle").textContent = `${currentLocation.name_en} is Launching Soon!`;
           document.getElementById("launchCitySub").textContent = `Own a hotel, maligai, or shop in ${currentLocation.name_en}? List your store now and start receiving orders.`;
           document.getElementById("launchCityLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
-          document.getElementById("listStoreStripTitle").textContent = `Own a shop in ${currentLocation.name_en}?`;
-          document.getElementById("listStoreStripLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
         } else {
           document.getElementById("locPillBtn").textContent = "📍 Select City";
         }
@@ -572,8 +560,8 @@
         updateCartBars();
         refreshSavedOrderHint();
         if (isRoot && !savedSlug && locations.length > 1) {
-  document.getElementById("locPillBtn").click();
-}
+          document.getElementById("locPillBtn").click();
+        }
       } catch (_) {
         document.getElementById("categoryGrid").innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Unable to load store data. Please refresh.</div>`;
       }
@@ -619,8 +607,10 @@
     });
 
     // ==========================================
-    // NAVIGATION
+    // NAVIGATION + BROWSER BACK BUTTON SUPPORT
     // ==========================================
+    history.replaceState({ view: "home" }, "");
+
     function showView(viewId) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById(viewId).classList.add("active");
@@ -629,8 +619,11 @@
       window.scrollTo(0, 0);
     }
 
-    function showTab(tab) {
+    function showTab(tab, pushHistory = true) {
       document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
+      if (pushHistory && (!history.state || history.state.view !== tab)) {
+        history.pushState({ view: tab }, "");
+      }
       if (tab === "home") {
         document.getElementById("nav-home").classList.add("active");
         showView("view-home");
@@ -648,15 +641,36 @@
       }
     }
 
+    window.addEventListener("popstate", (e) => {
+      const st = e.state || { view: "home" };
+      if (st.view === "stores" && st.catId) {
+        openCategory(st.catId, st.catName || "", false);
+      } else if (st.view === "products" && st.storeId) {
+        currentCategoryId = st.catId || currentCategoryId;
+        currentCategoryName = st.catName || currentCategoryName;
+        openStore(st.storeId, true, false);
+      } else if (st.view === "sos") {
+        showTab("sos", false);
+      } else if (st.view === "cart") {
+        showTab("cart", false);
+      } else {
+        showTab("home", false);
+      }
+    });
+
     document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-nav]");
       if (btn) showTab(btn.dataset.nav);
     });
     document.getElementById("floatingCart").addEventListener("click", () => showTab("cart"));
-    document.getElementById("btnBackToCats").addEventListener("click", () => showTab("home"));
+    document.getElementById("btnBackToCats").addEventListener("click", () => {
+      if (history.state && history.state.view === "stores") history.back();
+      else showTab("home");
+    });
     document.getElementById("btnBackToStores").addEventListener("click", () => {
-      if (currentCategoryId) openCategory(currentCategoryId, currentCategoryName);
+      if (history.state && history.state.view === "products") history.back();
+      else if (currentCategoryId) openCategory(currentCategoryId, currentCategoryName);
       else showTab("home");
     });
 
@@ -786,25 +800,22 @@
       const grid = document.getElementById("categoryGrid");
       const title = document.getElementById("catSectionTitle");
       const launch = document.getElementById("launchCityCard");
-      const strip = document.getElementById("listStoreStrip");
 
       if (!totalStoresInCity || !categories.length) {
         grid.innerHTML = "";
         title.classList.add("hidden");
-        strip.classList.add("hidden");
         launch.classList.remove("hidden");
         return;
       }
 
       launch.classList.add("hidden");
       title.classList.remove("hidden");
-      strip.classList.remove("hidden");
 
-      grid.innerHTML = categories.map(c => `
-        <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
+      grid.innerHTML = categories.map((c, idx) => `
+        <div class="cat-card" style="animation-delay:${Math.min(idx * 45, 240)}ms;" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
           ${c.image_url
             ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(c.name_en)}" />`
-            : `<div style="height:100px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(c.name_en))}</div>`}
+            : `<div style="height:104px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(c.name_en))}</div>`}
           <div class="cat-info">
             <div class="en">${escapeHtml(c.name_en)}</div>
             ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
@@ -818,8 +829,9 @@
       if (card) openCategory(Number(card.dataset.catId), card.dataset.catName);
     });
 
-    async function openCategory(catId, catName) {
+    async function openCategory(catId, catName, pushHistory = true) {
       if (!currentLocation) return;
+      if (pushHistory) history.pushState({ view: "stores", catId, catName }, "");
       currentCategoryId = catId;
       currentCategoryName = catName;
       document.getElementById("storesCategoryTitle").textContent = `${catName} — ${currentLocation.name_en}`;
@@ -835,8 +847,8 @@
         return;
       }
 
-      document.getElementById("storeList").innerHTML = stores.map(s => `
-        <div class="store-card ${s.is_open ? "" : "closed"}" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
+      document.getElementById("storeList").innerHTML = stores.map((s, idx) => `
+        <div class="store-card ${s.is_open ? "" : "closed"}" style="animation-delay:${Math.min(idx * 40, 200)}ms;" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
           ${s.image_url
             ? `<img class="store-thumb" src="${escapeHtml(s.image_url)}" loading="lazy" alt="${escapeHtml(s.store_name)}" />`
             : `<div class="store-thumb">${escapeHtml(monogram(s.store_name))}</div>`}
@@ -857,8 +869,9 @@
       if (card) openStore(Number(card.dataset.storeId), card.dataset.storeOpen === "1");
     });
 
-    async function openStore(storeId, isOpen) {
+    async function openStore(storeId, isOpen, pushHistory = true) {
       if (!isOpen) return uiAlert("This store is currently closed. Please check back later.", "warning", "Store Closed");
+      if (pushHistory) history.pushState({ view: "products", storeId, catId: currentCategoryId, catName: currentCategoryName }, "");
       document.getElementById("productSearch").value = "";
       document.getElementById("productList").innerHTML = `<div class="empty-state">Loading products...</div>`;
       showView("view-products");
@@ -921,7 +934,7 @@
         return;
       }
       const cart = getCart();
-      list.innerHTML = filtered.map(p => {
+      list.innerHTML = filtered.map((p, idx) => {
         const inCart = currentStore && cart.store_id === currentStore.id
           ? cart.items.find(i => i.inventory_id === p.inventory_id)
           : null;
@@ -929,7 +942,7 @@
           ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="${escapeHtml(p.name_en)}" />`
           : `<div class="prod-monogram">${escapeHtml(monogram(p.name_en))}</div>`;
         return `
-          <div class="prod-row">
+          <div class="prod-row" style="animation-delay:${Math.min(idx * 30, 180)}ms;">
             <div class="prod-left">
               ${thumb}
               <div class="prod-info">
@@ -1004,6 +1017,11 @@
       const dot = document.getElementById("cartDot");
       dot.textContent = qty;
       dot.classList.toggle("visible", qty > 0);
+      if (qty > 0) {
+        dot.style.animation = "none";
+        void dot.offsetWidth;
+        dot.style.animation = "";
+      }
       const onCart = document.getElementById("view-cart").classList.contains("active");
       document.getElementById("floatingCart").classList.toggle("visible", qty > 0 && !onCart);
       document.getElementById("floatingCartInfo").textContent = `${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
@@ -1149,7 +1167,7 @@
         }));
         setCart({ store_id: null, store_name: "", items: [] });
 
-        const brand = settings.brand_name || "Ullurmart-Rmd";
+        const brand = settings.brand_name || "VaigaiHub";
         const selfWaText = `My ${brand} Order #${data.order_id} (${data.location_name}) | Private Code: ${data.cancel_code}`;
         const selfWaHref = "https://wa.me/?text=" + encodeURIComponent(selfWaText);
 

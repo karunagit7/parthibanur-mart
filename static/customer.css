@@ -1,8 +1,12 @@
 /* =========================================================
-   CUSTOMER STOREFRONT (templates/index.html)
+   VAIGAIHUB — CUSTOMER STOREFRONT (templates/index.html)
 ========================================================= */
 body {
-  padding-bottom: 132px;
+  padding-bottom: 136px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(15, 81, 50, 0.08), transparent 42%),
+    radial-gradient(circle at 92% 14%, rgba(217, 119, 6, 0.09), transparent 38%),
+    var(--bg);
 }
 
 .container {
@@ -16,8 +20,10 @@ header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(15, 81, 50, 0.1);
   padding: 10px 14px;
 }
 
@@ -38,30 +44,53 @@ header {
 }
 
 .brand-title {
-  font-size: 17px;
+  font-size: 18.5px;
   font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--primary);
   line-height: 1.1;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-title::before {
+  content: "〰";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), #1F7A52);
+  color: #FDE68A;
+  font-size: 13px;
+  box-shadow: 0 3px 8px rgba(15, 81, 50, 0.24);
 }
 
 .loc-pill-btn {
-  margin-top: 3px;
+  margin-top: 4px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1px solid #BBF7D0;
+  border: 1px solid rgba(15, 81, 50, 0.22);
   border-radius: 99px;
-  padding: 2px 9px;
+  padding: 3px 10px;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
-  max-width: 210px;
+  max-width: 215px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.loc-pill-btn:active {
+  transform: scale(0.96);
 }
 
 /* Header Urgent Red Alert Button */
@@ -69,10 +98,10 @@ header {
   display: none;
   align-items: center;
   gap: 5px;
-  background: var(--danger);
+  background: linear-gradient(135deg, #DC2626, #991B1B);
   color: #FFFFFF;
-  border: none;
-  padding: 7px 11px;
+  border: 1px solid rgba(254, 202, 202, 0.45);
+  padding: 7px 12px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 800;
@@ -86,20 +115,20 @@ header {
 }
 
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.52); }
   70% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
   100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
 }
 
-/* Slim Global Urgent Blood Ticker (right below header, all cities) */
+/* Slim Global Urgent Blood Ticker */
 .urgent-top-ticker {
-  background: linear-gradient(90deg, #B91C1C, #DC2626);
+  background: linear-gradient(90deg, #991B1B, #DC2626, #B91C1C);
   color: #FFFFFF;
   overflow: hidden;
   white-space: nowrap;
   padding: 6px 0;
   cursor: pointer;
-  border-bottom: 1px solid #991B1B;
+  border-bottom: 1px solid rgba(153, 27, 27, 0.45);
 }
 
 .urgent-top-ticker-text {
@@ -121,30 +150,50 @@ header {
   100% { transform: translateX(-100%); }
 }
 
-/* Banner Sliders (Home Ads = ads only; SOS = blood only) */
+/* Stylish Vaigai Wave Ad Slider */
 .slider-wrap {
   margin-top: 12px;
   position: relative;
-  border-radius: var(--radius);
+  border-radius: 22px 22px 28px 28px;
   overflow: hidden;
-  background: #1F2937;
-  aspect-ratio: 16 / 7;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: linear-gradient(135deg, #0F5132, #1B4332);
+  aspect-ratio: 16 / 8;
+  border: 2px solid rgba(217, 119, 6, 0.35);
+  box-shadow: 0 12px 24px rgba(15, 81, 50, 0.16), 0 4px 0 rgba(217, 119, 6, 0.25);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 88%,
+    76% 100%,
+    52% 91%,
+    26% 100%,
+    0 90%
+  );
 }
 
 .slide {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transform: scale(1.03);
+  transition: opacity 0.45s ease, transform 5.5s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
+.slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 61, 38, 0.55), transparent 52%);
+  pointer-events: none;
+}
+
 .slide.active {
   opacity: 1;
+  transform: scale(1);
   pointer-events: auto;
 }
 
@@ -157,7 +206,7 @@ header {
 .slide-blood {
   width: 100%;
   height: 100%;
-  padding: 15px;
+  padding: 16px;
   background: linear-gradient(135deg, #991B1B, #DC2626);
   color: #FFFFFF;
   display: flex;
@@ -172,8 +221,8 @@ header {
   color: var(--danger);
   font-size: 10.5px;
   font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
   width: fit-content;
   margin-bottom: 6px;
 }
@@ -190,25 +239,30 @@ header {
 
 .slider-dots {
   position: absolute;
-  bottom: 7px;
+  bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   gap: 6px;
   z-index: 5;
+  background: rgba(11, 61, 38, 0.45);
+  backdrop-filter: blur(6px);
+  padding: 4px 8px;
+  border-radius: 999px;
 }
 
 .dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.5);
   cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
 }
 
 .dot.active {
-  background: #FFFFFF;
-  width: 18px;
+  background: #FDE68A;
+  width: 22px;
   border-radius: 99px;
 }
 
@@ -216,7 +270,8 @@ header {
 .section-title {
   font-size: 15.5px;
   font-weight: 800;
-  margin: 16px 0 9px;
+  letter-spacing: -0.01em;
+  margin: 18px 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -226,54 +281,74 @@ header {
 .back-btn {
   background: var(--card);
   border: 1px solid var(--border);
-  padding: 6px 12px;
-  border-radius: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  color: var(--text);
+  color: var(--primary-dark);
   margin-top: 12px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease;
 }
 
-/* Category Grid */
+.back-btn:active {
+  transform: scale(0.96);
+}
+
+/* Category Grid (Pastel VaigaiHub Cards) */
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 11px;
+  gap: 12px;
 }
 
 .cat-card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.14s;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  animation: cardRise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cat-card:nth-child(4n+1) { background: #FFFBEB; border-color: #FDE68A; }
+.cat-card:nth-child(4n+2) { background: #ECFDF5; border-color: #A7F3D0; }
+.cat-card:nth-child(4n+3) { background: #FDF2F8; border-color: #FBCFE8; }
+.cat-card:nth-child(4n+4) { background: #EFF6FF; border-color: #BFDBFE; }
+
+.cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .cat-card:active {
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
 .cat-card img {
   width: 100%;
-  height: 100px;
+  height: 104px;
   object-fit: cover;
   background: #E5E7EB;
   display: block;
 }
 
 .cat-info {
-  padding: 9px;
+  padding: 9px 10px;
   text-align: center;
+  background: rgba(255, 255, 255, 0.86);
 }
 
 .cat-info .en {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--text);
 }
 
 .cat-info .ta {
@@ -282,11 +357,11 @@ header {
   margin-top: 2px;
 }
 
-/* Launch Card & List Store Strip */
+/* Launch Card */
 .launch-card {
-  background: linear-gradient(135deg, #F0FDF4, #FFFFFF);
-  border: 1px dashed #86EFAC;
-  border-radius: var(--radius);
+  background: linear-gradient(135deg, #ECFDF5, #FFFBEB);
+  border: 1.5px dashed rgba(15, 81, 50, 0.35);
+  border-radius: 18px;
   padding: 24px 16px;
   text-align: center;
   margin-top: 14px;
@@ -304,14 +379,6 @@ header {
   margin-bottom: 14px;
 }
 
-.list-store-strip {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 /* Store List */
 .store-list {
   display: flex;
@@ -322,12 +389,19 @@ header {
 .store-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 16px;
   padding: 12px;
   display: flex;
   gap: 12px;
   align-items: center;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  animation: cardRise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.store-card:active {
+  transform: scale(0.98);
 }
 
 .store-card.closed {
@@ -337,7 +411,7 @@ header {
 .store-thumb {
   width: 66px;
   height: 66px;
-  border-radius: 10px;
+  border-radius: 14px;
   object-fit: cover;
   background: var(--primary-light);
   color: var(--primary-dark);
@@ -356,7 +430,7 @@ header {
 
 .store-meta h3 {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   margin-bottom: 3px;
 }
 
@@ -368,12 +442,12 @@ header {
   text-overflow: ellipsis;
 }
 
-/* Compact Storefront Top Photo Strip inside Store Products */
+/* Compact Storefront Top Photo Strip */
 .storefront-strip {
   position: relative;
   width: 100%;
-  height: 102px;
-  border-radius: var(--radius) var(--radius) 0 0;
+  height: 104px;
+  border-radius: 16px 16px 0 0;
   overflow: hidden;
   background: #1F2937;
 }
@@ -388,9 +462,10 @@ header {
 .store-header-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 16px;
   overflow: hidden;
   margin-top: 10px;
+  box-shadow: var(--shadow-sm);
 }
 
 .store-header-body {
@@ -401,7 +476,7 @@ header {
   gap: 10px;
 }
 
-/* Product Rows with 56x56 Thumbnail or Monogram Letter */
+/* Product Rows */
 .prod-list {
   display: flex;
   flex-direction: column;
@@ -411,12 +486,14 @@ header {
 .prod-row {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 10px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  box-shadow: var(--shadow-sm);
+  animation: cardRise 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .prod-left {
@@ -430,7 +507,7 @@ header {
 .prod-thumb {
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: 12px;
   object-fit: cover;
   border: 1px solid var(--border);
   background: #F3F4F6;
@@ -440,10 +517,10 @@ header {
 .prod-monogram {
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1px solid #BBF7D0;
+  border: 1px solid rgba(15, 81, 50, 0.2);
   font-size: 22px;
   font-weight: 800;
   display: flex;
@@ -487,21 +564,26 @@ header {
 .add-btn {
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1px solid var(--primary);
+  border: 1.5px solid var(--primary);
   padding: 5px 14px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.add-btn:active {
+  transform: scale(0.93);
 }
 
 .qty-box {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #FFFFFF;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 4px 7px;
 }
 
@@ -522,24 +604,26 @@ header {
   text-align: center;
 }
 
-/* Floating Cart Bar */
+/* Floating Cart Bar (Emerald + Gold Rim) */
 .floating-cart {
   position: fixed;
-  bottom: 68px;
+  bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 28px);
   max-width: 512px;
   z-index: 60;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
   color: #FFFFFF;
-  padding: 11px 15px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(253, 230, 138, 0.55);
   display: none;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35);
+  box-shadow: 0 10px 24px rgba(11, 61, 38, 0.35);
   cursor: pointer;
+  animation: cartSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .floating-cart.visible {
@@ -553,6 +637,12 @@ header {
 .floating-cart span {
   font-size: 13.5px;
   font-weight: 800;
+  color: #FDE68A;
+}
+
+@keyframes cartSlideUp {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 /* Bill & Locked Town Field */
@@ -577,7 +667,7 @@ header {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #D1D5DB;
-  border-radius: 9px;
+  border-radius: 10px;
   background: #F3F4F6;
   color: var(--text);
   font-size: 13.5px;
@@ -592,7 +682,7 @@ header {
 .secret-code-box {
   background: var(--warn-bg);
   border: 1.5px dashed var(--warn-accent);
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 12px;
   margin: 12px 0;
   text-align: center;
@@ -637,11 +727,12 @@ header {
   background: var(--card);
   border: 1px solid var(--border);
   border-left: 4px solid var(--danger);
-  border-radius: 11px;
+  border-radius: 14px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  box-shadow: var(--shadow-sm);
 }
 
 .emergency-card-top {
@@ -675,7 +766,7 @@ header {
   color: #FFFFFF;
   text-decoration: none;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 800;
 }
@@ -721,7 +812,7 @@ header {
 .donor-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 11px;
   display: flex;
   align-items: center;
@@ -737,7 +828,7 @@ header {
   font-size: 13.5px;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -749,7 +840,7 @@ header {
   color: #FFFFFF;
   text-decoration: none;
   padding: 7px 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -760,7 +851,7 @@ header {
   width: 100%;
   background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 12px;
   padding: 12px 13px;
   display: flex;
   align-items: center;
@@ -772,7 +863,7 @@ header {
 
 .loc-choice.current {
   border-color: var(--primary);
-  background: #F0FDF4;
+  background: var(--primary-light);
 }
 
 .loc-choice-title {
@@ -787,15 +878,17 @@ header {
   margin-top: 2px;
 }
 
-/* Bottom Navigation */
+/* Frosted Bottom Navigation */
 nav.bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 70;
-  background: var(--card);
-  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(15, 81, 50, 0.12);
   display: flex;
   justify-content: space-around;
   padding: 8px 0;
@@ -815,6 +908,11 @@ nav.bottom-nav {
   text-decoration: none;
   position: relative;
   min-width: 72px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.nav-item:active {
+  transform: scale(0.93);
 }
 
 .nav-item.active {
@@ -841,10 +939,22 @@ nav.bottom-nav {
   align-items: center;
   justify-content: center;
   padding: 0 4px;
+  animation: dotPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cart-dot.visible {
   display: flex;
+}
+
+@keyframes dotPop {
+  0% { transform: scale(0.6); }
+  65% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Views */
