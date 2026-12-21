@@ -832,7 +832,19 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
         loc["delivery_fee"] = float(loc["delivery_fee"])
         loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
     return loc
+from fastapi.responses import Response
 
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml():
+    base = "https://vaigaihub.onrender.com"
+    urls = [
+        f"{base}/",
+        f"{base}/nammapnr",
+        f"{base}/nammapmk",
+    ]
+    items = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
+    return Response(content=xml, media_type="application/xml")
 
 @app.get("/ping")
 def ping():
