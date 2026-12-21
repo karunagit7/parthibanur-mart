@@ -15,8 +15,8 @@
   }
   </script>
   <title>{{ page_title }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=2" />
-  <link rel="stylesheet" href="/static/customer.css?v=2" />
+  <link rel="stylesheet" href="/static/theme.css?v=3" />
+  <link rel="stylesheet" href="/static/customer.css?v=3" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -24,7 +24,10 @@
   <header>
     <div class="header-inner">
       <div class="brand-group">
-        <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
+        <div class="brand-row" id="brandRow">
+          <img id="brandLogoImg" class="brand-logo hidden" alt="" />
+          <h1 class="brand-title no-logo" id="brandTitle">{{ brand_name }}</h1>
+        </div>
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
       <!-- Pulsing red urgent blood button (hidden when 0 active requests exist) -->
@@ -41,8 +44,11 @@
 
     <!-- ==================== VIEW 1: HOME ==================== -->
     <section id="view-home" class="view active">
-      <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
-      <div class="slider-wrap hidden" id="adSlider"></div>
+      <!-- Home Wave Ad Banner: ADS ONLY (peek-a-boo swipe, external pill dots) -->
+      <div class="ad-stage hidden" id="adStage">
+        <div class="ad-track" id="adTrack"></div>
+        <div class="ad-dots-outside hidden" id="adDots"></div>
+      </div>
 
       <!-- Empty-City Launch Card (shown when city has 0 approved stores) -->
       <div id="launchCityCard" class="launch-card hidden">
@@ -54,7 +60,7 @@
       </div>
 
       <div class="section-title hidden" id="catSectionTitle">
-        <span>Shop by Category</span>
+        <span>Shop by Category / வகை வாரியாக</span>
       </div>
       <div class="cat-grid" id="categoryGrid">
         <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
@@ -472,8 +478,10 @@
 
     let adSliderTimer = null;
     let adSlideIdx = 0;
+    let adScrollRaf = null;
     let sosSliderTimer = null;
     let sosSlideIdx = 0;
+    let lastCartQty = 0;
 
     let activeOrderAuth = null;
     let activeOrderData = null;
@@ -508,6 +516,31 @@
     }
 
     // ==========================================
+    // HEADER BRAND & CHANGEABLE LOGO
+    // ==========================================
+    function applyBrandHeader(brandName, logoUrl) {
+      const titleEl = document.getElementById("brandTitle");
+      const logoEl = document.getElementById("brandLogoImg");
+      titleEl.textContent = brandName;
+
+      const cleanLogo = String(logoUrl || "").trim();
+      if (cleanLogo) {
+        logoEl.src = cleanLogo;
+        logoEl.alt = brandName;
+        logoEl.classList.remove("hidden");
+        titleEl.classList.remove("no-logo");
+        logoEl.onerror = () => {
+          logoEl.classList.add("hidden");
+          titleEl.classList.add("no-logo");
+        };
+      } else {
+        logoEl.removeAttribute("src");
+        logoEl.classList.add("hidden");
+        titleEl.classList.add("no-logo");
+      }
+    }
+
+    // ==========================================
     // BOOTSTRAP & CITY ROUTING
     // ==========================================
     async function initApp() {
@@ -535,7 +568,7 @@
         bloodRequests = data.blood_requests || [];
 
         const brand = settings.brand_name || "VaigaiHub";
-        document.getElementById("brandTitle").textContent = brand;
+        applyBrandHeader(brand, settings.brand_logo_url || settings.logo_url || "");
 
         if (currentLocation) {
           localStorage.setItem(CITY_KEY, currentLocation.slug);
@@ -557,8 +590,10 @@
         renderHomeCategories();
         renderSosSlider();
         renderEmergencyNumbers();
+        lastCartQty = getCart().items.reduce((s, i) => s + i.qty, 0);
         updateCartBars();
         refreshSavedOrderHint();
+
         if (isRoot && !savedSlug && locations.length > 1) {
           document.getElementById("locPillBtn").click();
         }
@@ -658,7 +693,7 @@
       }
     });
 
-    document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
+    document.getElementById("brandRow").addEventListener("click", () => showTab("home"));
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-nav]");
       if (btn) showTab(btn.dataset.nav);
@@ -724,27 +759,104 @@
     document.getElementById("bloodHornBtn").addEventListener("click", openBloodAlertModal);
     document.getElementById("urgentTopTicker").addEventListener("click", openBloodAlertModal);
 
-    // Home Ad Slider (Strictly ADS ONLY; hidden if 0 ads)
+    // Home Wave Ad Banner (Peek-a-Boo Swipe + Optional Admin Store Redirect)
+    function updateAdDots(activeIdx) {
+      adSlideIdx = activeIdx;
+      document.querySelectorAll("#adDots .dot").forEach((el, i) => {
+        el.classList.toggle("active", i === activeIdx);
+      });
+    }
+
+    function scrollToAdSlide(idx) {
+      const track = document.getElementById("adTrack");
+      const cards = track.querySelectorAll(".ad-card");
+      if (!cards.length) return;
+      const target = cards[idx % cards.length];
+      if (!target) return;
+      track.scrollTo({ left: target.offsetLeft - 2, behavior: "smooth" });
+      updateAdDots(idx % cards.length);
+    }
+
     function renderHomeAdSlider() {
-      const box = document.getElementById("adSlider");
+      const stage = document.getElementById("adStage");
+      const track = document.getElementById("adTrack");
+      const dotsBox = document.getElementById("adDots");
+
       if (adSliderTimer) { clearInterval(adSliderTimer); adSliderTimer = null; }
       if (!ads.length) {
-        box.classList.add("hidden");
-        box.innerHTML = "";
+        stage.classList.add("hidden");
+        track.innerHTML = "";
+        dotsBox.innerHTML = "";
+        dotsBox.classList.add("hidden");
         return;
       }
-      box.classList.remove("hidden");
-      box.innerHTML =
-        ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("") +
-        (ads.length > 1
-          ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
-          : "");
+
+      stage.classList.remove("hidden");
+      const singleCls = ads.length === 1 ? "single-slide" : "";
+      const waveSvg = `
+        <div class="ad-wave-overlay" aria-hidden="true">
+          <svg viewBox="0 0 400 36" preserveAspectRatio="none">
+            <path d="M0,22 C95,38 190,6 290,22 C340,30 375,24 400,16 L400,36 L0,36 Z" fill="#F6F4EC" opacity="0.22"></path>
+            <path d="M0,25 C100,40 195,9 295,24 C345,31 378,25 400,19" fill="none" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" opacity="0.88"></path>
+          </svg>
+        </div>`;
+
+      track.innerHTML = ads.map((ad) => {
+        const redirectId = Number(ad.redirect_store_id || 0);
+        const hasRedirect = redirectId > 0;
+        return `
+          <div class="ad-card ${singleCls} ${hasRedirect ? "has-redirect" : "no-redirect"}"
+               ${hasRedirect ? `data-redirect-store-id="${redirectId}" role="button" tabindex="0"` : ""}>
+            <img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" />
+            ${waveSvg}
+          </div>`;
+      }).join("");
+
       adSlideIdx = 0;
-      const intervalMs = Math.max(2000, Number(settings.ad_slider_interval_sec || 6) * 1000);
       if (ads.length > 1) {
-        adSliderTimer = setInterval(() => setSlide("#adSlider", (adSlideIdx + 1) % ads.length, "ad"), intervalMs);
+        dotsBox.classList.remove("hidden");
+        dotsBox.innerHTML = ads.map((_, i) =>
+          `<button type="button" class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}" aria-label="Slide ${i + 1}"></button>`
+        ).join("");
+        const intervalMs = Math.max(2500, Number(settings.ad_slider_interval_sec || 6) * 1000);
+        adSliderTimer = setInterval(() => {
+          if (!document.getElementById("view-home").classList.contains("active")) return;
+          scrollToAdSlide((adSlideIdx + 1) % ads.length);
+        }, intervalMs);
+      } else {
+        dotsBox.innerHTML = "";
+        dotsBox.classList.add("hidden");
       }
     }
+
+    document.getElementById("adTrack").addEventListener("scroll", () => {
+      if (adScrollRaf) return;
+      adScrollRaf = requestAnimationFrame(() => {
+        adScrollRaf = null;
+        const track = document.getElementById("adTrack");
+        const cards = track.querySelectorAll(".ad-card");
+        if (cards.length <= 1) return;
+        let closest = 0;
+        let minDist = Infinity;
+        cards.forEach((card, i) => {
+          const dist = Math.abs(card.offsetLeft - track.scrollLeft);
+          if (dist < minDist) { minDist = dist; closest = i; }
+        });
+        if (closest !== adSlideIdx) updateAdDots(closest);
+      });
+    }, { passive: true });
+
+    document.getElementById("adDots").addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-ad-dot]");
+      if (dot) scrollToAdSlide(Number(dot.dataset.adDot));
+    });
+
+    document.getElementById("adTrack").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-redirect-store-id]");
+      if (!card) return;
+      const storeId = Number(card.dataset.redirectStoreId);
+      if (storeId > 0) openStore(storeId, true);
+    });
 
     // SOS Slider (Strictly URGENT BLOOD ONLY; hidden if 0 requests)
     function renderSosSlider() {
@@ -771,25 +883,21 @@
           : "");
       sosSlideIdx = 0;
       if (bloodRequests.length > 1) {
-        sosSliderTimer = setInterval(() => setSlide("#sosBloodSlider", (sosSlideIdx + 1) % bloodRequests.length, "sos"), 5000);
+        sosSliderTimer = setInterval(() => setSosSlide((sosSlideIdx + 1) % bloodRequests.length), 5000);
       }
     }
 
-    function setSlide(sel, idx, which) {
-      const slides = document.querySelectorAll(`${sel} .slide`);
-      const dots = document.querySelectorAll(`${sel} .dot`);
+    function setSosSlide(idx) {
+      const slides = document.querySelectorAll("#sosBloodSlider .slide");
+      const dots = document.querySelectorAll("#sosBloodSlider .dot");
       slides.forEach((el, i) => el.classList.toggle("active", i === idx));
       dots.forEach((el, i) => el.classList.toggle("active", i === idx));
-      if (which === "ad") adSlideIdx = idx; else sosSlideIdx = idx;
+      sosSlideIdx = idx;
     }
 
-    document.getElementById("adSlider").addEventListener("click", (e) => {
-      const dot = e.target.closest("[data-ad-dot]");
-      if (dot) setSlide("#adSlider", Number(dot.dataset.adDot), "ad");
-    });
     document.getElementById("sosBloodSlider").addEventListener("click", (e) => {
       const dot = e.target.closest("[data-sos-dot]");
-      if (dot) { setSlide("#sosBloodSlider", Number(dot.dataset.sosDot), "sos"); return; }
+      if (dot) { setSosSlide(Number(dot.dataset.sosDot)); return; }
       if (e.target.closest("[data-open-blood]")) openBloodAlertModal();
     });
 
@@ -811,8 +919,8 @@
       launch.classList.add("hidden");
       title.classList.remove("hidden");
 
-      grid.innerHTML = categories.map((c, idx) => `
-        <div class="cat-card" style="animation-delay:${Math.min(idx * 45, 240)}ms;" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
+      grid.innerHTML = categories.map(c => `
+        <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
           ${c.image_url
             ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(c.name_en)}" />`
             : `<div style="height:104px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(c.name_en))}</div>`}
@@ -847,8 +955,8 @@
         return;
       }
 
-      document.getElementById("storeList").innerHTML = stores.map((s, idx) => `
-        <div class="store-card ${s.is_open ? "" : "closed"}" style="animation-delay:${Math.min(idx * 40, 200)}ms;" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
+      document.getElementById("storeList").innerHTML = stores.map(s => `
+        <div class="store-card ${s.is_open ? "" : "closed"}" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
           ${s.image_url
             ? `<img class="store-thumb" src="${escapeHtml(s.image_url)}" loading="lazy" alt="${escapeHtml(s.store_name)}" />`
             : `<div class="store-thumb">${escapeHtml(monogram(s.store_name))}</div>`}
@@ -923,6 +1031,27 @@
 
     document.getElementById("productSearch").addEventListener("input", renderProducts);
 
+    function _renderProdCtrlHtml(inventoryId, qty) {
+      if (qty > 0) {
+        return `<div class="qty-box">
+          <button type="button" data-qty-id="${inventoryId}" data-delta="-1">−</button>
+          <span>${qty}</span>
+          <button type="button" data-qty-id="${inventoryId}" data-delta="1">+</button>
+        </div>`;
+      }
+      return `<button type="button" class="add-btn" data-add-id="${inventoryId}">+ ADD</button>`;
+    }
+
+    function updateSingleProductRow(inventoryId) {
+      const ctrl = document.querySelector(`[data-prod-ctrl="${inventoryId}"]`);
+      if (!ctrl) return;
+      const cart = getCart();
+      const inCart = currentStore && cart.store_id === currentStore.id
+        ? cart.items.find(i => i.inventory_id === inventoryId)
+        : null;
+      ctrl.innerHTML = _renderProdCtrlHtml(inventoryId, inCart ? inCart.qty : 0);
+    }
+
     function renderProducts() {
       const q = (document.getElementById("productSearch").value || "").toLowerCase();
       const filtered = currentProducts.filter(p =>
@@ -934,7 +1063,7 @@
         return;
       }
       const cart = getCart();
-      list.innerHTML = filtered.map((p, idx) => {
+      list.innerHTML = filtered.map(p => {
         const inCart = currentStore && cart.store_id === currentStore.id
           ? cart.items.find(i => i.inventory_id === p.inventory_id)
           : null;
@@ -942,7 +1071,7 @@
           ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="${escapeHtml(p.name_en)}" />`
           : `<div class="prod-monogram">${escapeHtml(monogram(p.name_en))}</div>`;
         return `
-          <div class="prod-row" style="animation-delay:${Math.min(idx * 30, 180)}ms;">
+          <div class="prod-row">
             <div class="prod-left">
               ${thumb}
               <div class="prod-info">
@@ -953,13 +1082,9 @@
             </div>
             <div class="prod-right">
               <div class="prod-price">₹${fmtRs(p.price)}</div>
-              ${inCart
-                ? `<div class="qty-box">
-                     <button type="button" data-qty-id="${p.inventory_id}" data-delta="-1">−</button>
-                     <span>${inCart.qty}</span>
-                     <button type="button" data-qty-id="${p.inventory_id}" data-delta="1">+</button>
-                   </div>`
-                : `<button type="button" class="add-btn" data-add-id="${p.inventory_id}">+ ADD</button>`}
+              <div data-prod-ctrl="${p.inventory_id}">
+                ${_renderProdCtrlHtml(p.inventory_id, inCart ? inCart.qty : 0)}
+              </div>
             </div>
           </div>`;
       }).join("");
@@ -994,7 +1119,7 @@
       if (ex) ex.qty += 1;
       else cart.items.push({ ...prod, qty: 1 });
       setCart(cart);
-      renderProducts();
+      updateSingleProductRow(inventoryId);
     }
 
     function changeQty(inventoryId, delta) {
@@ -1006,8 +1131,12 @@
       if (!cart.items.length) setCart({ store_id: null, store_name: "", items: [] });
       else setCart(cart);
 
-      if (document.getElementById("view-products").classList.contains("active")) renderProducts();
-      if (document.getElementById("view-cart").classList.contains("active")) renderCartPage();
+      if (document.getElementById("view-products").classList.contains("active")) {
+        updateSingleProductRow(inventoryId);
+      }
+      if (document.getElementById("view-cart").classList.contains("active")) {
+        renderCartPage();
+      }
     }
 
     function updateCartBars() {
@@ -1017,14 +1146,15 @@
       const dot = document.getElementById("cartDot");
       dot.textContent = qty;
       dot.classList.toggle("visible", qty > 0);
-      if (qty > 0) {
-        dot.style.animation = "none";
+      if (qty > lastCartQty) {
+        dot.classList.remove("bump");
         void dot.offsetWidth;
-        dot.style.animation = "";
+        dot.classList.add("bump");
       }
+      lastCartQty = qty;
       const onCart = document.getElementById("view-cart").classList.contains("active");
       document.getElementById("floatingCart").classList.toggle("visible", qty > 0 && !onCart);
-      document.getElementById("floatingCartInfo").textContent = `${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
+      document.getElementById("floatingCartInfo").textContent = `🛒 ${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
     }
 
     function renderCartPage() {

@@ -90,7 +90,7 @@ body {
   background: #FFFFFF;
   color: var(--text);
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .form-group input:focus,
@@ -116,7 +116,7 @@ body {
   outline: none;
   margin: 10px 0 12px;
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .search-input:focus {
@@ -137,7 +137,7 @@ body {
   justify-content: center;
   gap: 5px;
   text-decoration: none;
-  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background 0.18s ease;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .btn:active {
@@ -382,11 +382,11 @@ body {
   border-radius: 18px;
   padding: 18px;
   box-shadow: var(--shadow-md);
-  animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: modalPop 0.18s ease-out both;
 }
 
 @keyframes modalPop {
-  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -428,7 +428,7 @@ body {
   border-radius: 15px;
   padding: 18px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-  animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: modalPop 0.16s ease-out both;
 }
 
 .ui-popup-box.type-warning {
