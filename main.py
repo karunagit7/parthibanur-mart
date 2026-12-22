@@ -70,6 +70,7 @@ VALID_AD_STYLES = {"wave", "stacked", "standard"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
     "brand_logo_url",
+    "header_banner_url",
     "header_banner_text",
     "header_anim_enabled",
     "support_email",
@@ -424,6 +425,7 @@ def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     return {
         "brand_name": _brand_name(settings),
         "brand_logo_url": _safe_public_url(settings.get("brand_logo_url", ""), allow_data_image=True),
+        "header_banner_url": _safe_public_url(settings.get("header_banner_url", ""), allow_data_image=True),
         "header_banner_text": (settings.get("header_banner_text") or "").strip(),
         "header_anim_enabled": "true" if anim_enabled else "false",
         "support_email": settings.get("support_email", ""),
@@ -2636,7 +2638,7 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
             val = str(v).strip()
-            if k == "brand_logo_url":
+            if k in ("brand_logo_url", "header_banner_url"):
                 val = _clean_optional_url(val, allow_data_image=True)
             elif k == "header_anim_enabled":
                 val = "true" if val.lower() == "true" else "false"

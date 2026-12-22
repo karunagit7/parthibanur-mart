@@ -385,6 +385,7 @@ def init_db():
         default_settings = {
             "brand_name": BRAND_NAME,
             "brand_logo_url": "",
+            "header_banner_url": "",
             "header_banner_text": "",
             "header_anim_enabled": "true",
             "support_email": "ullurmartrmd@gmail.com",
