@@ -896,6 +896,7 @@ def page_customer_home(request: Request):
             name="index.html",
             context={
                 "brand_name": brand,
+                "brand_logo_url": logo_url,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
