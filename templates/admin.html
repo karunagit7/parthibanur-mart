@@ -290,7 +290,7 @@
         <div class="card">
           <h2>Post New Homepage Ad Banner</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Choose 1 city, multiple cities, or <b>All Cities</b>. Urgent Blood alerts never appear inside this slider.
+            Choose 1 city, multiple cities, or <b>All Cities</b>. GIF files preserve animation without canvas flattening. Urgent Blood alerts never appear inside this slider.
           </p>
           <form id="addAdForm">
             <div class="form-grid">
@@ -324,13 +324,13 @@
             </div>
 
             <div class="form-group">
-              <label for="adFile">Attach Banner Photo (Auto-compressed under 250 KB — 16:7 landscape)</label>
+              <label for="adFile">Attach Banner Photo / GIF (JPG, PNG, WebP, or GIF)</label>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <input type="file" id="adFile" accept="image/jpeg,image/png,image/webp" style="flex:1; min-width:200px;" />
+                <input type="file" id="adFile" accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1; min-width:200px;" />
                 <button type="button" id="adClearFileBtn" class="btn btn-outline hidden">Clear Photo</button>
               </div>
               <div id="adFileStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;">
-                Supports JPG, PNG, or WebP (max 5 MB picked).
+                Supports JPG, PNG, WebP, or animated GIF (max 5 MB picked).
               </div>
               <div id="adPreviewWrap" class="hidden" style="margin-top:8px;">
                 <img id="adPreviewImg" alt="Banner preview" style="width:100%; max-width:320px; aspect-ratio:16/7; object-fit:cover; border-radius:9px; border:1px solid var(--border); display:block;" />
@@ -338,8 +338,8 @@
             </div>
 
             <div class="form-group">
-              <label for="adImg">Or Banner Image URL (Optional if photo attached)</label>
-              <input type="url" id="adImg" placeholder="https://..." />
+              <label for="adImg">Or Banner Image / GIF URL (Optional if photo attached)</label>
+              <input type="url" id="adImg" placeholder="https://... or https://...gif" />
             </div>
 
             <button type="submit" id="btnPublishAd" class="btn btn-primary">Publish Ad Banner</button>
@@ -423,18 +423,14 @@
                 <input type="text" id="setBrandName" required />
               </div>
               <div class="form-group">
-                <label for="setBrandLogoUrl">Brand Logo URL (Optional — falls back to wave badge)</label>
-                <input type="text" id="setBrandLogoUrl" placeholder="https://... or /static/logo.png" />
-              </div>
-              <div class="form-group">
-                <label for="setHeaderBannerText">Bike Trailer Festival Text (Optional — empty shows bike only)</label>
+                <label for="setHeaderBannerText">Optional Brand-Side Text (Blank = Hidden)</label>
                 <input type="text" id="setHeaderBannerText" placeholder="e.g. Happy Pongal" maxlength="60" />
               </div>
               <div class="form-group">
-                <label for="setHeaderAnimEnabled">Header Bike Animation</label>
+                <label for="setHeaderAnimEnabled">Header Animation Toggle (Admin Control)</label>
                 <select id="setHeaderAnimEnabled">
-                  <option value="true">Enabled (Running)</option>
-                  <option value="false">Off (Paused / Hidden)</option>
+                  <option value="true">Enabled</option>
+                  <option value="false">Paused / Off</option>
                 </select>
               </div>
               <div class="form-group">
@@ -477,6 +473,21 @@
                 <input type="number" id="setAddonMins" min="1" max="60" required />
               </div>
             </div>
+
+            <!-- Single combined URL + Attach File control for Brand Logo / Right-Side Banner -->
+            <div class="form-group">
+              <label for="setBrandLogoUrl">Brand Logo / Right-Side Banner (URL or File / GIF — Blank = Hidden)</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="text" id="setBrandLogoUrl" placeholder="https://...gif or /static/logo.png" style="flex:1; min-width:200px;" />
+                <input type="file" id="brandLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" />
+                <button type="button" id="brandLogoClear" class="btn btn-outline">Clear</button>
+              </div>
+              <div id="brandLogoStatus" style="font-size:11.5px; color:var(--muted); margin-top:4px;">
+                Paste an image/GIF URL or attach a file (GIFs keep animation).
+              </div>
+              <img id="brandLogoPreview" class="hidden" alt="Logo preview" style="margin-top:8px; max-height:48px; border-radius:8px; border:1px solid var(--border);" />
+            </div>
+
             <div class="form-group">
               <label for="setCartCaption">Customer Cart Running Caption</label>
               <input type="text" id="setCartCaption" />
@@ -734,9 +745,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // CUSTOM UI POPUP (REPLACES BROWSER ALERTS/CONFIRMS/PROMPTS)
-    // ==========================================
     let _uiPopupCancelFn = null;
 
     function _openUiPopup({ title, message, type = "warning", okText = "OK", showCancel = false, showInput = false, placeholder = "" }) {
@@ -810,9 +818,6 @@
       return _openUiPopup({ title, message, type: "info", okText, showCancel: true, showInput: true, placeholder });
     }
 
-    // ==========================================
-    // HELPERS & ESCAPING
-    // ==========================================
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&" + "amp;")
@@ -846,17 +851,23 @@
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    // ==========================================
-    // SHARED IMAGE COMPRESSOR (Ads / Stores / Cats / Products)
-    // ==========================================
     const MAX_RAW_FILE_BYTES = 5 * 1024 * 1024;
+
+    function _readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read this file."));
+        reader.readAsDataURL(file);
+      });
+    }
 
     function _loadImage(file) {
       return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read this image. Choose JPG, PNG, or WebP.")); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read this image. Choose JPG, PNG, WebP, or GIF.")); };
         img.src = url;
       });
     }
@@ -871,6 +882,12 @@
       if (file.size > MAX_RAW_FILE_BYTES) {
         throw new Error(`${label}: please pick a file smaller than 5 MB.`);
       }
+      // GIF passthrough: skip <canvas> so animated frames are NOT flattened
+      if (file.type === "image/gif") {
+        const dataUrl = await _readFileAsDataUrl(file);
+        return { dataUrl, mime: "image/gif", bytes: file.size, isGif: true };
+      }
+
       const img = await _loadImage(file);
       const probe = document.createElement("canvas");
       probe.width = 1; probe.height = 1;
@@ -895,16 +912,13 @@
           const actualMime = dataUrl.slice(5, dataUrl.indexOf(";")).toLowerCase();
           const bytes = _b64Bytes(dataUrl);
           if (bytes <= maxBytes) {
-            return { dataUrl, mime: actualMime, bytes };
+            return { dataUrl, mime: actualMime, bytes, isGif: false };
           }
         }
       }
       throw new Error(`${label}: could not compress under ${Math.round(maxBytes / 1024)} KB. Pick a smaller/cropped photo.`);
     }
 
-    // ==========================================
-    // SESSION & 30-MIN IDLE LOGOUT (HttpOnly Cookie + Client Mirror)
-    // ==========================================
     const ADMIN_ACTIVE_KEY = "ullurmart_admin_last_active";
     const ADMIN_IDLE_MS = 30 * 60 * 1000;
     let adminLoggedIn = false;
@@ -920,7 +934,6 @@
     let prodPhotoFilter = "all";
     let slugManuallyEdited = false;
 
-    // Pending compressed image payloads
     let pendingAdImg = null;
     let pendingCatImg = null;
     let pendingEditCatImg = null;
@@ -1016,9 +1029,53 @@
       }
     });
 
-    // ==========================================
-    // OVERVIEW, STATS & TABS
-    // ==========================================
+    function updateBrandLogoPreview(val) {
+      const preview = document.getElementById("brandLogoPreview");
+      const clean = String(val || "").trim();
+      if (clean) {
+        preview.src = clean;
+        preview.classList.remove("hidden");
+      } else {
+        preview.removeAttribute("src");
+        preview.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("setBrandLogoUrl").addEventListener("input", (e) => {
+      updateBrandLogoPreview(e.target.value);
+    });
+
+    document.getElementById("brandLogoFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("brandLogoStatus");
+      try {
+        if (file.type === "image/gif") {
+          if (file.size > MAX_RAW_FILE_BYTES) throw new Error("GIF must be under 5 MB.");
+          const dataUrl = await _readFileAsDataUrl(file);
+          document.getElementById("setBrandLogoUrl").value = dataUrl;
+          updateBrandLogoPreview(dataUrl);
+          statusEl.textContent = `GIF attached (${formatKb(file.size)}) — animation preserved.`;
+          return;
+        }
+        const comp = await compressImage(file, { maxDims: [240, 180], maxBytes: 70 * 1024, label: "Brand logo" });
+        document.getElementById("setBrandLogoUrl").value = comp.dataUrl;
+        updateBrandLogoPreview(comp.dataUrl);
+        statusEl.textContent = `Image attached (${formatKb(comp.bytes)}).`;
+      } catch (err) {
+        e.target.value = "";
+        statusEl.textContent = "";
+        uiAlert(err.message, "error");
+      }
+    });
+
+    document.getElementById("brandLogoClear").addEventListener("click", () => {
+      document.getElementById("setBrandLogoUrl").value = "";
+      document.getElementById("brandLogoFile").value = "";
+      updateBrandLogoPreview("");
+      document.getElementById("brandLogoStatus").textContent = "Cleared (hidden on customer UI).";
+    });
+
     async function loadAdminOverview(isBoot = false) {
       const res = await fetch("/api/admin/overview", { credentials: "same-origin" });
       if (res.status === 401) {
@@ -1048,6 +1105,7 @@
 
       document.getElementById("setBrandName").value = brand;
       document.getElementById("setBrandLogoUrl").value = s.brand_logo_url || "";
+      updateBrandLogoPreview(s.brand_logo_url || "");
       document.getElementById("setHeaderBannerText").value = s.header_banner_text || "";
       document.getElementById("setHeaderAnimEnabled").value = s.header_anim_enabled === "false" ? "false" : "true";
       document.getElementById("setSupportEmail").value = s.support_email || "";
@@ -1154,9 +1212,6 @@
       }
     });
 
-    // ==========================================
-    // TAB 1: ORDERS MONITOR
-    // ==========================================
     function formatItemsGrouped(items) {
       if (!items || !items.length) return "No items recorded.";
       const groups = new Map();
@@ -1288,9 +1343,6 @@
       }
     });
 
-    // ==========================================
-    // TAB 2: STORES (HIDE-ONLY + FSSAI)
-    // ==========================================
     document.getElementById("btnCheckFssaiExpiry").addEventListener("click", async () => {
       const btn = document.getElementById("btnCheckFssaiExpiry");
       btn.disabled = true;
@@ -1362,16 +1414,13 @@
                 <select id="storeLoc_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
                   ${allLocations.map(l => `<option value="${l.id}" ${s.location_id === l.id ? "selected" : ""}>${escapeHtml(l.name_en)}${l.is_active ? "" : " (Hidden)"}</option>`).join("")}
                 </select>
-
                 <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">Assigned Category</label>
                 <select id="storeCat_${s.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;">
                   <option value="">-- Select Category --</option>
                   ${allCategories.map(c => `<option value="${c.id}" ${s.category_id === c.id ? "selected" : ""}>${escapeHtml(c.name_en)}</option>`).join("")}
                 </select>
-
                 <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">FSSAI Number (Optional)</label>
                 <input id="storeFssai_${s.id}" type="text" value="${escapeHtml(s.fssai_number || '')}" placeholder="14-digit number" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;" />
-
                 <label style="font-size:11px; color:var(--muted); font-weight:700; display:block; margin-top:2px;">FSSAI Expiry (Optional)</label>
                 <input id="storeFssaiExp_${s.id}" type="date" value="${escapeHtml(expDate)}" style="padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-size:12px;" />
               </div>
@@ -1409,37 +1458,18 @@
         if (!selCat) return await uiAlert("Select a Category before approving.", "warning", "Category Required");
         const res = await apiFetch(`/api/admin/stores/${storeId}`, {
           method: "PUT",
-          body: JSON.stringify({
-            status: "approved",
-            category_id: Number(selCat),
-            location_id: selLoc,
-            is_open: true,
-            fssai_number: fssaiNum,
-            fssai_expiry_date: fssaiExp,
-          }),
+          body: JSON.stringify({ status: "approved", category_id: Number(selCat), location_id: selLoc, is_open: true, fssai_number: fssaiNum, fssai_expiry_date: fssaiExp }),
         });
         if (res.ok) { await loadAdminOverview(); await loadStores(); await uiAlert("Store approved!", "success"); }
       } else if (action === "save-meta") {
         if (selLoc !== store.location_id) {
           const nextCity = allLocations.find(l => l.id === selLoc);
-          const ok = await uiConfirm(
-            `Move "${store.store_name}" to ${nextCity ? nextCity.name_en : "the selected city"}?\nIt will disappear from ${store.location_name || "its old city"}.`,
-            "Warning: Move Store City",
-            "Yes, Move"
-          );
-          if (!ok) {
-            document.getElementById("storeLoc_" + storeId).value = store.location_id;
-            return;
-          }
+          const ok = await uiConfirm(`Move "${store.store_name}" to ${nextCity ? nextCity.name_en : "the selected city"}?`, "Warning: Move Store City", "Yes, Move");
+          if (!ok) { document.getElementById("storeLoc_" + storeId).value = store.location_id; return; }
         }
         const res = await apiFetch(`/api/admin/stores/${storeId}`, {
           method: "PUT",
-          body: JSON.stringify({
-            category_id: selCat ? Number(selCat) : null,
-            location_id: selLoc,
-            fssai_number: fssaiNum,
-            fssai_expiry_date: fssaiExp,
-          }),
+          body: JSON.stringify({ category_id: selCat ? Number(selCat) : null, location_id: selLoc, fssai_number: fssaiNum, fssai_expiry_date: fssaiExp }),
         });
         if (res.ok) { await loadStores(); await uiAlert("Store details saved!", "success"); }
       } else if (action === "toggle-open") {
@@ -1461,9 +1491,7 @@
         const np = await uiPrompt(`Enter new password for "${store.store_name}" (min 4 characters):`, "Reset Store Password", "New password", "Reset Password");
         if (np === null) return;
         if (np.trim().length < 4) return await uiAlert("Password must be at least 4 characters.", "warning");
-        const res = await apiFetch(`/api/admin/stores/${storeId}/reset-password`, {
-          method: "POST", body: JSON.stringify({ new_password: np.trim() }),
-        });
+        const res = await apiFetch(`/api/admin/stores/${storeId}/reset-password`, { method: "POST", body: JSON.stringify({ new_password: np.trim() }) });
         if (res.ok) await uiAlert("Password reset successfully!", "success");
       } else if (action === "inv") {
         openStoreInvModal(store);
@@ -1472,7 +1500,6 @@
       }
     });
 
-    // Storefront Photo Modal
     function openStorePhotoModal(store) {
       currentStorePhotoId = store.id;
       pendingStorePhotoImg = null;
@@ -1482,14 +1509,8 @@
       const curWrap = document.getElementById("storePhotoCurrentWrap");
       const curImg = document.getElementById("storePhotoCurrentImg");
       const clearBtn = document.getElementById("btnClearStorePhoto");
-      if (store.image_url) {
-        curImg.src = store.image_url;
-        curWrap.classList.remove("hidden");
-        clearBtn.classList.remove("hidden");
-      } else {
-        curWrap.classList.add("hidden");
-        clearBtn.classList.add("hidden");
-      }
+      if (store.image_url) { curImg.src = store.image_url; curWrap.classList.remove("hidden"); clearBtn.classList.remove("hidden"); }
+      else { curWrap.classList.add("hidden"); clearBtn.classList.add("hidden"); }
       openModal("modalStorePhoto");
     }
 
@@ -1504,12 +1525,7 @@
         document.getElementById("storePhotoCurrentImg").src = res.dataUrl;
         document.getElementById("storePhotoCurrentWrap").classList.remove("hidden");
         st.textContent = `Ready: ${formatKb(res.bytes)} (from ${formatKb(f.size)})`;
-      } catch (err) {
-        pendingStorePhotoImg = null;
-        e.target.value = "";
-        st.textContent = "";
-        uiAlert(err.message, "error");
-      }
+      } catch (err) { pendingStorePhotoImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
     });
 
     document.getElementById("btnSaveStorePhoto").addEventListener("click", async () => {
@@ -1522,33 +1538,26 @@
           body: JSON.stringify({ image_base64: pendingStorePhotoImg.dataUrl, image_mime: pendingStorePhotoImg.mime }),
         });
         if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Upload failed", "error"); }
-        closeModal("modalStorePhoto");
-        await loadStores();
-        uiAlert("Storefront photo saved!", "success");
+        closeModal("modalStorePhoto"); await loadStores(); uiAlert("Storefront photo saved!", "success");
       } finally { btn.disabled = false; }
     });
 
     document.getElementById("btnClearStorePhoto").addEventListener("click", async () => {
-      const ok = await uiConfirm("Remove this store's top storefront photo? The store itself stays active.", "Warning: Remove Photo", "Yes, Remove");
+      const ok = await uiConfirm("Remove this store's top storefront photo?", "Warning: Remove Photo", "Yes, Remove");
       if (!ok) return;
       const res = await apiFetch(`/api/admin/stores/${currentStorePhotoId}`, { method: "PUT", body: JSON.stringify({ clear_image: true }) });
       if (res.ok) { closeModal("modalStorePhoto"); await loadStores(); uiAlert("Storefront photo removed.", "success"); }
     });
 
-    // Store Inventory Modal
     async function openStoreInvModal(store) {
       currentInvStoreId = store.id;
       document.getElementById("modalInvTitle").textContent = `Edit Prices: ${store.store_name}`;
       document.getElementById("modalInvList").innerHTML = `<div class="empty">Loading products...</div>`;
       openModal("modalStoreInv");
-
       const res = await apiFetch(`/api/admin/stores/${store.id}/inventory`);
       const data = await res.json();
       currentInvItems = data.items || [];
-      if (!currentInvItems.length) {
-        document.getElementById("modalInvList").innerHTML = `<div class="empty">No products in this store's category yet.</div>`;
-        return;
-      }
+      if (!currentInvItems.length) { document.getElementById("modalInvList").innerHTML = `<div class="empty">No products in this store's category yet.</div>`; return; }
       document.getElementById("modalInvList").innerHTML = currentInvItems.map((it, idx) => `
         <div class="row-card" style="padding:9px;">
           <div style="font-weight:700; font-size:13px; margin-bottom:6px;">${escapeHtml(it.name_en)} ${it.name_ta ? "(" + escapeHtml(it.name_ta) + ")" : ""}</div>
@@ -1570,18 +1579,9 @@
       const unit = document.getElementById("ainv_unit_" + idx).value.trim() || "1 Pack";
       const priceVal = document.getElementById("ainv_price_" + idx).value.trim();
       const inStock = document.getElementById("ainv_stock_" + idx).checked;
-
       const res = await apiFetch(`/api/admin/stores/${currentInvStoreId}/inventory/save`, {
         method: "POST",
-        body: JSON.stringify({
-          inventory_id: it.inventory_id,
-          master_product_id: it.master_product_id,
-          custom_name_en: it.master_product_id ? "" : it.name_en,
-          custom_name_ta: it.master_product_id ? "" : it.name_ta,
-          unit,
-          price: priceVal === "" ? null : parseFloat(priceVal),
-          in_stock: inStock,
-        }),
+        body: JSON.stringify({ inventory_id: it.inventory_id, master_product_id: it.master_product_id, custom_name_en: it.master_product_id ? "" : it.name_en, custom_name_ta: it.master_product_id ? "" : it.name_ta, unit, price: priceVal === "" ? null : parseFloat(priceVal), in_stock: inStock }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return uiAlert(data.detail || "Save failed", "error");
@@ -1590,9 +1590,6 @@
       setTimeout(() => { btn.textContent = "Save"; }, 1100);
     });
 
-    // ==========================================
-    // TAB 3: LOCATIONS & PER-CITY DELIVERY FEES (HIDE-ONLY)
-    // ==========================================
     document.getElementById("locEn").addEventListener("input", () => {
       if (slugManuallyEdited) return;
       const clean = document.getElementById("locEn").value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -1605,24 +1602,15 @@
       const res = await apiFetch("/api/admin/locations", {
         method: "POST",
         body: JSON.stringify({
-          name_en: document.getElementById("locEn").value,
-          name_ta: document.getElementById("locTa").value,
-          slug: document.getElementById("locSlug").value,
-          delivery_fee: parseFloat(document.getElementById("locFee").value || "20"),
-          free_delivery_above: parseFloat(document.getElementById("locFreeAbove").value || "0"),
-          display_order: parseInt(document.getElementById("locOrder").value || "0"),
-          is_active: document.getElementById("locActive").value === "true",
+          name_en: document.getElementById("locEn").value, name_ta: document.getElementById("locTa").value, slug: document.getElementById("locSlug").value,
+          delivery_fee: parseFloat(document.getElementById("locFee").value || "20"), free_delivery_above: parseFloat(document.getElementById("locFreeAbove").value || "0"),
+          display_order: parseInt(document.getElementById("locOrder").value || "0"), is_active: document.getElementById("locActive").value === "true",
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return uiAlert(d.detail || "Could not add location.", "error");
-      e.target.reset();
-      document.getElementById("locFee").value = "20";
-      document.getElementById("locFreeAbove").value = "0";
-      document.getElementById("locOrder").value = "10";
-      slugManuallyEdited = false;
-      await loadLocations();
-      uiAlert(`Location added! Live URL will be /${d.slug}`, "success");
+      e.target.reset(); document.getElementById("locFee").value = "20"; document.getElementById("locFreeAbove").value = "0"; document.getElementById("locOrder").value = "10";
+      slugManuallyEdited = false; await loadLocations(); uiAlert(`Location added! Live URL will be /${d.slug}`, "success");
     });
 
     async function loadLocations() {
@@ -1630,35 +1618,15 @@
       const data = await res.json();
       allLocations = data.locations || [];
       syncLocationSelectors();
-
-      const box = document.getElementById("adminLocationList");
-      box.innerHTML = allLocations.map(l => `
+      document.getElementById("adminLocationList").innerHTML = allLocations.map(l => `
         <div class="row-card">
           <div class="form-grid" style="align-items:end;">
-            <div class="form-group" style="margin:0;">
-              <label>English Name</label>
-              <input type="text" id="l_en_${l.id}" value="${escapeHtml(l.name_en)}" />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Tamil Name</label>
-              <input type="text" id="l_ta_${l.id}" value="${escapeHtml(l.name_ta || '')}" />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>URL Slug (/${escapeHtml(l.slug)})</label>
-              <input type="text" id="l_slug_${l.id}" value="${escapeHtml(l.slug)}" />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Delivery Fee (₹)</label>
-              <input type="number" step="1" min="0" id="l_fee_${l.id}" value="${l.delivery_fee}" />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Free Delivery Above (₹)</label>
-              <input type="number" step="1" min="0" id="l_free_${l.id}" value="${l.free_delivery_above ?? 0}" />
-            </div>
-            <div class="form-group" style="margin:0;">
-              <label>Order</label>
-              <input type="number" id="l_ord_${l.id}" value="${l.display_order}" />
-            </div>
+            <div class="form-group" style="margin:0;"><label>English Name</label><input type="text" id="l_en_${l.id}" value="${escapeHtml(l.name_en)}" /></div>
+            <div class="form-group" style="margin:0;"><label>Tamil Name</label><input type="text" id="l_ta_${l.id}" value="${escapeHtml(l.name_ta || '')}" /></div>
+            <div class="form-group" style="margin:0;"><label>URL Slug (/${escapeHtml(l.slug)})</label><input type="text" id="l_slug_${l.id}" value="${escapeHtml(l.slug)}" /></div>
+            <div class="form-group" style="margin:0;"><label>Delivery Fee (₹)</label><input type="number" step="1" min="0" id="l_fee_${l.id}" value="${l.delivery_fee}" /></div>
+            <div class="form-group" style="margin:0;"><label>Free Delivery Above (₹)</label><input type="number" step="1" min="0" id="l_free_${l.id}" value="${l.free_delivery_above ?? 0}" /></div>
+            <div class="form-group" style="margin:0;"><label>Order</label><input type="number" id="l_ord_${l.id}" value="${l.display_order}" /></div>
           </div>
           <div class="actions-row" style="justify-content:space-between;">
             <div style="display:flex; gap:6px; align-items:center;">
@@ -1682,67 +1650,47 @@
       const id = Number((saveBtn || togBtn).dataset.locSave || (saveBtn || togBtn).dataset.locToggle);
       const loc = allLocations.find(x => x.id === id);
       if (!loc) return;
-
       const payload = {
-        name_en: document.getElementById("l_en_" + id).value.trim(),
-        name_ta: document.getElementById("l_ta_" + id).value.trim(),
-        slug: document.getElementById("l_slug_" + id).value.trim(),
-        delivery_fee: parseFloat(document.getElementById("l_fee_" + id).value || "0"),
-        free_delivery_above: parseFloat(document.getElementById("l_free_" + id).value || "0"),
-        display_order: parseInt(document.getElementById("l_ord_" + id).value || "0"),
+        name_en: document.getElementById("l_en_" + id).value.trim(), name_ta: document.getElementById("l_ta_" + id).value.trim(),
+        slug: document.getElementById("l_slug_" + id).value.trim(), delivery_fee: parseFloat(document.getElementById("l_fee_" + id).value || "0"),
+        free_delivery_above: parseFloat(document.getElementById("l_free_" + id).value || "0"), display_order: parseInt(document.getElementById("l_ord_" + id).value || "0"),
         is_active: togBtn ? !loc.is_active : loc.is_active,
       };
       const res = await apiFetch(`/api/admin/locations/${id}`, { method: "PUT", body: JSON.stringify(payload) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return uiAlert(d.detail || "Update failed", "error");
-      await loadLocations();
-      uiAlert(togBtn ? (payload.is_active ? "City activated!" : "City hidden.") : "City & delivery fee saved!", "success");
+      await loadLocations(); uiAlert(togBtn ? (payload.is_active ? "City activated!" : "City hidden.") : "City & delivery fee saved!", "success");
     });
 
-    // ==========================================
-    // TAB 4: CATEGORIES (HIDE-ONLY)
-    // ==========================================
     document.getElementById("catFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) { pendingCatImg = null; return; }
-      const st = document.getElementById("catFileStatus");
-      st.textContent = "Compressing...";
-      try {
-        pendingCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" });
-        st.textContent = `Ready: ${formatKb(pendingCatImg.bytes)}`;
-      } catch (err) { pendingCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
+      const st = document.getElementById("catFileStatus"); st.textContent = "Compressing...";
+      try { pendingCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" }); st.textContent = `Ready: ${formatKb(pendingCatImg.bytes)}`; }
+      catch (err) { pendingCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
     });
 
     document.getElementById("editCatFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) { pendingEditCatImg = null; return; }
-      const st = document.getElementById("editCatFileStatus");
-      st.textContent = "Compressing...";
-      try {
-        pendingEditCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" });
-        st.textContent = `Ready: ${formatKb(pendingEditCatImg.bytes)}`;
-      } catch (err) { pendingEditCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
+      const st = document.getElementById("editCatFileStatus"); st.textContent = "Compressing...";
+      try { pendingEditCatImg = await compressImage(f, { maxDims: [600, 480, 360], maxBytes: 76 * 1024, label: "Category photo" }); st.textContent = `Ready: ${formatKb(pendingEditCatImg.bytes)}`; }
+      catch (err) { pendingEditCatImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
     });
 
     async function loadCategories() {
       const res = await apiFetch("/api/admin/categories");
       const data = await res.json();
       allCategories = data.categories || [];
-
       const optHtml = allCategories.map(c => `<option value="${c.id}">${escapeHtml(c.name_en)}</option>`).join("");
       document.getElementById("mpCategory").innerHTML = optHtml;
       document.getElementById("editProdCat").innerHTML = optHtml;
       document.getElementById("prodCatFilter").innerHTML = `<option value="all">All Categories</option>` + optHtml;
-
       document.getElementById("adminCatList").innerHTML = allCategories.map(c => `
         <div class="row-card row-flex" style="align-items:center;">
           <div style="display:flex; align-items:center; gap:10px;">
             ${c.image_url ? `<img class="cat-thumb" src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.name_en)}" />` : `<div class="prod-mini-mono">${escapeHtml(monogram(c.name_en))}</div>`}
-            <div>
-              <strong>${escapeHtml(c.name_en)}</strong>
-              <div style="font-size:12px; color:var(--muted);">${escapeHtml(c.name_ta || '')} • Order: ${c.display_order}</div>
-              <span class="badge ${c.is_active ? 'badge-green' : 'badge-gray'}">${c.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
-            </div>
+            <div><strong>${escapeHtml(c.name_en)}</strong><div style="font-size:12px; color:var(--muted);">${escapeHtml(c.name_ta || '')} • Order: ${c.display_order}</div><span class="badge ${c.is_active ? 'badge-green' : 'badge-gray'}">${c.is_active ? 'ACTIVE' : 'HIDDEN'}</span></div>
           </div>
           <div style="display:flex; gap:7px;">
             <button type="button" class="btn btn-blue" data-cat-edit="${c.id}">Edit</button>
@@ -1757,19 +1705,15 @@
       const res = await apiFetch("/api/admin/categories", {
         method: "POST",
         body: JSON.stringify({
-          name_en: document.getElementById("catEn").value,
-          name_ta: document.getElementById("catTa").value,
-          display_order: parseInt(document.getElementById("catOrder").value || "0"),
-          is_active: document.getElementById("catActive").value === "true",
+          name_en: document.getElementById("catEn").value, name_ta: document.getElementById("catTa").value,
+          display_order: parseInt(document.getElementById("catOrder").value || "0"), is_active: document.getElementById("catActive").value === "true",
           image_url: pendingCatImg ? "" : document.getElementById("catImg").value.trim(),
-          image_base64: pendingCatImg ? pendingCatImg.dataUrl : null,
-          image_mime: pendingCatImg ? pendingCatImg.mime : null,
+          image_base64: pendingCatImg ? pendingCatImg.dataUrl : null, image_mime: pendingCatImg ? pendingCatImg.mime : null,
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return uiAlert(d.detail || "Failed", "error");
-      e.target.reset(); pendingCatImg = null; document.getElementById("catFileStatus").textContent = "";
-      loadCategories();
+      e.target.reset(); pendingCatImg = null; document.getElementById("catFileStatus").textContent = ""; loadCategories();
     });
 
     document.getElementById("adminCatList").addEventListener("click", async (e) => {
@@ -1779,22 +1723,14 @@
         const c = allCategories.find(x => x.id === Number(editBtn.dataset.catEdit));
         if (!c) return;
         pendingEditCatImg = null;
-        document.getElementById("editCatId").value = c.id;
-        document.getElementById("editCatEn").value = c.name_en;
-        document.getElementById("editCatTa").value = c.name_ta || "";
-        document.getElementById("editCatOrder").value = c.display_order || 0;
-        document.getElementById("editCatActive").value = c.is_active ? "true" : "false";
-        document.getElementById("editCatImg").value = "";
-        document.getElementById("editCatFile").value = "";
-        document.getElementById("editCatFileStatus").textContent = "";
+        document.getElementById("editCatId").value = c.id; document.getElementById("editCatEn").value = c.name_en; document.getElementById("editCatTa").value = c.name_ta || "";
+        document.getElementById("editCatOrder").value = c.display_order || 0; document.getElementById("editCatActive").value = c.is_active ? "true" : "false";
+        document.getElementById("editCatImg").value = ""; document.getElementById("editCatFile").value = ""; document.getElementById("editCatFileStatus").textContent = "";
         openModal("modalEditCat");
       } else if (togBtn) {
         const c = allCategories.find(x => x.id === Number(togBtn.dataset.catToggle));
         if (!c) return;
-        await apiFetch(`/api/admin/categories/${c.id}`, {
-          method: "PUT",
-          body: JSON.stringify({ name_en: c.name_en, name_ta: c.name_ta, display_order: c.display_order || 0, is_active: !c.is_active }),
-        });
+        await apiFetch(`/api/admin/categories/${c.id}`, { method: "PUT", body: JSON.stringify({ name_en: c.name_en, name_ta: c.name_ta, display_order: c.display_order || 0, is_active: !c.is_active }) });
         loadCategories();
       }
     });
@@ -1802,62 +1738,37 @@
     document.getElementById("editCatForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("editCatId").value;
-      const body = {
-        name_en: document.getElementById("editCatEn").value,
-        name_ta: document.getElementById("editCatTa").value,
-        display_order: parseInt(document.getElementById("editCatOrder").value || "0"),
-        is_active: document.getElementById("editCatActive").value === "true",
-      };
-      if (pendingEditCatImg) {
-        body.image_base64 = pendingEditCatImg.dataUrl;
-        body.image_mime = pendingEditCatImg.mime;
-      } else if (document.getElementById("editCatImg").value.trim()) {
-        body.image_url = document.getElementById("editCatImg").value.trim();
-      }
+      const body = { name_en: document.getElementById("editCatEn").value, name_ta: document.getElementById("editCatTa").value, display_order: parseInt(document.getElementById("editCatOrder").value || "0"), is_active: document.getElementById("editCatActive").value === "true" };
+      if (pendingEditCatImg) { body.image_base64 = pendingEditCatImg.dataUrl; body.image_mime = pendingEditCatImg.mime; }
+      else if (document.getElementById("editCatImg").value.trim()) { body.image_url = document.getElementById("editCatImg").value.trim(); }
       const res = await apiFetch(`/api/admin/categories/${id}`, { method: "PUT", body: JSON.stringify(body) });
       if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Failed", "error"); }
-      closeModal("modalEditCat");
-      loadCategories();
+      closeModal("modalEditCat"); loadCategories();
     });
 
-    // ==========================================
-    // TAB 5: MASTER CATALOG (HIDE + DELETE + THUMBNAILS)
-    // ==========================================
     document.getElementById("mpFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) { pendingMpImg = null; return; }
-      const st = document.getElementById("mpFileStatus");
-      st.textContent = "Compressing...";
+      const st = document.getElementById("mpFileStatus"); st.textContent = "Compressing...";
       try {
         pendingMpImg = await compressImage(f, { maxDims: [220, 180, 150], maxBytes: 36 * 1024, label: "Product thumbnail" });
-        document.getElementById("mpPreviewImg").src = pendingMpImg.dataUrl;
-        document.getElementById("mpPreviewImg").classList.remove("hidden");
-        document.getElementById("mpClearFileBtn").classList.remove("hidden");
-        st.textContent = `Ready: ${formatKb(pendingMpImg.bytes)}`;
-      } catch (err) {
-        pendingMpImg = null; e.target.value = ""; st.textContent = "";
-        uiAlert(err.message, "error");
-      }
+        document.getElementById("mpPreviewImg").src = pendingMpImg.dataUrl; document.getElementById("mpPreviewImg").classList.remove("hidden");
+        document.getElementById("mpClearFileBtn").classList.remove("hidden"); st.textContent = `Ready: ${formatKb(pendingMpImg.bytes)}`;
+      } catch (err) { pendingMpImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
     });
     document.getElementById("mpClearFileBtn").addEventListener("click", () => {
-      pendingMpImg = null;
-      document.getElementById("mpFile").value = "";
-      document.getElementById("mpPreviewImg").classList.add("hidden");
-      document.getElementById("mpClearFileBtn").classList.add("hidden");
-      document.getElementById("mpFileStatus").textContent = "";
+      pendingMpImg = null; document.getElementById("mpFile").value = ""; document.getElementById("mpPreviewImg").classList.add("hidden");
+      document.getElementById("mpClearFileBtn").classList.add("hidden"); document.getElementById("mpFileStatus").textContent = "";
     });
 
     document.getElementById("editProdFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) { pendingEditProdImg = null; return; }
-      const st = document.getElementById("editProdFileStatus");
-      st.textContent = "Compressing...";
+      const st = document.getElementById("editProdFileStatus"); st.textContent = "Compressing...";
       try {
         pendingEditProdImg = await compressImage(f, { maxDims: [220, 180, 150], maxBytes: 36 * 1024, label: "Product thumbnail" });
-        document.getElementById("editProdCurImg").src = pendingEditProdImg.dataUrl;
-        document.getElementById("editProdCurImg").classList.remove("hidden");
-        document.getElementById("editProdCurMono").classList.add("hidden");
-        st.textContent = `Ready: ${formatKb(pendingEditProdImg.bytes)}`;
+        document.getElementById("editProdCurImg").src = pendingEditProdImg.dataUrl; document.getElementById("editProdCurImg").classList.remove("hidden");
+        document.getElementById("editProdCurMono").classList.add("hidden"); st.textContent = `Ready: ${formatKb(pendingEditProdImg.bytes)}`;
       } catch (err) { pendingEditProdImg = null; e.target.value = ""; st.textContent = ""; uiAlert(err.message, "error"); }
     });
 
@@ -1866,26 +1777,20 @@
       const res = await apiFetch("/api/admin/master-products", {
         method: "POST",
         body: JSON.stringify({
-          category_id: Number(document.getElementById("mpCategory").value),
-          name_en: document.getElementById("mpEn").value,
-          name_ta: document.getElementById("mpTa").value,
-          default_unit: document.getElementById("mpUnit").value,
-          image_base64: pendingMpImg ? pendingMpImg.dataUrl : null,
-          image_mime: pendingMpImg ? pendingMpImg.mime : null,
+          category_id: Number(document.getElementById("mpCategory").value), name_en: document.getElementById("mpEn").value,
+          name_ta: document.getElementById("mpTa").value, default_unit: document.getElementById("mpUnit").value,
+          image_base64: pendingMpImg ? pendingMpImg.dataUrl : null, image_mime: pendingMpImg ? pendingMpImg.mime : null,
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return uiAlert(d.detail || "Failed", "error");
-      e.target.reset();
-      document.getElementById("mpClearFileBtn").click();
-      loadMasterProducts();
+      e.target.reset(); document.getElementById("mpClearFileBtn").click(); loadMasterProducts();
     });
 
     document.getElementById("prodSearchInput").addEventListener("input", renderApprovedProducts);
     document.getElementById("prodCatFilter").addEventListener("change", renderApprovedProducts);
     document.getElementById("prodPhotoFilterPills").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-pflt]");
-      if (!btn) return;
+      const btn = e.target.closest("[data-pflt]"); if (!btn) return;
       prodPhotoFilter = btn.dataset.pflt;
       document.querySelectorAll("#prodPhotoFilterPills .filter-pill").forEach(b => b.classList.toggle("active", b.dataset.pflt === prodPhotoFilter));
       renderApprovedProducts();
@@ -1895,21 +1800,12 @@
       const res = await apiFetch("/api/admin/master-products");
       const data = await res.json();
       allProducts = data.products || [];
-
       const pending = allProducts.filter(p => !p.is_approved);
       document.getElementById("pendingProdList").innerHTML = pending.length
         ? pending.map(p => `
             <div class="row-card row-flex" style="align-items:center;">
-              <div>
-                <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `(${escapeHtml(p.name_ta)})` : ""}
-                <div style="font-size:12px; color:var(--muted);">
-                  ${escapeHtml(p.category_name || '')} • ${escapeHtml(p.default_unit)} • From: <b>${escapeHtml(p.submitted_by_store || 'Shop')}</b>
-                </div>
-              </div>
-              <div style="display:flex; gap:7px;">
-                <button type="button" class="btn btn-primary" data-mp-approve="${p.id}">✓ Approve</button>
-                <button type="button" class="btn btn-danger" data-mp-delete="${p.id}">Reject / Delete</button>
-              </div>
+              <div><strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `(${escapeHtml(p.name_ta)})` : ""}<div style="font-size:12px; color:var(--muted);">${escapeHtml(p.category_name || '')} • ${escapeHtml(p.default_unit)} • From: <b>${escapeHtml(p.submitted_by_store || 'Shop')}</b></div></div>
+              <div style="display:flex; gap:7px;"><button type="button" class="btn btn-primary" data-mp-approve="${p.id}">✓ Approve</button><button type="button" class="btn btn-danger" data-mp-delete="${p.id}">Reject / Delete</button></div>
             </div>
           `).join("")
         : `<div class="empty">No pending custom products.</div>`;
@@ -1932,14 +1828,7 @@
             <div class="row-card row-flex" style="align-items:center; padding:9px 11px;">
               <div style="display:flex; align-items:center; gap:10px;">
                 ${p.image_url ? `<img class="prod-mini-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" alt="${escapeHtml(p.name_en)}" />` : `<div class="prod-mini-mono">${escapeHtml(monogram(p.name_en))}</div>`}
-                <div>
-                  <strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `<span style="color:var(--muted); font-size:12px;">(${escapeHtml(p.name_ta)})</span>` : ""}
-                  <div style="margin-top:2px;">
-                    <span class="badge badge-gray">${escapeHtml(p.category_name || '')}</span>
-                    <span style="font-size:11.5px; color:var(--muted); margin-left:4px;">${escapeHtml(p.default_unit)}</span>
-                    ${p.is_hidden ? `<span class="badge badge-warn" style="margin-left:4px;">HIDDEN</span>` : ""}
-                  </div>
-                </div>
+                <div><strong>${escapeHtml(p.name_en)}</strong> ${p.name_ta ? `<span style="color:var(--muted); font-size:12px;">(${escapeHtml(p.name_ta)})</span>` : ""}<div style="margin-top:2px;"><span class="badge badge-gray">${escapeHtml(p.category_name || '')}</span><span style="font-size:11.5px; color:var(--muted); margin-left:4px;">${escapeHtml(p.default_unit)}</span>${p.is_hidden ? `<span class="badge badge-warn" style="margin-left:4px;">HIDDEN</span>` : ""}</div></div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-blue" data-mp-edit="${p.id}">Edit / Photo</button>
@@ -1956,44 +1845,21 @@
       const delBtn = e.target.closest("[data-mp-delete]");
       const editBtn = e.target.closest("[data-mp-edit]");
       const togBtn = e.target.closest("[data-mp-toggle]");
-
-      if (appBtn) {
-        await apiFetch(`/api/admin/master-products/${appBtn.dataset.mpApprove}/approve`, { method: "POST" });
-        loadMasterProducts();
-      } else if (delBtn) {
-        const id = Number(delBtn.dataset.mpDelete);
-        const p = allProducts.find(x => x.id === id);
-        const ok = await uiConfirm(`Delete "${p ? p.name_en : "this product"}" from Master Catalog and linked store lists?`, "Warning: Delete Product", "Yes, Delete");
-        if (!ok) return;
-        await apiFetch(`/api/admin/master-products/${id}`, { method: "DELETE" });
-        loadMasterProducts();
+      if (appBtn) { await apiFetch(`/api/admin/master-products/${appBtn.dataset.mpApprove}/approve`, { method: "POST" }); loadMasterProducts(); }
+      else if (delBtn) {
+        const id = Number(delBtn.dataset.mpDelete); const p = allProducts.find(x => x.id === id);
+        if (!(await uiConfirm(`Delete "${p ? p.name_en : "this product"}"?`, "Warning: Delete Product", "Yes, Delete"))) return;
+        await apiFetch(`/api/admin/master-products/${id}`, { method: "DELETE" }); loadMasterProducts();
       } else if (togBtn) {
-        const p = allProducts.find(x => x.id === Number(togBtn.dataset.mpToggle));
-        if (!p) return;
-        await apiFetch(`/api/admin/master-products/${p.id}`, { method: "PUT", body: JSON.stringify({ is_hidden: !p.is_hidden }) });
-        loadMasterProducts();
+        const p = allProducts.find(x => x.id === Number(togBtn.dataset.mpToggle)); if (!p) return;
+        await apiFetch(`/api/admin/master-products/${p.id}`, { method: "PUT", body: JSON.stringify({ is_hidden: !p.is_hidden }) }); loadMasterProducts();
       } else if (editBtn) {
-        const p = allProducts.find(x => x.id === Number(editBtn.dataset.mpEdit));
-        if (!p) return;
-        pendingEditProdImg = null;
-        document.getElementById("editProdId").value = p.id;
-        document.getElementById("editProdCat").value = p.category_id;
-        document.getElementById("editProdEn").value = p.name_en;
-        document.getElementById("editProdTa").value = p.name_ta || "";
-        document.getElementById("editProdUnit").value = p.default_unit || "";
-        document.getElementById("editProdFile").value = "";
-        document.getElementById("editProdFileStatus").textContent = "";
-        if (p.image_url) {
-          document.getElementById("editProdCurImg").src = p.image_url;
-          document.getElementById("editProdCurImg").classList.remove("hidden");
-          document.getElementById("editProdCurMono").classList.add("hidden");
-          document.getElementById("btnClearProdPhoto").classList.remove("hidden");
-        } else {
-          document.getElementById("editProdCurImg").classList.add("hidden");
-          document.getElementById("editProdCurMono").textContent = monogram(p.name_en);
-          document.getElementById("editProdCurMono").classList.remove("hidden");
-          document.getElementById("btnClearProdPhoto").classList.add("hidden");
-        }
+        const p = allProducts.find(x => x.id === Number(editBtn.dataset.mpEdit)); if (!p) return;
+        pendingEditProdImg = null; document.getElementById("editProdId").value = p.id; document.getElementById("editProdCat").value = p.category_id;
+        document.getElementById("editProdEn").value = p.name_en; document.getElementById("editProdTa").value = p.name_ta || "";
+        document.getElementById("editProdUnit").value = p.default_unit || ""; document.getElementById("editProdFile").value = ""; document.getElementById("editProdFileStatus").textContent = "";
+        if (p.image_url) { document.getElementById("editProdCurImg").src = p.image_url; document.getElementById("editProdCurImg").classList.remove("hidden"); document.getElementById("editProdCurMono").classList.add("hidden"); document.getElementById("btnClearProdPhoto").classList.remove("hidden"); }
+        else { document.getElementById("editProdCurImg").classList.add("hidden"); document.getElementById("editProdCurMono").textContent = monogram(p.name_en); document.getElementById("editProdCurMono").classList.remove("hidden"); document.getElementById("btnClearProdPhoto").classList.add("hidden"); }
         openModal("modalEditProd");
       }
     });
@@ -2001,50 +1867,35 @@
     document.getElementById("editProdForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("editProdId").value;
-      const body = {
-        category_id: Number(document.getElementById("editProdCat").value),
-        name_en: document.getElementById("editProdEn").value,
-        name_ta: document.getElementById("editProdTa").value,
-        default_unit: document.getElementById("editProdUnit").value,
-      };
+      const body = { category_id: Number(document.getElementById("editProdCat").value), name_en: document.getElementById("editProdEn").value, name_ta: document.getElementById("editProdTa").value, default_unit: document.getElementById("editProdUnit").value };
       if (pendingEditProdImg) { body.image_base64 = pendingEditProdImg.dataUrl; body.image_mime = pendingEditProdImg.mime; }
       const res = await apiFetch(`/api/admin/master-products/${id}`, { method: "PUT", body: JSON.stringify(body) });
       if (!res.ok) { const d = await res.json().catch(() => ({})); return uiAlert(d.detail || "Failed", "error"); }
-      closeModal("modalEditProd");
-      loadMasterProducts();
+      closeModal("modalEditProd"); loadMasterProducts();
     });
 
     document.getElementById("btnClearProdPhoto").addEventListener("click", async () => {
-      const ok = await uiConfirm("Remove this product's thumbnail photo? It will fall back to its first-letter box.", "Warning: Remove Photo", "Yes, Remove");
-      if (!ok) return;
+      if (!(await uiConfirm("Remove this product's thumbnail photo?", "Warning: Remove Photo", "Yes, Remove"))) return;
       const id = document.getElementById("editProdId").value;
       const res = await apiFetch(`/api/admin/master-products/${id}`, { method: "PUT", body: JSON.stringify({ clear_image: true }) });
       if (res.ok) { closeModal("modalEditProd"); loadMasterProducts(); }
     });
 
-    // ==========================================
-    // TAB 6: MULTI-CITY AD BANNERS
-    // ==========================================
     function clearAdFormPhoto() {
-      pendingAdImg = null;
-      document.getElementById("adFile").value = "";
-      document.getElementById("adPreviewWrap").classList.add("hidden");
-      document.getElementById("adClearFileBtn").classList.add("hidden");
-      document.getElementById("adFileStatus").textContent = "Supports JPG, PNG, or WebP (max 5 MB picked).";
+      pendingAdImg = null; document.getElementById("adFile").value = ""; document.getElementById("adPreviewWrap").classList.add("hidden");
+      document.getElementById("adClearFileBtn").classList.add("hidden"); document.getElementById("adFileStatus").textContent = "Supports JPG, PNG, WebP, or animated GIF (max 5 MB picked).";
     }
     document.getElementById("adClearFileBtn").addEventListener("click", clearAdFormPhoto);
 
     document.getElementById("adFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) { clearAdFormPhoto(); return; }
-      const st = document.getElementById("adFileStatus");
-      st.textContent = "Compressing...";
+      const st = document.getElementById("adFileStatus"); st.textContent = f.type === "image/gif" ? "Attaching animated GIF..." : "Compressing...";
       try {
         pendingAdImg = await compressImage(f, { maxDims: [1000, 800, 640], maxBytes: 240 * 1024, label: "Ad banner" });
-        document.getElementById("adPreviewImg").src = pendingAdImg.dataUrl;
-        document.getElementById("adPreviewWrap").classList.remove("hidden");
+        document.getElementById("adPreviewImg").src = pendingAdImg.dataUrl; document.getElementById("adPreviewWrap").classList.remove("hidden");
         document.getElementById("adClearFileBtn").classList.remove("hidden");
-        st.textContent = `Ready: ${formatKb(pendingAdImg.bytes)} (from ${formatKb(f.size)})`;
+        st.textContent = pendingAdImg.isGif ? `GIF ready (${formatKb(pendingAdImg.bytes)}) — animation kept` : `Ready: ${formatKb(pendingAdImg.bytes)} (from ${formatKb(f.size)})`;
       } catch (err) { clearAdFormPhoto(); uiAlert(err.message, "error"); }
     });
 
@@ -2058,39 +1909,25 @@
     document.getElementById("addAdForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const target = readAdCities("adCityChecks");
-      if (!target.all_locations && !target.location_ids.length) {
-        return uiAlert("Pick at least one city or check 'All Cities'.", "warning");
-      }
+      if (!target.all_locations && !target.location_ids.length) return uiAlert("Pick at least one city or check 'All Cities'.", "warning");
       const imageUrl = document.getElementById("adImg").value.trim();
-      if (!pendingAdImg && !imageUrl) return uiAlert("Attach a banner photo or paste an image URL.", "warning");
-
+      if (!pendingAdImg && !imageUrl) return uiAlert("Attach a banner photo/GIF or paste an image/GIF URL.", "warning");
       const redirectVal = document.getElementById("adRedirectStore").value;
-      const btn = document.getElementById("btnPublishAd");
-      btn.disabled = true;
+      const btn = document.getElementById("btnPublishAd"); btn.disabled = true;
       try {
         const res = await apiFetch("/api/admin/ads", {
           method: "POST",
           body: JSON.stringify({
-            title: document.getElementById("adTitle").value,
-            display_order: parseInt(document.getElementById("adOrder").value || "0"),
-            ad_style: document.getElementById("adStyle").value || "wave",
-            redirect_store_id: redirectVal ? Number(redirectVal) : null,
-            image_url: pendingAdImg ? "" : imageUrl,
-            image_base64: pendingAdImg ? pendingAdImg.dataUrl : null,
-            image_mime: pendingAdImg ? pendingAdImg.mime : null,
-            is_active: true,
-            ...target,
+            title: document.getElementById("adTitle").value, display_order: parseInt(document.getElementById("adOrder").value || "0"),
+            ad_style: document.getElementById("adStyle").value || "wave", redirect_store_id: redirectVal ? Number(redirectVal) : null,
+            image_url: pendingAdImg ? "" : imageUrl, image_base64: pendingAdImg ? pendingAdImg.dataUrl : null, image_mime: pendingAdImg ? pendingAdImg.mime : null,
+            is_active: true, ...target,
           }),
         });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) return uiAlert(d.detail || "Upload failed", "error");
-        e.target.reset();
-        document.getElementById("adStyle").value = "wave";
-        document.getElementById("adRedirectStore").value = "";
-        clearAdFormPhoto();
-        renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
-        await loadAds();
-        uiAlert("Ad banner published!", "success");
+        e.target.reset(); document.getElementById("adStyle").value = "wave"; document.getElementById("adRedirectStore").value = "";
+        clearAdFormPhoto(); renderAdCityCheckboxes("adCityChecks", "adCity", true, []); await loadAds(); uiAlert("Ad banner published!", "success");
       } finally { btn.disabled = false; }
     });
 
@@ -2101,22 +1938,13 @@
       const locNameMap = new Map(allLocations.map(l => [l.id, l.name_en]));
       document.getElementById("adminAdList").innerHTML = allAds.length
         ? allAds.map(a => {
-            const tags = a.all_locations
-              ? `<span class="badge badge-green">All Cities</span>`
-              : (a.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
-            const redirTag = a.redirect_store_name
-              ? `<span class="badge badge-warn">→ ${escapeHtml(a.redirect_store_name)}</span>`
-              : `<span class="badge badge-gray">No redirect</span>`;
+            const tags = a.all_locations ? `<span class="badge badge-green">All Cities</span>` : (a.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
+            const redirTag = a.redirect_store_name ? `<span class="badge badge-warn">→ ${escapeHtml(a.redirect_store_name)}</span>` : `<span class="badge badge-gray">No redirect</span>`;
             return `
               <div class="row-card row-flex" style="align-items:center;">
                 <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                   <img class="ad-thumb" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.title || 'Ad')}" />
-                  <div>
-                    <strong>${escapeHtml(a.title || 'Ad Banner')}</strong>
-                    <span class="badge ${a.is_active ? 'badge-green' : 'badge-gray'}" style="margin-left:5px;">${a.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
-                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order} • ${escapeHtml(adStyleLabel(a.ad_style))}</div>
-                    <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags} ${redirTag}</div>
-                  </div>
+                  <div><strong>${escapeHtml(a.title || 'Ad Banner')}</strong><span class="badge ${a.is_active ? 'badge-green' : 'badge-gray'}" style="margin-left:5px;">${a.is_active ? 'ACTIVE' : 'HIDDEN'}</span><div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order} • ${escapeHtml(adStyleLabel(a.ad_style))}</div><div style="display:flex; gap:4px; flex-wrap:wrap;">${tags} ${redirTag}</div></div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit</button>
@@ -2129,30 +1957,20 @@
     }
 
     document.getElementById("adminAdList").addEventListener("click", async (e) => {
-      const editBtn = e.target.closest("[data-ad-edit]");
-      const togBtn = e.target.closest("[data-ad-toggle]");
-      const delBtn = e.target.closest("[data-ad-delete]");
+      const editBtn = e.target.closest("[data-ad-edit]"); const togBtn = e.target.closest("[data-ad-toggle]"); const delBtn = e.target.closest("[data-ad-delete]");
       if (editBtn) {
-        const a = allAds.find(x => x.id === Number(editBtn.dataset.adEdit));
-        if (!a) return;
+        const a = allAds.find(x => x.id === Number(editBtn.dataset.adEdit)); if (!a) return;
         syncAdStoreDropdowns("", a.redirect_store_id || "");
-        document.getElementById("editAdId").value = a.id;
-        document.getElementById("editAdTitle").value = a.title || "";
-        document.getElementById("editAdOrder").value = a.display_order || 0;
-        document.getElementById("editAdActive").value = a.is_active ? "true" : "false";
+        document.getElementById("editAdId").value = a.id; document.getElementById("editAdTitle").value = a.title || "";
+        document.getElementById("editAdOrder").value = a.display_order || 0; document.getElementById("editAdActive").value = a.is_active ? "true" : "false";
         document.getElementById("editAdStyle").value = a.ad_style || "wave";
-        renderAdCityCheckboxes("editAdCityChecks", "editAdCity", a.all_locations, a.location_ids);
-        openModal("modalEditAd");
+        renderAdCityCheckboxes("editAdCityChecks", "editAdCity", a.all_locations, a.location_ids); openModal("modalEditAd");
       } else if (togBtn) {
-        const a = allAds.find(x => x.id === Number(togBtn.dataset.adToggle));
-        if (!a) return;
-        await apiFetch(`/api/admin/ads/${a.id}`, { method: "PUT", body: JSON.stringify({ is_active: !a.is_active }) });
-        loadAds();
+        const a = allAds.find(x => x.id === Number(togBtn.dataset.adToggle)); if (!a) return;
+        await apiFetch(`/api/admin/ads/${a.id}`, { method: "PUT", body: JSON.stringify({ is_active: !a.is_active }) }); loadAds();
       } else if (delBtn) {
-        const ok = await uiConfirm("Delete this ad banner permanently (frees image storage)?", "Warning: Delete Ad", "Yes, Delete");
-        if (!ok) return;
-        await apiFetch(`/api/admin/ads/${delBtn.dataset.adDelete}`, { method: "DELETE" });
-        loadAds();
+        if (!(await uiConfirm("Delete this ad banner permanently?", "Warning: Delete Ad", "Yes, Delete"))) return;
+        await apiFetch(`/api/admin/ads/${delBtn.dataset.adDelete}`, { method: "DELETE" }); loadAds();
       }
     });
 
@@ -2160,195 +1978,73 @@
       e.preventDefault();
       const target = readAdCities("editAdCityChecks");
       if (!target.all_locations && !target.location_ids.length) return uiAlert("Select at least one city or All Cities.", "warning");
-      const id = document.getElementById("editAdId").value;
-      const redirVal = document.getElementById("editAdRedirectStore").value;
+      const id = document.getElementById("editAdId").value; const redirVal = document.getElementById("editAdRedirectStore").value;
       const res = await apiFetch(`/api/admin/ads/${id}`, {
         method: "PUT",
-        body: JSON.stringify({
-          title: document.getElementById("editAdTitle").value,
-          display_order: parseInt(document.getElementById("editAdOrder").value || "0"),
-          is_active: document.getElementById("editAdActive").value === "true",
-          ad_style: document.getElementById("editAdStyle").value || "wave",
-          redirect_store_id: redirVal ? Number(redirVal) : null,
-          clear_redirect: !redirVal,
-          ...target,
-        }),
+        body: JSON.stringify({ title: document.getElementById("editAdTitle").value, display_order: parseInt(document.getElementById("editAdOrder").value || "0"), is_active: document.getElementById("editAdActive").value === "true", ad_style: document.getElementById("editAdStyle").value || "wave", redirect_store_id: redirVal ? Number(redirVal) : null, clear_redirect: !redirVal, ...target }),
       });
       if (res.ok) { closeModal("modalEditAd"); loadAds(); }
     });
 
-    // ==========================================
-    // TAB 7: SOS / EMERGENCY (NO WARNING ON EMERGENCY NUMBER DELETE)
-    // ==========================================
     document.getElementById("addEmergencyForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const scope = document.getElementById("emScope").value;
+      e.preventDefault(); const scope = document.getElementById("emScope").value;
       const res = await apiFetch("/api/admin/emergency", {
         method: "POST",
-        body: JSON.stringify({
-          icon: document.getElementById("emIcon").value.trim() || "📞",
-          label_en: document.getElementById("emEn").value,
-          label_ta: document.getElementById("emTa").value,
-          phone: document.getElementById("emPhone").value,
-          all_locations: scope === "all",
-          location_id: scope === "all" ? null : Number(scope),
-          display_order: parseInt(document.getElementById("emOrder").value || "0"),
-          is_active: true,
-        }),
+        body: JSON.stringify({ icon: document.getElementById("emIcon").value.trim() || "📞", label_en: document.getElementById("emEn").value, label_ta: document.getElementById("emTa").value, phone: document.getElementById("emPhone").value, all_locations: scope === "all", location_id: scope === "all" ? null : Number(scope), display_order: parseInt(document.getElementById("emOrder").value || "0"), is_active: true }),
       });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) return uiAlert(d.detail || "Failed", "error");
-      e.target.reset();
-      document.getElementById("emIcon").value = "📞";
-      document.getElementById("emOrder").value = "10";
-      loadEmergencyNumbers();
+      const d = await res.json().catch(() => ({})); if (!res.ok) return uiAlert(d.detail || "Failed", "error");
+      e.target.reset(); document.getElementById("emIcon").value = "📞"; document.getElementById("emOrder").value = "10"; loadEmergencyNumbers();
     });
 
     async function loadEmergencyNumbers() {
-      const res = await apiFetch("/api/admin/emergency");
-      const data = await res.json();
-      allEmergency = data.numbers || [];
+      const res = await apiFetch("/api/admin/emergency"); const data = await res.json(); allEmergency = data.numbers || [];
       document.getElementById("adminEmergencyList").innerHTML = allEmergency.length
         ? allEmergency.map(n => `
             <div class="row-card row-flex" style="align-items:center; padding:9px 12px;">
-              <div>
-                <strong>${escapeHtml(n.icon || "📞")} ${escapeHtml(n.label_en)}</strong>
-                ${n.label_ta ? `<span style="font-size:12px; color:var(--muted);">(${escapeHtml(n.label_ta)})</span>` : ""}
-                <div style="margin-top:3px; font-size:12.5px;">
-                  <b>${escapeHtml(n.phone)}</b> •
-                  <span class="badge ${n.all_locations ? 'badge-green' : 'badge-blue'}">${n.all_locations ? 'All Cities' : escapeHtml(n.location_name || '')}</span>
-                  ${n.is_active ? "" : `<span class="badge badge-gray">HIDDEN</span>`}
-                </div>
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-blue" data-em-edit="${n.id}">Edit</button>
-                <button type="button" class="btn btn-outline" data-em-toggle="${n.id}">${n.is_active ? 'Hide' : 'Show'}</button>
-                <button type="button" class="btn btn-danger" data-em-delete="${n.id}">Delete</button>
-              </div>
+              <div><strong>${escapeHtml(n.icon || "📞")} ${escapeHtml(n.label_en)}</strong> ${n.label_ta ? `<span style="font-size:12px; color:var(--muted);">(${escapeHtml(n.label_ta)})</span>` : ""}<div style="margin-top:3px; font-size:12.5px;"><b>${escapeHtml(n.phone)}</b> • <span class="badge ${n.all_locations ? 'badge-green' : 'badge-blue'}">${n.all_locations ? 'All Cities' : escapeHtml(n.location_name || '')}</span>${n.is_active ? "" : `<span class="badge badge-gray">HIDDEN</span>`}</div></div>
+              <div style="display:flex; gap:6px;"><button type="button" class="btn btn-blue" data-em-edit="${n.id}">Edit</button><button type="button" class="btn btn-outline" data-em-toggle="${n.id}">${n.is_active ? 'Hide' : 'Show'}</button><button type="button" class="btn btn-danger" data-em-delete="${n.id}">Delete</button></div>
             </div>
           `).join("")
         : `<div class="empty">No emergency numbers added yet.</div>`;
     }
 
     document.getElementById("adminEmergencyList").addEventListener("click", async (e) => {
-      const editBtn = e.target.closest("[data-em-edit]");
-      const togBtn = e.target.closest("[data-em-toggle]");
-      const delBtn = e.target.closest("[data-em-delete]");
+      const editBtn = e.target.closest("[data-em-edit]"); const togBtn = e.target.closest("[data-em-toggle]"); const delBtn = e.target.closest("[data-em-delete]");
       if (editBtn) {
-        const n = allEmergency.find(x => x.id === Number(editBtn.dataset.emEdit));
-        if (!n) return;
-        document.getElementById("editEmId").value = n.id;
-        document.getElementById("editEmIcon").value = n.icon || "📞";
-        document.getElementById("editEmEn").value = n.label_en;
-        document.getElementById("editEmTa").value = n.label_ta || "";
-        document.getElementById("editEmPhone").value = n.phone;
-        document.getElementById("editEmOrder").value = n.display_order || 0;
-        document.getElementById("editEmScope").value = n.all_locations ? "all" : String(n.location_id);
-        document.getElementById("editEmActive").value = n.is_active ? "true" : "false";
-        openModal("modalEditEmergency");
+        const n = allEmergency.find(x => x.id === Number(editBtn.dataset.emEdit)); if (!n) return;
+        document.getElementById("editEmId").value = n.id; document.getElementById("editEmIcon").value = n.icon || "📞"; document.getElementById("editEmEn").value = n.label_en;
+        document.getElementById("editEmTa").value = n.label_ta || ""; document.getElementById("editEmPhone").value = n.phone; document.getElementById("editEmOrder").value = n.display_order || 0;
+        document.getElementById("editEmScope").value = n.all_locations ? "all" : String(n.location_id); document.getElementById("editEmActive").value = n.is_active ? "true" : "false"; openModal("modalEditEmergency");
       } else if (togBtn) {
-        const n = allEmergency.find(x => x.id === Number(togBtn.dataset.emToggle));
-        if (!n) return;
-        await apiFetch(`/api/admin/emergency/${n.id}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            icon: n.icon, label_en: n.label_en, label_ta: n.label_ta, phone: n.phone,
-            all_locations: n.all_locations, location_id: n.location_id,
-            display_order: n.display_order, is_active: !n.is_active,
-          }),
-        });
+        const n = allEmergency.find(x => x.id === Number(togBtn.dataset.emToggle)); if (!n) return;
+        await apiFetch(`/api/admin/emergency/${n.id}`, { method: "PUT", body: JSON.stringify({ icon: n.icon, label_en: n.label_en, label_ta: n.label_ta, phone: n.phone, all_locations: n.all_locations, location_id: n.location_id, display_order: n.display_order, is_active: !n.is_active }) });
         loadEmergencyNumbers();
-      } else if (delBtn) {
-        await apiFetch(`/api/admin/emergency/${delBtn.dataset.emDelete}`, { method: "DELETE" });
-        loadEmergencyNumbers();
-      }
+      } else if (delBtn) { await apiFetch(`/api/admin/emergency/${delBtn.dataset.emDelete}`, { method: "DELETE" }); loadEmergencyNumbers(); }
     });
 
     document.getElementById("editEmForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const scope = document.getElementById("editEmScope").value;
-      const id = document.getElementById("editEmId").value;
-      const res = await apiFetch(`/api/admin/emergency/${id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          icon: document.getElementById("editEmIcon").value.trim() || "📞",
-          label_en: document.getElementById("editEmEn").value,
-          label_ta: document.getElementById("editEmTa").value,
-          phone: document.getElementById("editEmPhone").value,
-          all_locations: scope === "all",
-          location_id: scope === "all" ? null : Number(scope),
-          display_order: parseInt(document.getElementById("editEmOrder").value || "0"),
-          is_active: document.getElementById("editEmActive").value === "true",
-        }),
-      });
+      e.preventDefault(); const scope = document.getElementById("editEmScope").value; const id = document.getElementById("editEmId").value;
+      const res = await apiFetch(`/api/admin/emergency/${id}`, { method: "PUT", body: JSON.stringify({ icon: document.getElementById("editEmIcon").value.trim() || "📞", label_en: document.getElementById("editEmEn").value, label_ta: document.getElementById("editEmTa").value, phone: document.getElementById("editEmPhone").value, all_locations: scope === "all", location_id: scope === "all" ? null : Number(scope), display_order: parseInt(document.getElementById("editEmOrder").value || "0"), is_active: document.getElementById("editEmActive").value === "true" }) });
       if (res.ok) { closeModal("modalEditEmergency"); loadEmergencyNumbers(); }
     });
 
-    // Blood Requests & Donors
     async function loadBlood() {
-      const res = await apiFetch("/api/admin/blood");
-      const data = await res.json();
-      const reqs = data.requests || [];
-      const donors = data.donors || [];
-
+      const res = await apiFetch("/api/admin/blood"); const data = await res.json(); const reqs = data.requests || []; const donors = data.donors || [];
       document.getElementById("adminBloodReqList").innerHTML = reqs.length
-        ? reqs.map(r => `
-            <div class="row-card row-flex" style="border-left:4px solid var(--danger);">
-              <div>
-                <strong>${escapeHtml(r.patient_name)}</strong>
-                <span class="badge badge-red" style="margin-left:5px;">${escapeHtml(r.blood_group)}</span>
-                ${r.units ? `<span style="font-size:12px;">(${escapeHtml(r.units)})</span>` : ""}
-                <span class="badge ${r.is_active ? 'badge-warn' : 'badge-gray'}" style="margin-left:4px;">${r.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
-                <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-                  City: <b>${escapeHtml(r.hospital_city_text || r.location_name || '—')}</b> • Hospital: ${escapeHtml(r.hospital_address)} • Mobile: <b>${escapeHtml(r.mobile)}</b>
-                </div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline" data-breq-toggle="${r.id}">${r.is_active ? 'Fulfill / Hide' : 'Re-activate'}</button>
-                <button type="button" class="btn btn-danger" data-breq-delete="${r.id}">Delete</button>
-              </div>
-            </div>
-          `).join("")
+        ? reqs.map(r => `<div class="row-card row-flex" style="border-left:4px solid var(--danger);"><div><strong>${escapeHtml(r.patient_name)}</strong><span class="badge badge-red" style="margin-left:5px;">${escapeHtml(r.blood_group)}</span>${r.units ? `<span style="font-size:12px;">(${escapeHtml(r.units)})</span>` : ""}<span class="badge ${r.is_active ? 'badge-warn' : 'badge-gray'}" style="margin-left:4px;">${r.is_active ? 'ACTIVE' : 'HIDDEN'}</span><div style="font-size:12px; color:var(--muted); margin-top:4px;">City: <b>${escapeHtml(r.hospital_city_text || r.location_name || '—')}</b> • Hospital: ${escapeHtml(r.hospital_address)} • Mobile: <b>${escapeHtml(r.mobile)}</b></div></div><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-outline" data-breq-toggle="${r.id}">${r.is_active ? 'Fulfill / Hide' : 'Re-activate'}</button><button type="button" class="btn btn-danger" data-breq-delete="${r.id}">Delete</button></div></div>`).join("")
         : `<div class="empty">No urgent blood requests.</div>`;
-
       document.getElementById("adminBloodDonorList").innerHTML = donors.length
-        ? donors.map(d => `
-            <div class="row-card row-flex" style="align-items:center; padding:9px 12px;">
-              <div>
-                <span class="badge badge-red" style="margin-right:6px;">${escapeHtml(d.blood_group)}</span>
-                <strong>${escapeHtml(d.name)}</strong> • ${escapeHtml(d.mobile)}
-                ${d.location_name ? `<span class="badge badge-blue" style="margin-left:5px;">${escapeHtml(d.location_name)}</span>` : ""}
-                ${d.area_note ? `<span style="font-size:11.5px; color:var(--muted);">(${escapeHtml(d.area_note)})</span>` : ""}
-              </div>
-              <button type="button" class="btn btn-danger" data-bdonor-delete="${d.id}">Delete</button>
-            </div>
-          `).join("")
+        ? donors.map(d => `<div class="row-card row-flex" style="align-items:center; padding:9px 12px;"><div><span class="badge badge-red" style="margin-right:6px;">${escapeHtml(d.blood_group)}</span><strong>${escapeHtml(d.name)}</strong> • ${escapeHtml(d.mobile)}${d.location_name ? `<span class="badge badge-blue" style="margin-left:5px;">${escapeHtml(d.location_name)}</span>` : ""}${d.area_note ? `<span style="font-size:11.5px; color:var(--muted);">(${escapeHtml(d.area_note)})</span>` : ""}</div><button type="button" class="btn btn-danger" data-bdonor-delete="${d.id}">Delete</button></div>`).join("")
         : `<div class="empty">No blood donors registered yet.</div>`;
     }
 
     document.getElementById("view-emergency").addEventListener("click", async (e) => {
-      const tBtn = e.target.closest("[data-breq-toggle]");
-      const dReq = e.target.closest("[data-breq-delete]");
-      const dDon = e.target.closest("[data-bdonor-delete]");
-      if (tBtn) {
-        await apiFetch(`/api/admin/blood/requests/${tBtn.dataset.breqToggle}/toggle`, { method: "POST" });
-        await loadAdminOverview(); loadBlood();
-      } else if (dReq) {
-        const ok = await uiConfirm("Delete this urgent blood request?", "Warning: Delete Blood Request", "Yes, Delete");
-        if (!ok) return;
-        await apiFetch(`/api/admin/blood/requests/${dReq.dataset.breqDelete}`, { method: "DELETE" });
-        await loadAdminOverview(); loadBlood();
-      } else if (dDon) {
-        const ok = await uiConfirm("Delete this registered blood donor?", "Warning: Delete Donor", "Yes, Delete");
-        if (!ok) return;
-        await apiFetch(`/api/admin/blood/donors/${dDon.dataset.bdonorDelete}`, { method: "DELETE" });
-        loadBlood();
-      }
+      const tBtn = e.target.closest("[data-breq-toggle]"); const dReq = e.target.closest("[data-breq-delete]"); const dDon = e.target.closest("[data-bdonor-delete]");
+      if (tBtn) { await apiFetch(`/api/admin/blood/requests/${tBtn.dataset.breqToggle}/toggle`, { method: "POST" }); await loadAdminOverview(); loadBlood(); }
+      else if (dReq) { if (!(await uiConfirm("Delete this urgent blood request?", "Warning: Delete Blood Request", "Yes, Delete"))) return; await apiFetch(`/api/admin/blood/requests/${dReq.dataset.breqDelete}`, { method: "DELETE" }); await loadAdminOverview(); loadBlood(); }
+      else if (dDon) { if (!(await uiConfirm("Delete this registered blood donor?", "Warning: Delete Donor", "Yes, Delete"))) return; await apiFetch(`/api/admin/blood/donors/${dDon.dataset.bdonorDelete}`, { method: "DELETE" }); loadBlood(); }
     });
 
-    // ==========================================
-    // TAB 8: SETTINGS
-    // ==========================================
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const res = await apiFetch("/api/admin/settings", {
@@ -2375,7 +2071,6 @@
       if (res.ok) { await loadAdminOverview(); uiAlert("All settings saved live!", "success"); }
     });
 
-    // Boot (checks existing HttpOnly cookie silently)
     loadAdminOverview(true);
   </script>
 </body>
