@@ -1,12 +1,8 @@
 /* =========================================================
-   VAIGAIHUB — CUSTOMER STOREFRONT (templates/index.html)
+   CUSTOMER STOREFRONT (templates/index.html)
 ========================================================= */
 body {
-  padding-bottom: 136px;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(15, 81, 50, 0.08), transparent 42%),
-    radial-gradient(circle at 92% 14%, rgba(217, 119, 6, 0.09), transparent 38%),
-    var(--bg);
+  padding-bottom: 132px;
 }
 
 .container {
@@ -20,11 +16,9 @@ header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(15, 81, 50, 0.1);
-  padding: 10px 14px 8px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
 }
 
 .header-inner {
@@ -43,78 +37,31 @@ header {
   min-width: 0;
 }
 
-.brand-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.brand-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  object-fit: cover;
-  border: 1.5px solid rgba(217, 119, 6, 0.55);
-  box-shadow: 0 3px 8px rgba(15, 81, 50, 0.18);
-  flex-shrink: 0;
-}
-
 .brand-title {
-  font-size: 18.5px;
+  font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.02em;
   color: var(--primary);
   line-height: 1.1;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.brand-title.no-logo::before {
-  content: "〰";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--primary), #1F7A52);
-  color: #FDE68A;
-  font-size: 13px;
-  box-shadow: 0 3px 8px rgba(15, 81, 50, 0.24);
 }
 
 .loc-pill-btn {
-  margin-top: 4px;
+  margin-top: 3px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1px solid rgba(15, 81, 50, 0.22);
+  border: 1px solid #BBF7D0;
   border-radius: 99px;
-  padding: 3px 10px;
+  padding: 2px 9px;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
-  max-width: 215px;
+  max-width: 210px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-
-.loc-pill-btn:active {
-  transform: scale(0.96);
-}
-
-.header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
 }
 
 /* Header Urgent Red Alert Button */
@@ -122,10 +69,10 @@ header {
   display: none;
   align-items: center;
   gap: 5px;
-  background: linear-gradient(135deg, #DC2626, #991B1B);
+  background: var(--danger);
   color: #FFFFFF;
-  border: 1px solid rgba(254, 202, 202, 0.45);
-  padding: 7px 12px;
+  border: none;
+  padding: 7px 11px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 800;
@@ -139,20 +86,20 @@ header {
 }
 
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.52); }
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
   70% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
   100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
 }
 
-/* Slim Global Urgent Blood Ticker */
+/* Slim Global Urgent Blood Ticker (right below header, all cities) */
 .urgent-top-ticker {
-  background: linear-gradient(90deg, #991B1B, #DC2626, #B91C1C);
+  background: linear-gradient(90deg, #B91C1C, #DC2626);
   color: #FFFFFF;
   overflow: hidden;
   white-space: nowrap;
   padding: 6px 0;
   cursor: pointer;
-  border-bottom: 1px solid rgba(153, 27, 27, 0.45);
+  border-bottom: 1px solid #991B1B;
 }
 
 .urgent-top-ticker-text {
@@ -174,272 +121,22 @@ header {
   100% { transform: translateX(-100%); }
 }
 
-/* Top Store Search Bar */
-.store-search-wrap {
-  margin-top: 10px;
-  position: relative;
-}
-
-.store-search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.store-search-input {
-  width: 100%;
-  padding: 10px 36px 10px 36px;
-  border: 1.5px solid rgba(15, 81, 50, 0.2);
-  border-radius: 14px;
-  background: #FFFFFF;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-  outline: none;
-}
-
-.store-search-input:focus {
-  border-color: var(--primary);
-}
-
-.store-search-icon {
-  position: absolute;
-  left: 12px;
-  font-size: 14px;
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-.store-search-clear {
-  position: absolute;
-  right: 8px;
-  background: #F3F4F6;
-  border: none;
-  color: var(--muted);
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
-}
-
-.store-search-clear.visible {
-  display: inline-flex;
-}
-
-.store-search-results {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 45;
-  background: #FFFFFF;
-  border: 1.5px solid rgba(15, 81, 50, 0.2);
-  border-radius: 16px;
-  box-shadow: 0 14px 28px rgba(15, 81, 50, 0.16);
-  max-height: 290px;
-  overflow-y: auto;
-  display: none;
-}
-
-.store-search-results.visible {
-  display: block;
-}
-
-.store-search-item {
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.store-search-item:last-child {
-  border-bottom: none;
-}
-
-.store-search-item:hover,
-.store-search-item:active {
-  background: var(--primary-light);
-}
-
-.store-search-empty {
-  padding: 14px;
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-/* Vaigai Wave / Stacked Deck Ad Banner (Peek-a-Boo Swipe + Faded Edge + Dots Below) */
-.ad-stage {
-  margin-top: 12px;
-  position: relative;
-}
-
-.ad-stage::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: -14px;
-  width: 46px;
-  height: calc(100% - 24px);
-  background: linear-gradient(to left, var(--bg) 22%, transparent 100%);
-  pointer-events: none;
-  z-index: 4;
-}
-
-.ad-stage.single-only::after {
-  display: none;
-}
-
-.ad-track {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  padding: 4px 2px 12px;
-}
-
-.ad-track::-webkit-scrollbar {
-  display: none;
-}
-
-.ad-card {
-  position: relative;
-  flex: 0 0 90%;
-  scroll-snap-align: start;
-  height: 212px;
-  border-radius: 22px 22px 30px 30px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #0F5132, #1B4332);
-  border: 2px solid rgba(217, 119, 6, 0.45);
-  box-shadow: 0 12px 24px rgba(15, 81, 50, 0.16), 0 5px 0 rgba(217, 119, 6, 0.28);
-  transition: transform 0.18s ease, opacity 0.2s ease;
-}
-
-.ad-card.single-slide {
-  flex: 0 0 100%;
-}
-
-/* Option 7: Vaigai River Wave (default) */
-.ad-card.style-wave {
-  border-radius: 22px 22px 30px 30px;
-}
-
-/* Option 3: Floating Stacked Deck */
-.ad-card.style-stacked {
-  overflow: visible;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  margin-right: 4px;
-}
-
-.ad-card.style-stacked::before {
-  content: "";
-  position: absolute;
-  inset: 6px -5px -6px 8px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(15, 81, 50, 0.88), rgba(217, 119, 6, 0.65));
-  transform: rotate(-2deg);
-  z-index: 0;
-  box-shadow: 0 8px 18px rgba(15, 81, 50, 0.16);
-}
-
-.ad-card.style-stacked img {
-  position: relative;
-  z-index: 1;
-  border-radius: 22px;
-  border: 2px solid rgba(253, 230, 138, 0.72);
-  box-shadow: 0 12px 24px rgba(11, 61, 38, 0.22);
-}
-
-.ad-card.style-stacked .ad-wave-overlay {
-  display: none;
-}
-
-/* Standard rounded card */
-.ad-card.style-standard {
-  border-radius: 20px;
-  box-shadow: 0 10px 22px rgba(15, 81, 50, 0.14);
-}
-
-.ad-card.style-standard .ad-wave-overlay {
-  display: none;
-}
-
-.ad-card.has-redirect {
-  cursor: pointer;
-}
-
-.ad-card.has-redirect:active {
-  transform: scale(0.985);
-}
-
-.ad-card.no-redirect {
-  cursor: default;
-}
-
-.ad-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.ad-wave-overlay {
-  position: absolute;
-  left: -2%;
-  right: -2%;
-  bottom: -1px;
-  height: 34px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.ad-wave-overlay svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.ad-dots-outside {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-/* SOS Slider (Urgent Blood Only) */
+/* Banner Sliders (Home Ads = ads only; SOS = blood only) */
 .slider-wrap {
   margin-top: 12px;
   position: relative;
-  border-radius: 20px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: #1F2937;
-  aspect-ratio: 16 / 8;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  aspect-ratio: 16 / 7;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .slide {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.4s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -451,10 +148,16 @@ header {
   pointer-events: auto;
 }
 
+.slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .slide-blood {
   width: 100%;
   height: 100%;
-  padding: 16px;
+  padding: 15px;
   background: linear-gradient(135deg, #991B1B, #DC2626);
   color: #FFFFFF;
   display: flex;
@@ -469,8 +172,8 @@ header {
   color: var(--danger);
   font-size: 10.5px;
   font-weight: 800;
-  padding: 3px 9px;
-  border-radius: 99px;
+  padding: 3px 8px;
+  border-radius: 6px;
   width: fit-content;
   margin-bottom: 6px;
 }
@@ -487,7 +190,7 @@ header {
 
 .slider-dots {
   position: absolute;
-  bottom: 9px;
+  bottom: 7px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -499,33 +202,21 @@ header {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(15, 81, 50, 0.25);
-  border: none;
-  padding: 0;
+  background: rgba(255, 255, 255, 0.45);
   cursor: pointer;
-  transition: width 0.22s ease, background 0.22s ease;
-}
-
-.slider-dots .dot {
-  background: rgba(255, 255, 255, 0.55);
 }
 
 .dot.active {
-  background: var(--primary);
-  width: 22px;
-  border-radius: 99px;
-}
-
-.slider-dots .dot.active {
   background: #FFFFFF;
+  width: 18px;
+  border-radius: 99px;
 }
 
 /* Section Titles & Back Buttons */
 .section-title {
   font-size: 15.5px;
   font-weight: 800;
-  letter-spacing: -0.01em;
-  margin: 16px 0 10px;
+  margin: 16px 0 9px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -535,68 +226,54 @@ header {
 .back-btn {
   background: var(--card);
   border: 1px solid var(--border);
-  padding: 7px 13px;
-  border-radius: 999px;
+  padding: 6px 12px;
+  border-radius: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  color: var(--primary-dark);
+  color: var(--text);
   margin-top: 12px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.14s ease;
 }
 
-.back-btn:active {
-  transform: scale(0.96);
-}
-
-/* Category Grid (Pastel VaigaiHub Cards) */
+/* Category Grid */
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 11px;
 }
 
 .cat-card {
   background: var(--card);
-  border: 1.5px solid var(--border);
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   overflow: hidden;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s;
 }
 
-.cat-card:nth-child(4n+1) { background: #FFFBEB; border-color: #FDE68A; }
-.cat-card:nth-child(4n+2) { background: #ECFDF5; border-color: #A7F3D0; }
-.cat-card:nth-child(4n+3) { background: #FDF2F8; border-color: #FBCFE8; }
-.cat-card:nth-child(4n+4) { background: #EFF6FF; border-color: #BFDBFE; }
-
 .cat-card:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 
 .cat-card img {
   width: 100%;
-  height: 104px;
+  height: 100px;
   object-fit: cover;
   background: #E5E7EB;
   display: block;
 }
 
 .cat-info {
-  padding: 9px 10px;
+  padding: 9px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.88);
 }
 
 .cat-info .en {
   font-size: 13.5px;
-  font-weight: 800;
-  color: var(--text);
+  font-weight: 700;
 }
 
 .cat-info .ta {
@@ -605,11 +282,11 @@ header {
   margin-top: 2px;
 }
 
-/* Launch Card */
+/* Launch Card & List Store Strip */
 .launch-card {
-  background: linear-gradient(135deg, #ECFDF5, #FFFBEB);
-  border: 1.5px dashed rgba(15, 81, 50, 0.35);
-  border-radius: 18px;
+  background: linear-gradient(135deg, #F0FDF4, #FFFFFF);
+  border: 1px dashed #86EFAC;
+  border-radius: var(--radius);
   padding: 24px 16px;
   text-align: center;
   margin-top: 14px;
@@ -627,6 +304,14 @@ header {
   margin-bottom: 14px;
 }
 
+.list-store-strip {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 /* Store List */
 .store-list {
   display: flex;
@@ -637,18 +322,12 @@ header {
 .store-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 12px;
   display: flex;
   gap: 12px;
   align-items: center;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.14s ease;
-}
-
-.store-card:active {
-  transform: scale(0.98);
 }
 
 .store-card.closed {
@@ -658,7 +337,7 @@ header {
 .store-thumb {
   width: 66px;
   height: 66px;
-  border-radius: 14px;
+  border-radius: 10px;
   object-fit: cover;
   background: var(--primary-light);
   color: var(--primary-dark);
@@ -677,7 +356,7 @@ header {
 
 .store-meta h3 {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   margin-bottom: 3px;
 }
 
@@ -689,12 +368,12 @@ header {
   text-overflow: ellipsis;
 }
 
-/* Compact Storefront Top Photo Strip */
+/* Compact Storefront Top Photo Strip inside Store Products */
 .storefront-strip {
   position: relative;
   width: 100%;
-  height: 104px;
-  border-radius: 16px 16px 0 0;
+  height: 102px;
+  border-radius: var(--radius) var(--radius) 0 0;
   overflow: hidden;
   background: #1F2937;
 }
@@ -709,10 +388,9 @@ header {
 .store-header-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
   margin-top: 10px;
-  box-shadow: var(--shadow-sm);
 }
 
 .store-header-body {
@@ -723,7 +401,7 @@ header {
   gap: 10px;
 }
 
-/* Product Rows — NO re-render blink */
+/* Product Rows with 56x56 Thumbnail or Monogram Letter */
 .prod-list {
   display: flex;
   flex-direction: column;
@@ -733,13 +411,12 @@ header {
 .prod-row {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 10px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  box-shadow: var(--shadow-sm);
 }
 
 .prod-left {
@@ -753,7 +430,7 @@ header {
 .prod-thumb {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: 10px;
   object-fit: cover;
   border: 1px solid var(--border);
   background: #F3F4F6;
@@ -763,10 +440,10 @@ header {
 .prod-monogram {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1px solid rgba(15, 81, 50, 0.2);
+  border: 1px solid #BBF7D0;
   font-size: 22px;
   font-weight: 800;
   display: flex;
@@ -810,26 +487,21 @@ header {
 .add-btn {
   background: var(--primary-light);
   color: var(--primary-dark);
-  border: 1.5px solid var(--primary);
+  border: 1px solid var(--primary);
   padding: 5px 14px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.add-btn:active {
-  transform: scale(0.94);
 }
 
 .qty-box {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  background: var(--primary);
   color: #FFFFFF;
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 4px 7px;
 }
 
@@ -850,24 +522,23 @@ header {
   text-align: center;
 }
 
-/* Floating Cart Bar (Emerald + Gold Rim) */
+/* Floating Cart Bar */
 .floating-cart {
   position: fixed;
-  bottom: 72px;
+  bottom: 68px;
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 28px);
   max-width: 512px;
   z-index: 60;
-  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  background: var(--primary);
   color: #FFFFFF;
-  padding: 12px 16px;
-  border-radius: 16px;
-  border: 1.5px solid rgba(253, 230, 138, 0.65);
+  padding: 11px 15px;
+  border-radius: 12px;
   display: none;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 10px 24px rgba(11, 61, 38, 0.35);
+  box-shadow: 0 6px 18px rgba(21, 128, 61, 0.35);
   cursor: pointer;
 }
 
@@ -882,7 +553,6 @@ header {
 .floating-cart span {
   font-size: 13.5px;
   font-weight: 800;
-  color: #FDE68A;
 }
 
 /* Bill & Locked Town Field */
@@ -907,7 +577,7 @@ header {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid #D1D5DB;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #F3F4F6;
   color: var(--text);
   font-size: 13.5px;
@@ -918,17 +588,11 @@ header {
   cursor: pointer;
 }
 
-.form-hint {
-  font-size: 11.5px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-
 /* Last Order Self-Service Card & Secret Code */
 .secret-code-box {
   background: var(--warn-bg);
   border: 1.5px dashed var(--warn-accent);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 12px;
   margin: 12px 0;
   text-align: center;
@@ -973,12 +637,11 @@ header {
   background: var(--card);
   border: 1px solid var(--border);
   border-left: 4px solid var(--danger);
-  border-radius: 14px;
+  border-radius: 11px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: var(--shadow-sm);
 }
 
 .emergency-card-top {
@@ -1012,7 +675,7 @@ header {
   color: #FFFFFF;
   text-decoration: none;
   padding: 6px 8px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 12.5px;
   font-weight: 800;
 }
@@ -1058,7 +721,7 @@ header {
 .donor-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 11px;
   display: flex;
   align-items: center;
@@ -1074,7 +737,7 @@ header {
   font-size: 13.5px;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1086,7 +749,7 @@ header {
   color: #FFFFFF;
   text-decoration: none;
   padding: 7px 12px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -1097,7 +760,7 @@ header {
   width: 100%;
   background: #FFFFFF;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 12px 13px;
   display: flex;
   align-items: center;
@@ -1109,7 +772,7 @@ header {
 
 .loc-choice.current {
   border-color: var(--primary);
-  background: var(--primary-light);
+  background: #F0FDF4;
 }
 
 .loc-choice-title {
@@ -1124,17 +787,15 @@ header {
   margin-top: 2px;
 }
 
-/* Frosted Bottom Navigation */
+/* Bottom Navigation */
 nav.bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 70;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid rgba(15, 81, 50, 0.12);
+  background: var(--card);
+  border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-around;
   padding: 8px 0;
@@ -1154,11 +815,6 @@ nav.bottom-nav {
   text-decoration: none;
   position: relative;
   min-width: 72px;
-  transition: transform 0.14s ease, color 0.14s ease;
-}
-
-.nav-item:active {
-  transform: scale(0.93);
 }
 
 .nav-item.active {
@@ -1191,16 +847,6 @@ nav.bottom-nav {
   display: flex;
 }
 
-.cart-dot.bump {
-  animation: dotPop 0.24s ease-out;
-}
-
-@keyframes dotPop {
-  0% { transform: scale(0.75); }
-  60% { transform: scale(1.22); }
-  100% { transform: scale(1); }
-}
-
 /* Views */
 .view {
   display: none;
@@ -1219,48 +865,4 @@ nav.bottom-nav {
   border-radius: 6px;
   margin: 6px 0 4px;
   display: inline-block;
-}
-/* Right-side optional brand banner / GIF slot (hidden when empty; soft left-edge fade) */
-.header-inner.header-with-banner {
-  gap: 10px;
-}
-
-.header-banner-text {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #F1F5F9;
-  border: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.header-side-banner {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 84px;
-  max-width: 280px;
-  height: 38px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, #000 62%);
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, #000 62%);
-}
-
-.header-side-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.30);
-  pointer-events: none;
-}
-
-.header-side-banner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
