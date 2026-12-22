@@ -66,8 +66,12 @@ templates = Jinja2Templates(directory="templates")
 
 ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 VALID_BLOOD_GROUPS = {"O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"}
+VALID_AD_STYLES = {"wave", "stacked", "standard"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
+    "brand_logo_url",
+    "header_banner_text",
+    "header_anim_enabled",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -81,6 +85,15 @@ EDITABLE_SETTINGS_KEYS = {
     "shopkeeper_caption",
     "admin_support_text",
 }
+
+DEFAULT_FAVICON_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+    "<rect width='64' height='64' rx='16' fill='#0F766E'/>"
+    "<path d='M8 42 Q20 30 32 40 T56 36 L56 54 L8 54 Z' fill='#14B8A6' opacity='0.9'/>"
+    "<path d='M8 48 Q22 38 34 46 T56 44 L56 56 L8 56 Z' fill='#F59E0B' opacity='0.85'/>"
+    "<text x='32' y='34' text-anchor='middle' font-family='Arial,sans-serif' font-size='26' font-weight='800' fill='#FFFFFF'>V</text>"
+    "</svg>"
+)
 
 # Lightweight in-memory rate limiter (pruned automatically)
 _rate_buckets: Dict[str, deque] = defaultdict(deque)
@@ -334,8 +347,15 @@ def _clean_optional_url(raw: Optional[str]) -> str:
     if not val:
         return ""
     if not val.startswith(("https://", "http://", "/")):
-        raise HTTPException(status_code=400, detail="Image URL must start with https:// or http://")
+        raise HTTPException(status_code=400, detail="Image URL must start with https://, http://, or /")
     return val
+
+
+def _safe_public_url(raw: Optional[str]) -> str:
+    val = (raw or "").strip()
+    if val.startswith(("https://", "http://", "/")):
+        return val
+    return ""
 
 
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
@@ -384,8 +404,12 @@ def _brand_name(settings: Dict[str, str]) -> str:
 
 def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     show_mob = str(settings.get("show_support_mobile", "true")).lower() == "true"
+    anim_enabled = str(settings.get("header_anim_enabled", "true")).lower() == "true"
     return {
         "brand_name": _brand_name(settings),
+        "brand_logo_url": _safe_public_url(settings.get("brand_logo_url", "")),
+        "header_banner_text": (settings.get("header_banner_text") or "").strip(),
+        "header_anim_enabled": "true" if anim_enabled else "false",
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -475,6 +499,7 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
     cust_name = order.get("customer_name") or ""
     cust_mobile = order.get("customer_mobile") or ""
     cust_addr = order.get("customer_address") or ""
+    delivery_note = (order.get("delivery_note") or "").strip()
     subtotal = float(order.get("subtotal") or 0)
     fee = float(order.get("delivery_fee") or 0)
     total = float(order.get("total_amount") or 0)
@@ -483,12 +508,14 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
         f"☐ {_bilingual_item(i)} ({i.get('unit', '')}) x {i['qty']} = ₹{_fmt_price(float(i['line_total']))}"
         for i in items
     ]
+    note_line = f"Landmark / Note: {delivery_note}\n" if delivery_note else ""
     owner_order_msg = (
         f"New Order #{oid} — {store_name}" + (f" ({city_name})" if city_name else "") + "\n"
         f"Customer: {cust_name}\n"
         f"Mobile: {cust_mobile}\n"
-        f"Address: {cust_addr}\n\n"
-        f"Items:\n" + "\n".join(item_lines) + "\n\n"
+        f"Address: {cust_addr}\n"
+        + note_line
+        + "\nItems:\n" + "\n".join(item_lines) + "\n\n"
         f"Subtotal: ₹{_fmt_price(subtotal)}\n"
         f"Delivery Fee: ₹{_fmt_price(fee)}\n"
         f"Total Cash to Collect: ₹{_fmt_price(total)}"
@@ -597,6 +624,8 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
         if discount_val > 0
         else ""
     )
+    note_val = (order.get("delivery_note") or "").strip()
+    note_line = f"<b>Landmark / Note:</b> {esc(note_val)}<br>" if note_val else ""
 
     common_details = f"""
         <p style="line-height:1.6;">
@@ -604,7 +633,8 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
             <b>Store:</b> {esc(store['store_name'])}<br>
             <b>Customer:</b> {esc(order['customer_name'])}<br>
             <b>Mobile:</b> {esc(order['customer_mobile'])}<br>
-            <b>Address:</b> {esc(order['customer_address'])}
+            <b>Address:</b> {esc(order['customer_address'])}<br>
+            {note_line}
         </p>
         <table style="width:100%;border-collapse:collapse;margin:12px 0;">
             <thead><tr style="background:#f3f4f6;">
@@ -832,7 +862,7 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
         loc["delivery_fee"] = float(loc["delivery_fee"])
         loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
     return loc
-from fastapi.responses import Response
+
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
@@ -845,6 +875,7 @@ def sitemap_xml():
     items = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
     return Response(content=xml, media_type="application/xml")
+
 
 @app.get("/ping")
 def ping():
@@ -859,7 +890,11 @@ def robots_txt():
 
 @app.get("/favicon.ico")
 def favicon():
-    return Response(status_code=204)
+    return Response(
+        content=DEFAULT_FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/owner", response_class=HTMLResponse)
@@ -888,6 +923,7 @@ def page_customer_home(request: Request):
     try:
         settings = _get_settings(cur)
         brand = _brand_name(settings)
+        logo_url = _safe_public_url(settings.get("brand_logo_url", ""))
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -896,6 +932,7 @@ def page_customer_home(request: Request):
             name="index.html",
             context={
                 "brand_name": brand,
+                "brand_logo_url": logo_url,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
@@ -1048,24 +1085,41 @@ def public_bootstrap(
                     }
                 )
 
-            # Multi-city Home Ad Banners (NO blood alerts, NO default text ad)
+            # Multi-city Home Ad Banners (with style + city-safe optional store redirect)
             cur.execute(
                 """
                 SELECT DISTINCT a.id, a.title, a.image_url,
                        (a.image_data IS NOT NULL) AS has_image, a.image_version,
+                       COALESCE(a.ad_style, 'wave') AS ad_style,
+                       rs.id AS redirect_store_id,
                        a.display_order
                 FROM ads a
                 LEFT JOIN ad_locations al ON al.ad_id = a.id
+                LEFT JOIN stores rs
+                    ON rs.id = a.redirect_store_id
+                   AND rs.status = 'approved'
+                   AND rs.is_hidden = FALSE
+                   AND rs.location_id = %s
                 WHERE a.is_active = TRUE
                   AND (a.all_locations = TRUE OR al.location_id = %s)
                 ORDER BY a.display_order ASC, a.id DESC;
                 """,
-                (cid,),
+                (cid, cid),
             )
             for a in cur.fetchall():
                 img = _img_ver_url("ads", a["id"], a["image_version"]) if a["has_image"] else (a["image_url"] or "")
                 if img:
-                    ads.append({"id": a["id"], "title": a["title"] or "", "image_url": img, "display_order": a["display_order"]})
+                    style = a["ad_style"] if a["ad_style"] in VALID_AD_STYLES else "wave"
+                    ads.append(
+                        {
+                            "id": a["id"],
+                            "title": a["title"] or "",
+                            "image_url": img,
+                            "ad_style": style,
+                            "redirect_store_id": a["redirect_store_id"],
+                            "display_order": a["display_order"],
+                        }
+                    )
 
             # Emergency Numbers (All Towns + selected city)
             cur.execute(
@@ -1108,6 +1162,62 @@ def public_bootstrap(
             "emergency_numbers": emergency_numbers,
             "blood_requests": blood_requests,
         }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/public/stores/search")
+def public_search_stores(location_id: int = Query(...), q: str = Query("")):
+    """STRICT city isolation: search approved, non-hidden stores by name, address, or category."""
+    term = (q or "").strip()
+    if not term:
+        return {"stores": []}
+    like_term = f"%{term}%"
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT s.id, s.store_name, s.address, s.image_url,
+                   (s.image_data IS NOT NULL) AS has_image, s.image_version,
+                   s.is_open, COALESCE(s.fssai_number, '') AS fssai_number,
+                   s.category_id, c.name_en AS category_name,
+                   s.location_id, l.name_en AS location_name, l.delivery_fee,
+                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above
+            FROM stores s
+            JOIN locations l ON l.id = s.location_id
+            LEFT JOIN categories c ON c.id = s.category_id
+            WHERE s.location_id = %s
+              AND s.status = 'approved'
+              AND s.is_hidden = FALSE
+              AND l.is_active = TRUE
+              AND (s.store_name ILIKE %s OR s.address ILIKE %s OR COALESCE(c.name_en, '') ILIKE %s)
+            ORDER BY s.is_open DESC, s.store_name ASC
+            LIMIT 20;
+            """,
+            (location_id, like_term, like_term, like_term),
+        )
+        stores = []
+        for s in cur.fetchall():
+            img = _img_ver_url("stores", s["id"], s["image_version"]) if s["has_image"] else (s["image_url"] or "")
+            stores.append(
+                {
+                    "id": s["id"],
+                    "store_name": s["store_name"],
+                    "address": s["address"],
+                    "image_url": img,
+                    "is_open": s["is_open"],
+                    "fssai_number": (s["fssai_number"] or "").strip(),
+                    "category_id": s["category_id"],
+                    "category_name": s["category_name"] or "",
+                    "location_id": s["location_id"],
+                    "location_name": s["location_name"],
+                    "delivery_fee": float(s["delivery_fee"]),
+                    "free_delivery_above": float(s["free_delivery_above"] or 0),
+                }
+            )
+        return {"stores": stores}
     finally:
         cur.close()
         conn.close()
@@ -1254,6 +1364,7 @@ class OrderCreateIn(BaseModel):
     customer_name: str
     customer_mobile: str
     customer_address: str
+    delivery_note: Optional[str] = ""
     items: List[CartItemIn]
 
 
@@ -1281,6 +1392,7 @@ def create_order(payload: OrderCreateIn, request: Request):
     cust_name = payload.customer_name.strip()
     cust_mobile = _clean_mobile(payload.customer_mobile, "mobile number")
     cust_addr = payload.customer_address.strip()
+    delivery_note = (payload.delivery_note or "").strip()[:200]
     if len(cust_name) < 2 or len(cust_addr) < 4:
         raise HTTPException(status_code=400, detail="Please enter your full name and delivery address.")
 
@@ -1368,11 +1480,11 @@ def create_order(payload: OrderCreateIn, request: Request):
             """
             INSERT INTO orders (
                 store_id, store_name_snapshot, location_id, location_name_snapshot,
-                customer_name, customer_mobile, customer_address,
+                customer_name, customer_mobile, customer_address, delivery_note,
                 subtotal, delivery_fee, delivery_discount, total_amount, status,
                 order_token_hash, cancel_code_hash
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
             RETURNING id, created_at;
             """,
             (
@@ -1383,6 +1495,7 @@ def create_order(payload: OrderCreateIn, request: Request):
                 cust_name,
                 cust_mobile,
                 cust_addr,
+                delivery_note,
                 subtotal,
                 delivery_fee,
                 delivery_discount,
@@ -1424,6 +1537,7 @@ def create_order(payload: OrderCreateIn, request: Request):
             "customer_name": cust_name,
             "customer_mobile": cust_mobile,
             "customer_address": cust_addr,
+            "delivery_note": delivery_note,
             "subtotal": subtotal,
             "delivery_fee": delivery_fee,
             "delivery_discount": delivery_discount,
@@ -1850,7 +1964,7 @@ def create_blood_request(payload: BloodRequestIn, request: Request):
         cur.close()
         conn.close()
 
-
+# === END OF PART 1 (PASTE PART 2 RIGHT BELOW THIS LINE) ===
 # ==========================================
 # SHOPKEEPER (OWNER) AUTH & PORTAL APIs
 # ==========================================
@@ -2390,6 +2504,7 @@ def owner_orders(store_id: int = Depends(require_owner)):
             """
             SELECT id, store_name_snapshot, location_name_snapshot,
                    customer_name, customer_mobile, customer_address,
+                   COALESCE(delivery_note, '') AS delivery_note,
                    subtotal, delivery_fee, total_amount, status, addon_count, created_at
             FROM orders
             WHERE store_id = %s
@@ -2410,6 +2525,7 @@ def owner_orders(store_id: int = Depends(require_owner)):
                     "customer_name": o["customer_name"],
                     "customer_mobile": o["customer_mobile"],
                     "customer_address": o["customer_address"],
+                    "delivery_note": o["delivery_note"] or "",
                     "subtotal": float(o["subtotal"]),
                     "delivery_fee": float(o["delivery_fee"]),
                     "total_amount": float(o["total_amount"]),
@@ -2549,12 +2665,17 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         for k, v in payload.items():
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
+            val = str(v).strip()
+            if k == "brand_logo_url":
+                val = _clean_optional_url(val)
+            elif k == "header_anim_enabled":
+                val = "true" if val.lower() == "true" else "false"
             cur.execute(
                 """
                 INSERT INTO site_settings (key, value) VALUES (%s, %s)
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
                 """,
-                (k, str(v).strip()),
+                (k, val),
             )
         conn.commit()
         return {"message": "Settings updated."}
@@ -3147,6 +3268,8 @@ class AdIn(BaseModel):
     image_url: Optional[str] = ""
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
+    ad_style: Optional[str] = "wave"
+    redirect_store_id: Optional[int] = None
     display_order: int = 0
     is_active: bool = True
     all_locations: bool = False
@@ -3155,6 +3278,9 @@ class AdIn(BaseModel):
 
 class AdUpdateIn(BaseModel):
     title: Optional[str] = None
+    ad_style: Optional[str] = None
+    redirect_store_id: Optional[int] = None
+    clear_redirect: Optional[bool] = False
     display_order: Optional[int] = None
     is_active: Optional[bool] = None
     all_locations: Optional[bool] = None
@@ -3168,10 +3294,13 @@ def admin_list_ads(_: bool = Depends(require_admin)):
     try:
         cur.execute(
             """
-            SELECT id, title, image_url, (image_data IS NOT NULL) AS has_image,
-                   image_version, all_locations, is_active, display_order
-            FROM ads
-            ORDER BY display_order ASC, id DESC;
+            SELECT a.id, a.title, a.image_url, (a.image_data IS NOT NULL) AS has_image,
+                   a.image_version, COALESCE(a.ad_style, 'wave') AS ad_style,
+                   a.redirect_store_id, s.store_name AS redirect_store_name,
+                   a.all_locations, a.is_active, a.display_order
+            FROM ads a
+            LEFT JOIN stores s ON s.id = a.redirect_store_id
+            ORDER BY a.display_order ASC, a.id DESC;
             """
         )
         ads = cur.fetchall()
@@ -3190,6 +3319,9 @@ def admin_list_ads(_: bool = Depends(require_admin)):
                     "id": a["id"],
                     "title": a["title"] or "",
                     "image_url": img,
+                    "ad_style": a["ad_style"] if a["ad_style"] in VALID_AD_STYLES else "wave",
+                    "redirect_store_id": a["redirect_store_id"],
+                    "redirect_store_name": a["redirect_store_name"] or "",
                     "all_locations": a["all_locations"],
                     "location_ids": loc_map.get(a["id"], []),
                     "is_active": a["is_active"],
@@ -3207,6 +3339,10 @@ def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
     if not payload.all_locations and not payload.location_ids:
         raise HTTPException(status_code=400, detail="Select at least one city or check 'All Cities'.")
 
+    style = (payload.ad_style or "wave").strip().lower()
+    if style not in VALID_AD_STYLES:
+        style = "wave"
+
     img_bytes, img_mime = (None, None)
     image_url = ""
     if payload.image_base64:
@@ -3219,16 +3355,27 @@ def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
     conn = get_db()
     cur = conn.cursor()
     try:
+        redirect_id = payload.redirect_store_id
+        if redirect_id is not None:
+            cur.execute("SELECT id FROM stores WHERE id = %s;", (redirect_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=400, detail="Selected redirect store not found.")
+
         cur.execute(
             """
-            INSERT INTO ads (title, image_url, image_data, image_mime, all_locations, is_active, display_order)
-            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id;
+            INSERT INTO ads (
+                title, image_url, image_data, image_mime,
+                ad_style, redirect_store_id, all_locations, is_active, display_order
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;
             """,
             (
                 (payload.title or "").strip(),
                 image_url,
                 img_bytes,
                 img_mime,
+                style,
+                redirect_id,
                 payload.all_locations,
                 payload.is_active,
                 payload.display_order,
@@ -3253,19 +3400,45 @@ def admin_update_ad(ad_id: int, payload: AdUpdateIn, _: bool = Depends(require_a
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT id, title, display_order, is_active, all_locations FROM ads WHERE id = %s;", (ad_id,))
+        cur.execute(
+            """
+            SELECT id, title, display_order, is_active, all_locations,
+                   COALESCE(ad_style, 'wave') AS ad_style, redirect_store_id
+            FROM ads WHERE id = %s;
+            """,
+            (ad_id,),
+        )
         ad = cur.fetchone()
         if not ad:
             raise HTTPException(status_code=404, detail="Ad not found.")
 
         new_all = payload.all_locations if payload.all_locations is not None else ad["all_locations"]
+        new_style = ad["ad_style"]
+        if payload.ad_style is not None:
+            cand = payload.ad_style.strip().lower()
+            new_style = cand if cand in VALID_AD_STYLES else "wave"
+
+        if payload.clear_redirect:
+            new_redirect = None
+        elif payload.redirect_store_id is not None:
+            cur.execute("SELECT id FROM stores WHERE id = %s;", (payload.redirect_store_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=400, detail="Selected redirect store not found.")
+            new_redirect = payload.redirect_store_id
+        else:
+            new_redirect = ad["redirect_store_id"]
+
         cur.execute(
             """
-            UPDATE ads SET title=%s, display_order=%s, is_active=%s, all_locations=%s
+            UPDATE ads
+            SET title=%s, ad_style=%s, redirect_store_id=%s,
+                display_order=%s, is_active=%s, all_locations=%s
             WHERE id=%s;
             """,
             (
                 payload.title.strip() if payload.title is not None else ad["title"],
+                new_style,
+                new_redirect,
                 payload.display_order if payload.display_order is not None else ad["display_order"],
                 payload.is_active if payload.is_active is not None else ad["is_active"],
                 new_all,
@@ -3504,6 +3677,7 @@ def _serialize_admin_orders(rows: List[dict], items_map: Dict[int, List[dict]], 
             "customer_name": o["customer_name"],
             "customer_mobile": o["customer_mobile"],
             "customer_address": o["customer_address"],
+            "delivery_note": o.get("delivery_note") or "",
             "subtotal": float(o["subtotal"]),
             "delivery_fee": float(o["delivery_fee"]),
             "total_amount": float(o["total_amount"]),
@@ -3534,6 +3708,7 @@ def admin_list_orders(_: bool = Depends(require_admin)):
             SELECT o.id, o.store_id, o.store_name_snapshot, s.store_name AS live_store_name,
                    s.mobile AS owner_mobile, o.location_id, o.location_name_snapshot,
                    o.customer_name, o.customer_mobile, o.customer_address,
+                   COALESCE(o.delivery_note, '') AS delivery_note,
                    o.subtotal, o.delivery_fee, o.total_amount, o.status,
                    o.addon_count, o.canceled_by, o.created_at, o.delivered_at, o.canceled_at,
                    EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
@@ -3633,11 +3808,13 @@ def page_city(city_slug: str, request: Request):
             )
         settings = _get_settings(cur)
         brand = _brand_name(settings)
+        logo_url = _safe_public_url(settings.get("brand_logo_url", ""))
         resp = templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "brand_name": brand,
+                "brand_logo_url": logo_url,
                 "initial_slug": loc["slug"],
                 "page_title": f"{brand} — {loc['name_en']}",
                 "is_root_route": False,

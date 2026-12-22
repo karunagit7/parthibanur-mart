@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel — {{ brand_name }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=1" />
-  <link rel="stylesheet" href="/static/admin.css?v=1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/theme.css?v=2" />
+  <link rel="stylesheet" href="/static/admin.css?v=2" />
 </head>
 <body>
 
@@ -301,6 +302,20 @@
                 <label for="adOrder">Display Order (0 = First)</label>
                 <input type="number" id="adOrder" value="0" />
               </div>
+              <div class="form-group">
+                <label for="adStyle">Banner Style</label>
+                <select id="adStyle">
+                  <option value="wave">Option 7 — Vaigai River Wave</option>
+                  <option value="stacked">Option 3 — Floating Stacked Deck</option>
+                  <option value="standard">Standard Rounded Card</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="adRedirectStore">Redirect to Store on Click (Optional)</label>
+                <select id="adRedirectStore">
+                  <option value="">None (Touch does nothing)</option>
+                </select>
+              </div>
             </div>
 
             <div class="form-group">
@@ -406,6 +421,21 @@
               <div class="form-group">
                 <label for="setBrandName">Brand Name (Headers & Email Prefix)</label>
                 <input type="text" id="setBrandName" required />
+              </div>
+              <div class="form-group">
+                <label for="setBrandLogoUrl">Brand Logo URL (Optional — falls back to wave badge)</label>
+                <input type="text" id="setBrandLogoUrl" placeholder="https://... or /static/logo.png" />
+              </div>
+              <div class="form-group">
+                <label for="setHeaderBannerText">Bike Trailer Festival Text (Optional — empty shows bike only)</label>
+                <input type="text" id="setHeaderBannerText" placeholder="e.g. Happy Pongal" maxlength="60" />
+              </div>
+              <div class="form-group">
+                <label for="setHeaderAnimEnabled">Header Bike Animation</label>
+                <select id="setHeaderAnimEnabled">
+                  <option value="true">Enabled (Running)</option>
+                  <option value="false">Off (Paused / Hidden)</option>
+                </select>
               </div>
               <div class="form-group">
                 <label for="setSupportEmail">Public Support Email</label>
@@ -589,7 +619,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: EDIT AD CITIES / ORDER ==================== -->
+  <!-- ==================== MODAL: EDIT AD CITIES / STYLE / REDIRECT ==================== -->
   <div id="modalEditAd" class="modal-backdrop">
     <div class="modal">
       <h3>Edit Ad Banner Targeting</h3>
@@ -609,6 +639,20 @@
             <select id="editAdActive">
               <option value="true">Active</option>
               <option value="false">Hidden</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editAdStyle">Banner Style</label>
+            <select id="editAdStyle">
+              <option value="wave">Option 7 — Vaigai River Wave</option>
+              <option value="stacked">Option 3 — Floating Stacked Deck</option>
+              <option value="standard">Standard Rounded Card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editAdRedirectStore">Redirect to Store on Click</label>
+            <select id="editAdRedirectStore">
+              <option value="">None (Touch does nothing)</option>
             </select>
           </div>
         </div>
@@ -791,6 +835,12 @@
     function monogram(name) {
       const ch = String(name || "?").trim().charAt(0).toUpperCase();
       return ch || "?";
+    }
+
+    function adStyleLabel(style) {
+      if (style === "stacked") return "Option 3 — Stacked Deck";
+      if (style === "standard") return "Standard Card";
+      return "Option 7 — River Wave";
     }
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -992,11 +1042,14 @@
       document.getElementById("statBlood").textContent = st.active_blood;
 
       const s = data.settings || {};
-      const brand = s.brand_name || "Ullurmart-Rmd";
+      const brand = s.brand_name || "VaigaiHub";
       document.getElementById("hdrBrandSub").textContent = `${brand} • Multi-City`;
       document.title = `Admin Panel — ${brand}`;
 
       document.getElementById("setBrandName").value = brand;
+      document.getElementById("setBrandLogoUrl").value = s.brand_logo_url || "";
+      document.getElementById("setHeaderBannerText").value = s.header_banner_text || "";
+      document.getElementById("setHeaderAnimEnabled").value = s.header_anim_enabled === "false" ? "false" : "true";
       document.getElementById("setSupportEmail").value = s.support_email || "";
       document.getElementById("setSupportMobile").value = s.support_mobile || "";
       document.getElementById("setShowSupportMobile").value = s.show_support_mobile === "false" ? "false" : "true";
@@ -1028,7 +1081,7 @@
       if (tab === "locations") loadLocations();
       if (tab === "categories") loadCategories();
       if (tab === "catalog") { loadCategories().then(loadMasterProducts); }
-      if (tab === "ads") { loadLocations().then(loadAds); }
+      if (tab === "ads") { loadLocations().then(() => loadStores().then(loadAds)); }
       if (tab === "emergency") { loadLocations().then(() => { loadEmergencyNumbers(); loadBlood(); }); }
     }
 
@@ -1042,6 +1095,23 @@
       if (closeBtn) closeModal(closeBtn.dataset.closeModal);
     });
 
+    function syncAdStoreDropdowns(selectedAddId = "", selectedEditId = "") {
+      const approvedStores = (allStores || []).filter(s => s.status === "approved" && !s.is_hidden);
+      const opts = `<option value="">None (Touch does nothing)</option>` +
+        approvedStores.map(s => `<option value="${s.id}">${escapeHtml(s.store_name)}${s.location_name ? " (" + escapeHtml(s.location_name) + ")" : ""}</option>`).join("");
+      const addSel = document.getElementById("adRedirectStore");
+      const editSel = document.getElementById("editAdRedirectStore");
+      if (addSel) {
+        const keepAdd = selectedAddId || addSel.value;
+        addSel.innerHTML = opts;
+        if (keepAdd) addSel.value = String(keepAdd);
+      }
+      if (editSel) {
+        editSel.innerHTML = opts;
+        if (selectedEditId !== "") editSel.value = String(selectedEditId || "");
+      }
+    }
+
     function syncLocationSelectors() {
       const pillBox = document.getElementById("storeCityFilterPills");
       pillBox.innerHTML = `<button type="button" class="filter-pill ${selectedStoreCityId === 'all' ? 'active' : ''}" data-city-flt="all">All Cities</button>` +
@@ -1053,6 +1123,7 @@
       document.getElementById("editEmScope").innerHTML = scopeHtml;
 
       renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
+      syncAdStoreDropdowns();
     }
 
     function renderAdCityCheckboxes(containerId, prefix, allChecked, selectedIds) {
@@ -1136,6 +1207,8 @@
           </div>`;
       }
 
+      const noteHtml = o.delivery_note ? `<br>Landmark / Note: <b>${escapeHtml(o.delivery_note)}</b>` : "";
+
       return `
         <div class="row-card ${cls}">
           <div class="row-flex">
@@ -1146,7 +1219,7 @@
               ${lateBadge}
               <div style="font-size:12px; color:var(--muted); margin-top:4px;">
                 Customer: <b>${escapeHtml(o.customer_name)}</b> • <a href="tel:${escapeHtml(o.customer_mobile)}">${escapeHtml(o.customer_mobile)}</a><br>
-                Address: ${escapeHtml(o.customer_address)}
+                Address: ${escapeHtml(o.customer_address)}${noteHtml}
               </div>
             </div>
             <div style="text-align:right;">
@@ -1253,6 +1326,7 @@
       const res = await apiFetch(url);
       const data = await res.json();
       allStores = data.stores || [];
+      syncAdStoreDropdowns();
       const box = document.getElementById("adminStoreList");
 
       if (!allStores.length) {
@@ -1990,6 +2064,7 @@
       const imageUrl = document.getElementById("adImg").value.trim();
       if (!pendingAdImg && !imageUrl) return uiAlert("Attach a banner photo or paste an image URL.", "warning");
 
+      const redirectVal = document.getElementById("adRedirectStore").value;
       const btn = document.getElementById("btnPublishAd");
       btn.disabled = true;
       try {
@@ -1998,6 +2073,8 @@
           body: JSON.stringify({
             title: document.getElementById("adTitle").value,
             display_order: parseInt(document.getElementById("adOrder").value || "0"),
+            ad_style: document.getElementById("adStyle").value || "wave",
+            redirect_store_id: redirectVal ? Number(redirectVal) : null,
             image_url: pendingAdImg ? "" : imageUrl,
             image_base64: pendingAdImg ? pendingAdImg.dataUrl : null,
             image_mime: pendingAdImg ? pendingAdImg.mime : null,
@@ -2008,6 +2085,8 @@
         const d = await res.json().catch(() => ({}));
         if (!res.ok) return uiAlert(d.detail || "Upload failed", "error");
         e.target.reset();
+        document.getElementById("adStyle").value = "wave";
+        document.getElementById("adRedirectStore").value = "";
         clearAdFormPhoto();
         renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
         await loadAds();
@@ -2025,6 +2104,9 @@
             const tags = a.all_locations
               ? `<span class="badge badge-green">All Cities</span>`
               : (a.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
+            const redirTag = a.redirect_store_name
+              ? `<span class="badge badge-warn">→ ${escapeHtml(a.redirect_store_name)}</span>`
+              : `<span class="badge badge-gray">No redirect</span>`;
             return `
               <div class="row-card row-flex" style="align-items:center;">
                 <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -2032,12 +2114,12 @@
                   <div>
                     <strong>${escapeHtml(a.title || 'Ad Banner')}</strong>
                     <span class="badge ${a.is_active ? 'badge-green' : 'badge-gray'}" style="margin-left:5px;">${a.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
-                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order}</div>
-                    <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags}</div>
+                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order} • ${escapeHtml(adStyleLabel(a.ad_style))}</div>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags} ${redirTag}</div>
                   </div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit Cities</button>
+                  <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit</button>
                   <button type="button" class="btn btn-outline" data-ad-toggle="${a.id}">${a.is_active ? 'Hide' : 'Show'}</button>
                   <button type="button" class="btn btn-danger" data-ad-delete="${a.id}">Delete</button>
                 </div>
@@ -2053,10 +2135,12 @@
       if (editBtn) {
         const a = allAds.find(x => x.id === Number(editBtn.dataset.adEdit));
         if (!a) return;
+        syncAdStoreDropdowns("", a.redirect_store_id || "");
         document.getElementById("editAdId").value = a.id;
         document.getElementById("editAdTitle").value = a.title || "";
         document.getElementById("editAdOrder").value = a.display_order || 0;
         document.getElementById("editAdActive").value = a.is_active ? "true" : "false";
+        document.getElementById("editAdStyle").value = a.ad_style || "wave";
         renderAdCityCheckboxes("editAdCityChecks", "editAdCity", a.all_locations, a.location_ids);
         openModal("modalEditAd");
       } else if (togBtn) {
@@ -2077,12 +2161,16 @@
       const target = readAdCities("editAdCityChecks");
       if (!target.all_locations && !target.location_ids.length) return uiAlert("Select at least one city or All Cities.", "warning");
       const id = document.getElementById("editAdId").value;
+      const redirVal = document.getElementById("editAdRedirectStore").value;
       const res = await apiFetch(`/api/admin/ads/${id}`, {
         method: "PUT",
         body: JSON.stringify({
           title: document.getElementById("editAdTitle").value,
           display_order: parseInt(document.getElementById("editAdOrder").value || "0"),
           is_active: document.getElementById("editAdActive").value === "true",
+          ad_style: document.getElementById("editAdStyle").value || "wave",
+          redirect_store_id: redirVal ? Number(redirVal) : null,
+          clear_redirect: !redirVal,
           ...target,
         }),
       });
@@ -2267,6 +2355,9 @@
         method: "PUT",
         body: JSON.stringify({
           brand_name: document.getElementById("setBrandName").value,
+          brand_logo_url: document.getElementById("setBrandLogoUrl").value,
+          header_banner_text: document.getElementById("setHeaderBannerText").value,
+          header_anim_enabled: document.getElementById("setHeaderAnimEnabled").value,
           support_email: document.getElementById("setSupportEmail").value,
           support_mobile: document.getElementById("setSupportMobile").value,
           show_support_mobile: document.getElementById("setShowSupportMobile").value,

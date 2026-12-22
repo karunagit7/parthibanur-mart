@@ -20,11 +20,11 @@ header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(15, 81, 50, 0.1);
-  padding: 10px 14px;
+  padding: 10px 14px 8px;
 }
 
 .header-inner {
@@ -110,6 +110,124 @@ header {
   transform: scale(0.96);
 }
 
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.anim-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 81, 50, 0.2);
+  background: #FFFFFF;
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.anim-toggle-btn:active {
+  transform: scale(0.94);
+}
+
+.anim-toggle-btn.is-off {
+  opacity: 0.65;
+  background: #F3F4F6;
+}
+
+/* Option 1: Bike + Grocery Cart Animation with Optional Trailing Ribbon */
+.bike-banner-strip {
+  max-width: 540px;
+  margin: 7px auto 0;
+  height: 28px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(15, 81, 50, 0.06), rgba(217, 119, 6, 0.09), rgba(15, 81, 50, 0.06));
+  border: 1px solid rgba(15, 81, 50, 0.12);
+}
+
+.bike-banner-strip.is-off {
+  display: none;
+}
+
+.bike-track-line {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 1.5px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(15, 81, 50, 0.28) 0 7px,
+    transparent 7px 13px
+  );
+  pointer-events: none;
+}
+
+.bike-runner {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-52%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  will-change: transform;
+  animation: bikeRide 10.5s linear infinite;
+}
+
+.bike-banner-strip.is-paused .bike-runner {
+  animation-play-state: paused;
+}
+
+.bike-trailer-ribbon {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D97706, #B45309);
+  color: #FFFBEB;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 8px rgba(180, 83, 9, 0.26);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.bike-banner-strip.has-text .bike-trailer-ribbon {
+  display: inline-flex;
+}
+
+.bike-rig {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+@keyframes bikeRide {
+  0% { transform: translate3d(-115%, -52%, 0); }
+  100% { transform: translate3d(560px, -52%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bike-runner {
+    animation: none;
+    transform: translate3d(12px, -52%, 0);
+  }
+}
+
 /* Header Urgent Red Alert Button */
 .blood-horn-btn {
   display: none;
@@ -165,6 +283,113 @@ header {
 @keyframes urgentScroll {
   0% { transform: translateX(0); }
   100% { transform: translateX(-100%); }
+}
+
+/* Top Store Search Bar */
+.store-search-wrap {
+  margin-top: 10px;
+  position: relative;
+}
+
+.store-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.store-search-input {
+  width: 100%;
+  padding: 10px 36px 10px 36px;
+  border: 1.5px solid rgba(15, 81, 50, 0.2);
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+.store-search-input:focus {
+  border-color: var(--primary);
+}
+
+.store-search-icon {
+  position: absolute;
+  left: 12px;
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.store-search-clear {
+  position: absolute;
+  right: 8px;
+  background: #F3F4F6;
+  border: none;
+  color: var(--muted);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.store-search-clear.visible {
+  display: inline-flex;
+}
+
+.store-search-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 45;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(15, 81, 50, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 14px 28px rgba(15, 81, 50, 0.16);
+  max-height: 290px;
+  overflow-y: auto;
+  display: none;
+}
+
+.store-search-results.visible {
+  display: block;
+}
+
+.store-search-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.store-search-item:last-child {
+  border-bottom: none;
+}
+
+.store-search-item:hover,
+.store-search-item:active {
+  background: var(--primary-light);
+}
+
+.store-search-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
 /* Vaigai Wave / Stacked Deck Ad Banner (Peek-a-Boo Swipe + Faded Edge + Dots Below) */
@@ -802,6 +1027,12 @@ header {
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
+}
+
+.form-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
 }
 
 /* Last Order Self-Service Card & Secret Code */

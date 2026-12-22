@@ -15,8 +15,9 @@
   }
   </script>
   <title>{{ page_title }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=3" />
-  <link rel="stylesheet" href="/static/customer.css?v=3" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <link rel="stylesheet" href="/static/theme.css?v=4" />
+  <link rel="stylesheet" href="/static/customer.css?v=4" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -30,8 +31,20 @@
         </div>
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
-      <!-- Pulsing red urgent blood button (hidden when 0 active requests exist) -->
-      <button type="button" id="bloodHornBtn" class="blood-horn-btn">📢 Urgent Blood</button>
+      <div class="header-actions">
+        <button type="button" id="animToggleBtn" class="anim-toggle-btn" title="Pause / Resume bike animation" aria-label="Pause or resume bike animation">⏸</button>
+        <!-- Pulsing red urgent blood button (hidden when 0 active requests exist) -->
+        <button type="button" id="bloodHornBtn" class="blood-horn-btn">📢 Urgent Blood</button>
+      </div>
+    </div>
+
+    <!-- Option 1: Bike + Cart Animation with Optional Trailing Ribbon -->
+    <div id="bikeBannerStrip" class="bike-banner-strip" aria-hidden="true">
+      <div class="bike-runner">
+        <span id="bikeTrailerRibbon" class="bike-trailer-ribbon"></span>
+        <span class="bike-rig">🛵🛒</span>
+      </div>
+      <div class="bike-track-line"></div>
     </div>
   </header>
 
@@ -44,7 +57,17 @@
 
     <!-- ==================== VIEW 1: HOME ==================== -->
     <section id="view-home" class="view active">
-      <!-- Home Wave Ad Banner: ADS ONLY (peek-a-boo swipe, external pill dots) -->
+      <!-- Top Store Search Bar (city-scoped store names) -->
+      <div class="store-search-wrap" id="storeSearchWrap">
+        <div class="store-search-box">
+          <span class="store-search-icon">🔍</span>
+          <input type="search" id="storeSearchInput" class="store-search-input" placeholder="Search stores in this city..." autocomplete="off" />
+          <button type="button" id="storeSearchClear" class="store-search-clear" aria-label="Clear store search">✕</button>
+        </div>
+        <div id="storeSearchResults" class="store-search-results"></div>
+      </div>
+
+      <!-- Home Ad Banner: ADS ONLY (peek-a-boo swipe, external pill dots) -->
       <div class="ad-stage hidden" id="adStage">
         <div class="ad-track" id="adTrack"></div>
         <div class="ad-dots-outside hidden" id="adDots"></div>
@@ -457,6 +480,7 @@
     const CARTS_KEY = "ullurmart_carts_v2";
     const PROFILE_KEY = "ullurmart_cust_profile";
     const LAST_ORDER_KEY = "ullurmart_last_order";
+    const BIKE_PAUSED_KEY = "vaigaihub_bike_paused";
     const FREE_DELIVERY_NUDGE_RANGE = 100;
 
     let settings = {};
@@ -482,6 +506,7 @@
     let sosSliderTimer = null;
     let sosSlideIdx = 0;
     let lastCartQty = 0;
+    let storeSearchTimer = null;
 
     let activeOrderAuth = null;
     let activeOrderData = null;
@@ -516,7 +541,7 @@
     }
 
     // ==========================================
-    // HEADER BRAND & CHANGEABLE LOGO
+    // HEADER BRAND, LOGO & BIKE ANIMATION
     // ==========================================
     function applyBrandHeader(brandName, logoUrl) {
       const titleEl = document.getElementById("brandTitle");
@@ -539,6 +564,51 @@
         titleEl.classList.add("no-logo");
       }
     }
+
+    function applyBikeBanner() {
+      const strip = document.getElementById("bikeBannerStrip");
+      const ribbon = document.getElementById("bikeTrailerRibbon");
+      const btn = document.getElementById("animToggleBtn");
+      const enabled = String(settings.header_anim_enabled || "true").toLowerCase() !== "false";
+      const trailerText = String(settings.header_banner_text || "").trim();
+      const userPaused = localStorage.getItem(BIKE_PAUSED_KEY) === "1";
+
+      if (!enabled) {
+        strip.classList.add("is-off");
+        strip.classList.remove("has-text", "is-paused");
+        ribbon.textContent = "";
+        btn.classList.add("is-off");
+        btn.textContent = "▶";
+        btn.title = "Bike animation disabled in Admin";
+        return;
+      }
+
+      strip.classList.remove("is-off");
+      btn.classList.remove("is-off");
+
+      if (trailerText) {
+        ribbon.textContent = trailerText;
+        strip.classList.add("has-text");
+      } else {
+        ribbon.textContent = "";
+        strip.classList.remove("has-text");
+      }
+
+      strip.classList.toggle("is-paused", userPaused);
+      btn.textContent = userPaused ? "▶" : "⏸";
+      btn.title = userPaused ? "Resume bike animation" : "Pause bike animation";
+    }
+
+    document.getElementById("animToggleBtn").addEventListener("click", () => {
+      const enabled = String(settings.header_anim_enabled || "true").toLowerCase() !== "false";
+      if (!enabled) {
+        uiAlert("Bike animation is currently turned off in Admin Settings.", "info");
+        return;
+      }
+      const nextPaused = localStorage.getItem(BIKE_PAUSED_KEY) !== "1";
+      localStorage.setItem(BIKE_PAUSED_KEY, nextPaused ? "1" : "0");
+      applyBikeBanner();
+    });
 
     // ==========================================
     // BOOTSTRAP & CITY ROUTING
@@ -569,11 +639,13 @@
 
         const brand = settings.brand_name || "VaigaiHub";
         applyBrandHeader(brand, settings.brand_logo_url || settings.logo_url || "");
+        applyBikeBanner();
 
         if (currentLocation) {
           localStorage.setItem(CITY_KEY, currentLocation.slug);
           document.title = `${brand} — ${currentLocation.name_en}`;
           document.getElementById("locPillBtn").textContent = `📍 ${currentLocation.name_en} ▾`;
+          document.getElementById("storeSearchInput").placeholder = `Search stores in ${currentLocation.name_en}...`;
           document.getElementById("sosCityBadge").textContent = currentLocation.name_en;
           document.getElementById("navListStore").href = `/owner?city=${encodeURIComponent(currentLocation.slug)}`;
           document.getElementById("launchCityTitle").textContent = `${currentLocation.name_en} is Launching Soon!`;
@@ -616,6 +688,75 @@
       document.getElementById("sosSupportFooter").innerHTML = html;
     }
 
+    // ==========================================
+    // TOP STORE SEARCH (CITY-SCOPED)
+    // ==========================================
+    const storeSearchInput = document.getElementById("storeSearchInput");
+    const storeSearchClear = document.getElementById("storeSearchClear");
+    const storeSearchResults = document.getElementById("storeSearchResults");
+
+    function closeStoreSearchResults() {
+      storeSearchResults.classList.remove("visible");
+    }
+
+    storeSearchClear.addEventListener("click", () => {
+      storeSearchInput.value = "";
+      storeSearchClear.classList.remove("visible");
+      storeSearchResults.innerHTML = "";
+      closeStoreSearchResults();
+    });
+
+    storeSearchInput.addEventListener("input", () => {
+      const q = storeSearchInput.value.trim();
+      storeSearchClear.classList.toggle("visible", q.length > 0);
+      if (storeSearchTimer) clearTimeout(storeSearchTimer);
+      if (!q || !currentLocation) {
+        storeSearchResults.innerHTML = "";
+        closeStoreSearchResults();
+        return;
+      }
+      storeSearchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(
+            `/api/public/stores/search?location_id=${encodeURIComponent(currentLocation.id)}&q=${encodeURIComponent(q)}`
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          const stores = data.stores || [];
+          if (!stores.length) {
+            storeSearchResults.innerHTML = `<div class="store-search-empty">No matching stores in ${escapeHtml(currentLocation.name_en)}.</div>`;
+            storeSearchResults.classList.add("visible");
+            return;
+          }
+          storeSearchResults.innerHTML = stores.map(s => `
+            <button type="button" class="store-search-item" data-search-store-id="${s.id}" data-search-store-open="${s.is_open ? "1" : "0"}">
+              <div style="min-width:0;">
+                <div style="font-size:13.5px; font-weight:800; color:var(--text);">${escapeHtml(s.store_name)}</div>
+                <div style="font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${escapeHtml(s.category_name ? s.category_name + " • " : "")}${escapeHtml(s.address)}
+                </div>
+              </div>
+              <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}" style="flex-shrink:0;">${s.is_open ? "Open" : "Closed"}</span>
+            </button>
+          `).join("");
+          storeSearchResults.classList.add("visible");
+        } catch (_) {}
+      }, 220);
+    });
+
+    storeSearchResults.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-search-store-id]");
+      if (!item) return;
+      const storeId = Number(item.dataset.searchStoreId);
+      const isOpen = item.dataset.searchStoreOpen === "1";
+      closeStoreSearchResults();
+      openStore(storeId, isOpen);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#storeSearchWrap")) closeStoreSearchResults();
+    });
+
     // Location picker -> full page redirect to /{slug} for strict isolation
     document.getElementById("locPillBtn").addEventListener("click", () => {
       const box = document.getElementById("locationChoicesList");
@@ -649,6 +790,7 @@
     function showView(viewId) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
       document.getElementById(viewId).classList.add("active");
+      closeStoreSearchResults();
       updateTickerVisibility();
       updateCartBars();
       window.scrollTo(0, 0);
@@ -759,7 +901,7 @@
     document.getElementById("bloodHornBtn").addEventListener("click", openBloodAlertModal);
     document.getElementById("urgentTopTicker").addEventListener("click", openBloodAlertModal);
 
-    // Home Wave Ad Banner (Peek-a-Boo Swipe + Optional Admin Store Redirect)
+    // Home Ad Banner (Peek-a-Boo Swipe + Style Variants + Optional Admin Store Redirect)
     function updateAdDots(activeIdx) {
       adSlideIdx = activeIdx;
       document.querySelectorAll("#adDots .dot").forEach((el, i) => {
@@ -792,6 +934,7 @@
       }
 
       stage.classList.remove("hidden");
+      stage.classList.toggle("single-only", ads.length === 1);
       const singleCls = ads.length === 1 ? "single-slide" : "";
       const waveSvg = `
         <div class="ad-wave-overlay" aria-hidden="true">
@@ -804,8 +947,9 @@
       track.innerHTML = ads.map((ad) => {
         const redirectId = Number(ad.redirect_store_id || 0);
         const hasRedirect = redirectId > 0;
+        const styleName = ad.ad_style === "stacked" ? "style-stacked" : ad.ad_style === "standard" ? "style-standard" : "style-wave";
         return `
-          <div class="ad-card ${singleCls} ${hasRedirect ? "has-redirect" : "no-redirect"}"
+          <div class="ad-card ${styleName} ${singleCls} ${hasRedirect ? "has-redirect" : "no-redirect"}"
                ${hasRedirect ? `data-redirect-store-id="${redirectId}" role="button" tabindex="0"` : ""}>
             <img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" />
             ${waveSvg}
@@ -1238,7 +1382,12 @@
             </div>
             <div class="form-group">
               <label for="custAddress">Full Delivery Address *</label>
-              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark">${escapeHtml(savedProfile.address || "")}</textarea>
+              <textarea id="custAddress" rows="2" required placeholder="Street name, door no.">${escapeHtml(savedProfile.address || "")}</textarea>
+            </div>
+            <div class="form-group">
+              <label for="deliveryNote">Landmark / Delivery Description (Optional)</label>
+              <input type="text" id="deliveryNote" maxlength="200" value="${escapeHtml(savedProfile.delivery_note || "")}" placeholder="e.g. Near temple arch, call on arrival" />
+              <div class="form-hint">Helps the shop owner find your drop-off point faster.</div>
             </div>
             <button type="submit" class="btn btn-primary btn-full">Order Now • ₹${fmtRs(grandTotal)}</button>
           </form>
@@ -1270,6 +1419,7 @@
         const custName = document.getElementById("custName").value.trim();
         const custMobile = document.getElementById("custMobile").value.trim();
         const custAddress = document.getElementById("custAddress").value.trim();
+        const deliveryNote = (document.getElementById("deliveryNote")?.value || "").trim();
 
         const res = await fetch("/api/public/orders", {
           method: "POST",
@@ -1279,6 +1429,7 @@
             customer_name: custName,
             customer_mobile: custMobile,
             customer_address: custAddress,
+            delivery_note: deliveryNote,
             items: cart.items.map(i => ({ inventory_id: i.inventory_id, qty: i.qty })),
           }),
         });
@@ -1286,7 +1437,7 @@
         if (!res.ok) throw new Error(data.detail || "Order failed");
 
         closeModal("modalConfirmOrder");
-        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: custName, mobile: custMobile, address: custAddress }));
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: custName, mobile: custMobile, address: custAddress, delivery_note: deliveryNote }));
         localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({
           order_id: data.order_id,
           order_token: data.order_token,
