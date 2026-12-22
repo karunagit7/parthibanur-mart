@@ -64,15 +64,10 @@ app = FastAPI(title=f"{BRAND_NAME} API", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
-ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 VALID_BLOOD_GROUPS = {"O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"}
-VALID_AD_STYLES = {"wave", "stacked", "standard"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
-    "brand_logo_url",
-    "header_banner_url",
-    "header_banner_text",
-    "header_anim_enabled",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -86,15 +81,6 @@ EDITABLE_SETTINGS_KEYS = {
     "shopkeeper_caption",
     "admin_support_text",
 }
-
-DEFAULT_FAVICON_SVG = (
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
-    "<rect width='64' height='64' rx='16' fill='#0F766E'/>"
-    "<path d='M8 42 Q20 30 32 40 T56 36 L56 54 L8 54 Z' fill='#14B8A6' opacity='0.9'/>"
-    "<path d='M8 48 Q22 38 34 46 T56 44 L56 56 L8 56 Z' fill='#F59E0B' opacity='0.85'/>"
-    "<text x='32' y='34' text-anchor='middle' font-family='Arial,sans-serif' font-size='26' font-weight='800' fill='#FFFFFF'>V</text>"
-    "</svg>"
-)
 
 # Lightweight in-memory rate limiter (pruned automatically)
 _rate_buckets: Dict[str, deque] = defaultdict(deque)
@@ -343,35 +329,13 @@ def _wa_link(mobile: str, message: str) -> str:
     return f"https://wa.me/{phone}?text={urllib.parse.quote(message, safe='')}"
 
 
-def _is_valid_data_image_uri(val: str) -> bool:
-    return val.startswith(
-        (
-            "data:image/jpeg;base64,",
-            "data:image/png;base64,",
-            "data:image/webp;base64,",
-            "data:image/gif;base64,",
-        )
-    )
-
-
-def _clean_optional_url(raw: Optional[str], allow_data_image: bool = False) -> str:
+def _clean_optional_url(raw: Optional[str]) -> str:
     val = (raw or "").strip()
     if not val:
         return ""
-    if allow_data_image and _is_valid_data_image_uri(val):
-        return val
     if not val.startswith(("https://", "http://", "/")):
-        raise HTTPException(status_code=400, detail="Image URL must start with https://, http://, or /")
+        raise HTTPException(status_code=400, detail="Image URL must start with https:// or http://")
     return val
-
-
-def _safe_public_url(raw: Optional[str], allow_data_image: bool = False) -> str:
-    val = (raw or "").strip()
-    if allow_data_image and _is_valid_data_image_uri(val):
-        return val
-    if val.startswith(("https://", "http://", "/")):
-        return val
-    return ""
 
 
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
@@ -385,7 +349,7 @@ def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, 
         b64_part = raw_input
 
     if mime not in ALLOWED_IMAGE_MIMES:
-        raise HTTPException(status_code=400, detail=f"{label}: only JPEG, PNG, WebP, or GIF images are allowed.")
+        raise HTTPException(status_code=400, detail=f"{label}: only JPEG, PNG, or WebP images are allowed.")
 
     if len(b64_part) > int(max_bytes * 1.45) + 1000:
         raise HTTPException(status_code=400, detail=f"{label} is too large (max {max_bytes // 1024} KB).")
@@ -396,16 +360,15 @@ def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, 
         raise HTTPException(status_code=400, detail=f"{label}: invalid image data.")
 
     if not img_bytes or len(img_bytes) > max_bytes:
-        raise HTTPException(status_code=400, detail=f"{label} must be under {max_bytes // 1024} KB.")
+        raise HTTPException(status_code=400, detail=f"{label} must be under {max_bytes // 1024} KB after compression.")
 
     valid_sig = (
         (mime == "image/jpeg" and img_bytes.startswith(b"\xff\xd8\xff"))
         or (mime == "image/png" and img_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
         or (mime == "image/webp" and len(img_bytes) >= 12 and img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP")
-        or (mime == "image/gif" and img_bytes.startswith((b"GIF87a", b"GIF89a")))
     )
     if not valid_sig:
-        raise HTTPException(status_code=400, detail=f"{label}: file does not match a valid JPEG, PNG, WebP, or GIF image.")
+        raise HTTPException(status_code=400, detail=f"{label}: file does not match a valid JPEG, PNG, or WebP image.")
 
     return img_bytes, mime
 
@@ -421,13 +384,8 @@ def _brand_name(settings: Dict[str, str]) -> str:
 
 def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     show_mob = str(settings.get("show_support_mobile", "true")).lower() == "true"
-    anim_enabled = str(settings.get("header_anim_enabled", "true")).lower() == "true"
     return {
         "brand_name": _brand_name(settings),
-        "brand_logo_url": _safe_public_url(settings.get("brand_logo_url", ""), allow_data_image=True),
-        "header_banner_url": _safe_public_url(settings.get("header_banner_url", ""), allow_data_image=True),
-        "header_banner_text": (settings.get("header_banner_text") or "").strip(),
-        "header_anim_enabled": "true" if anim_enabled else "false",
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -517,7 +475,6 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
     cust_name = order.get("customer_name") or ""
     cust_mobile = order.get("customer_mobile") or ""
     cust_addr = order.get("customer_address") or ""
-    delivery_note = (order.get("delivery_note") or "").strip()
     subtotal = float(order.get("subtotal") or 0)
     fee = float(order.get("delivery_fee") or 0)
     total = float(order.get("total_amount") or 0)
@@ -526,14 +483,12 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
         f"☐ {_bilingual_item(i)} ({i.get('unit', '')}) x {i['qty']} = ₹{_fmt_price(float(i['line_total']))}"
         for i in items
     ]
-    note_line = f"Landmark / Note: {delivery_note}\n" if delivery_note else ""
     owner_order_msg = (
         f"New Order #{oid} — {store_name}" + (f" ({city_name})" if city_name else "") + "\n"
         f"Customer: {cust_name}\n"
         f"Mobile: {cust_mobile}\n"
-        f"Address: {cust_addr}\n"
-        + note_line
-        + "\nItems:\n" + "\n".join(item_lines) + "\n\n"
+        f"Address: {cust_addr}\n\n"
+        f"Items:\n" + "\n".join(item_lines) + "\n\n"
         f"Subtotal: ₹{_fmt_price(subtotal)}\n"
         f"Delivery Fee: ₹{_fmt_price(fee)}\n"
         f"Total Cash to Collect: ₹{_fmt_price(total)}"
@@ -642,8 +597,6 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
         if discount_val > 0
         else ""
     )
-    note_val = (order.get("delivery_note") or "").strip()
-    note_line = f"<b>Landmark / Note:</b> {esc(note_val)}<br>" if note_val else ""
 
     common_details = f"""
         <p style="line-height:1.6;">
@@ -651,8 +604,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
             <b>Store:</b> {esc(store['store_name'])}<br>
             <b>Customer:</b> {esc(order['customer_name'])}<br>
             <b>Mobile:</b> {esc(order['customer_mobile'])}<br>
-            <b>Address:</b> {esc(order['customer_address'])}<br>
-            {note_line}
+            <b>Address:</b> {esc(order['customer_address'])}
         </p>
         <table style="width:100%;border-collapse:collapse;margin:12px 0;">
             <thead><tr style="background:#f3f4f6;">
@@ -668,6 +620,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
         <p style="text-align:right;font-size:17px;margin:6px 0;">Total Cash to Collect: <b style="color:#15803d;">₹{_fmt_price(float(order['total_amount']))}</b></p>
     """
 
+    # 1. Admin Email (Send to Owner + Send Delivered to Customer)
     admin_html = f"""
     <div style="font-family:Arial,sans-serif;max-width:580px;margin:auto;padding:20px;border:1px solid #e5e7eb;border-radius:10px;">
         <h2 style="color:#15803d;margin-top:0;">New Order #{order['id']} • {esc(city_name)}</h2>
@@ -687,6 +640,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
     """
     send_email(admin_email, subject, admin_html, sender_name=brand)
 
+    # 2. Shop Owner Email (NO customer-delivery button; ONLY notify Admin button)
     owner_notify_btn = (
         f'<a href="{esc(drafts["wa_owner_notify_admin_url"])}" '
         'style="background:#15803d;color:#fff;padding:12px 20px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">'
@@ -706,6 +660,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
     """
     send_email(store["email"], subject, owner_html, sender_name=brand)
 
+    # 3. Minimal one-way Telegram ping
     send_telegram_ping(
         f"🔔 New Order #{order['id']} • {city_name} • {store['store_name']} • ₹{_fmt_price(float(order['total_amount']))}\n"
         f"Open /admin or Email to dispatch."
@@ -877,7 +832,7 @@ def _resolve_active_location(cur, slug: Optional[str] = None, location_id: Optio
         loc["delivery_fee"] = float(loc["delivery_fee"])
         loc["free_delivery_above"] = float(loc["free_delivery_above"] or 0)
     return loc
-
+from fastapi.responses import Response
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
@@ -890,7 +845,6 @@ def sitemap_xml():
     items = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{items}</urlset>'
     return Response(content=xml, media_type="application/xml")
-
 
 @app.get("/ping")
 def ping():
@@ -905,11 +859,7 @@ def robots_txt():
 
 @app.get("/favicon.ico")
 def favicon():
-    return Response(
-        content=DEFAULT_FAVICON_SVG,
-        media_type="image/svg+xml",
-        headers={"Cache-Control": "public, max-age=86400"},
-    )
+    return Response(status_code=204)
 
 
 @app.get("/owner", response_class=HTMLResponse)
@@ -938,7 +888,6 @@ def page_customer_home(request: Request):
     try:
         settings = _get_settings(cur)
         brand = _brand_name(settings)
-        logo_url = _safe_public_url(settings.get("brand_logo_url", ""), allow_data_image=True)
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -947,7 +896,6 @@ def page_customer_home(request: Request):
             name="index.html",
             context={
                 "brand_name": brand,
-                "brand_logo_url": logo_url,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
@@ -1005,7 +953,7 @@ def public_category_image(cat_id: int, request: Request):
 def public_product_image(prod_id: int, request: Request):
     return _serve_blob("master_products", prod_id, request)
 
-# === END OF PART 1 (PASTE PART 2 RIGHT BELOW THIS LINE) ===
+
 # ==========================================
 # PUBLIC / CUSTOMER APIs
 # ==========================================
@@ -1061,11 +1009,16 @@ def public_bootstrap(
         if current_loc:
             cid = current_loc["id"]
             cur.execute(
-                "SELECT COUNT(*) AS c FROM stores WHERE location_id = %s AND status = 'approved' AND is_hidden = FALSE;",
+                """
+                SELECT COUNT(*) AS c
+                FROM stores
+                WHERE location_id = %s AND status = 'approved' AND is_hidden = FALSE;
+                """,
                 (cid,),
             )
             total_stores_in_city = cur.fetchone()["c"]
 
+            # Hybrid empty-city rule: return only active categories with >= 1 live store in THIS city
             cur.execute(
                 """
                 SELECT c.id, c.name_en, c.name_ta, c.image_url,
@@ -1095,41 +1048,26 @@ def public_bootstrap(
                     }
                 )
 
+            # Multi-city Home Ad Banners (NO blood alerts, NO default text ad)
             cur.execute(
                 """
                 SELECT DISTINCT a.id, a.title, a.image_url,
                        (a.image_data IS NOT NULL) AS has_image, a.image_version,
-                       COALESCE(a.ad_style, 'wave') AS ad_style,
-                       rs.id AS redirect_store_id,
                        a.display_order
                 FROM ads a
                 LEFT JOIN ad_locations al ON al.ad_id = a.id
-                LEFT JOIN stores rs
-                    ON rs.id = a.redirect_store_id
-                   AND rs.status = 'approved'
-                   AND rs.is_hidden = FALSE
-                   AND rs.location_id = %s
                 WHERE a.is_active = TRUE
                   AND (a.all_locations = TRUE OR al.location_id = %s)
                 ORDER BY a.display_order ASC, a.id DESC;
                 """,
-                (cid, cid),
+                (cid,),
             )
             for a in cur.fetchall():
                 img = _img_ver_url("ads", a["id"], a["image_version"]) if a["has_image"] else (a["image_url"] or "")
                 if img:
-                    style = a["ad_style"] if a["ad_style"] in VALID_AD_STYLES else "wave"
-                    ads.append(
-                        {
-                            "id": a["id"],
-                            "title": a["title"] or "",
-                            "image_url": img,
-                            "ad_style": style,
-                            "redirect_store_id": a["redirect_store_id"],
-                            "display_order": a["display_order"],
-                        }
-                    )
+                    ads.append({"id": a["id"], "title": a["title"] or "", "image_url": img, "display_order": a["display_order"]})
 
+            # Emergency Numbers (All Towns + selected city)
             cur.execute(
                 """
                 SELECT id, label_en, label_ta, phone, icon, all_locations, location_id
@@ -1142,6 +1080,7 @@ def public_bootstrap(
             )
             emergency_numbers = cur.fetchall()
 
+        # Global Urgent Blood Requests (shown across ALL cities in ticker, horn, and SOS slider)
         cur.execute(
             """
             SELECT br.id, br.patient_name, br.blood_group, br.units,
@@ -1174,63 +1113,9 @@ def public_bootstrap(
         conn.close()
 
 
-@app.get("/api/public/stores/search")
-def public_search_stores(location_id: int = Query(...), q: str = Query("")):
-    term = (q or "").strip()
-    if not term:
-        return {"stores": []}
-    like_term = f"%{term}%"
-    conn = get_db()
-    cur = conn.cursor()
-    try:
-        cur.execute(
-            """
-            SELECT s.id, s.store_name, s.address, s.image_url,
-                   (s.image_data IS NOT NULL) AS has_image, s.image_version,
-                   s.is_open, COALESCE(s.fssai_number, '') AS fssai_number,
-                   s.category_id, c.name_en AS category_name,
-                   s.location_id, l.name_en AS location_name, l.delivery_fee,
-                   COALESCE(l.free_delivery_above, 0) AS free_delivery_above
-            FROM stores s
-            JOIN locations l ON l.id = s.location_id
-            LEFT JOIN categories c ON c.id = s.category_id
-            WHERE s.location_id = %s
-              AND s.status = 'approved'
-              AND s.is_hidden = FALSE
-              AND l.is_active = TRUE
-              AND (s.store_name ILIKE %s OR s.address ILIKE %s OR COALESCE(c.name_en, '') ILIKE %s)
-            ORDER BY s.is_open DESC, s.store_name ASC
-            LIMIT 20;
-            """,
-            (location_id, like_term, like_term, like_term),
-        )
-        stores = []
-        for s in cur.fetchall():
-            img = _img_ver_url("stores", s["id"], s["image_version"]) if s["has_image"] else (s["image_url"] or "")
-            stores.append(
-                {
-                    "id": s["id"],
-                    "store_name": s["store_name"],
-                    "address": s["address"],
-                    "image_url": img,
-                    "is_open": s["is_open"],
-                    "fssai_number": (s["fssai_number"] or "").strip(),
-                    "category_id": s["category_id"],
-                    "category_name": s["category_name"] or "",
-                    "location_id": s["location_id"],
-                    "location_name": s["location_name"],
-                    "delivery_fee": float(s["delivery_fee"]),
-                    "free_delivery_above": float(s["free_delivery_above"] or 0),
-                }
-            )
-        return {"stores": stores}
-    finally:
-        cur.close()
-        conn.close()
-
-
 @app.get("/api/public/categories/{category_id}/stores")
 def public_stores_by_category(category_id: int, location_id: int = Query(...)):
+    """STRICT city isolation: location_id is mandatory with zero fallback."""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -1277,6 +1162,7 @@ def public_stores_by_category(category_id: int, location_id: int = Query(...)):
 
 @app.get("/api/public/stores/{store_id}/products")
 def public_store_products(store_id: int, location_id: Optional[int] = Query(None)):
+    """Strictly returns ONLY in-stock, approved, non-hidden products belonging to this store_id."""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -1357,6 +1243,7 @@ def public_store_products(store_id: int, location_id: Optional[int] = Query(None
         conn.close()
 
 
+# --- Customer Orders, Lookup, 7-Min Cancel & 10-Min Missing Items ---
 class CartItemIn(BaseModel):
     inventory_id: int
     qty: int
@@ -1367,7 +1254,6 @@ class OrderCreateIn(BaseModel):
     customer_name: str
     customer_mobile: str
     customer_address: str
-    delivery_note: Optional[str] = ""
     items: List[CartItemIn]
 
 
@@ -1395,13 +1281,13 @@ def create_order(payload: OrderCreateIn, request: Request):
     cust_name = payload.customer_name.strip()
     cust_mobile = _clean_mobile(payload.customer_mobile, "mobile number")
     cust_addr = payload.customer_address.strip()
-    delivery_note = (payload.delivery_note or "").strip()[:200]
     if len(cust_name) < 2 or len(cust_addr) < 4:
         raise HTTPException(status_code=400, detail="Please enter your full name and delivery address.")
 
     conn = get_db()
     cur = conn.cursor()
     try:
+        # Always trust DB store + location + delivery_fee (never trust browser fee or city)
         cur.execute(
             """
             SELECT s.id, s.store_name, s.mobile, s.email, s.is_open, s.status, s.is_hidden,
@@ -1482,11 +1368,11 @@ def create_order(payload: OrderCreateIn, request: Request):
             """
             INSERT INTO orders (
                 store_id, store_name_snapshot, location_id, location_name_snapshot,
-                customer_name, customer_mobile, customer_address, delivery_note,
+                customer_name, customer_mobile, customer_address,
                 subtotal, delivery_fee, delivery_discount, total_amount, status,
                 order_token_hash, cancel_code_hash
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
             RETURNING id, created_at;
             """,
             (
@@ -1497,7 +1383,6 @@ def create_order(payload: OrderCreateIn, request: Request):
                 cust_name,
                 cust_mobile,
                 cust_addr,
-                delivery_note,
                 subtotal,
                 delivery_fee,
                 delivery_discount,
@@ -1539,7 +1424,6 @@ def create_order(payload: OrderCreateIn, request: Request):
             "customer_name": cust_name,
             "customer_mobile": cust_mobile,
             "customer_address": cust_addr,
-            "delivery_note": delivery_note,
             "subtotal": subtotal,
             "delivery_fee": delivery_fee,
             "delivery_discount": delivery_discount,
@@ -1585,11 +1469,13 @@ def _verify_customer_order_access(cur, conn, payload: OrderLookupIn) -> dict:
     if not order:
         raise HTTPException(status_code=404, detail="Order not found. Please check your Order ID.")
 
+    # Mode 1: Same-phone auto token from localStorage
     if payload.order_token:
         if order["order_token_hash"] and hmac.compare_digest(sha256_hex(payload.order_token.strip()), order["order_token_hash"]):
             return order
         raise HTTPException(status_code=403, detail="Saved order session invalid. Enter Order ID, Mobile & Secret Code.")
 
+    # Mode 2: Manual lookup (Mobile + Customer-Only Secret Code)
     if order["lookup_locked"]:
         raise HTTPException(status_code=403, detail="Too many wrong tries. Contact Admin for help with this order.")
 
@@ -1626,6 +1512,7 @@ def public_order_lookup(payload: OrderLookupIn, request: Request):
         elapsed = float(order["elapsed_secs"] or 0)
         items_map = _fetch_order_items_map(cur, [order["id"]])
 
+        # Privacy: street address is intentionally NOT returned on self-service lookup
         return {
             "order_id": order["id"],
             "store_id": order["store_id"],
@@ -1668,7 +1555,10 @@ def public_order_cancel(order_id: int, payload: OrderCancelIn, request: Request)
         if order["status"] == "delivered":
             raise HTTPException(status_code=400, detail="This order has already been delivered.")
         if float(order["elapsed_secs"] or 0) > cancel_mins * 60:
-            raise HTTPException(status_code=400, detail=f"Cancel is valid only for {cancel_mins} minutes after placing the order.")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cancel is valid only for {cancel_mins} minutes after placing the order.",
+            )
 
         cur.execute(
             "UPDATE orders SET status = 'canceled', canceled_by = 'customer', canceled_at = NOW() WHERE id = %s;",
@@ -1704,7 +1594,10 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
         if order["status"] == "delivered":
             raise HTTPException(status_code=400, detail="This order has already been delivered.")
         if float(order["elapsed_secs"] or 0) > addon_mins * 60:
-            raise HTTPException(status_code=400, detail=f"Adding missing products is valid only for {addon_mins} minutes after placing the order.")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Adding missing products is valid only for {addon_mins} minutes after placing the order.",
+            )
 
         cur.execute("SELECT id, store_name, mobile, email, is_open, status, is_hidden FROM stores WHERE id = %s;", (order["store_id"],))
         store = cur.fetchone()
@@ -1789,7 +1682,16 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
         )
         conn.commit()
 
-        _send_addon_notifications(settings, store, order["location_name_snapshot"], order, new_items, batch_no, extra_subtotal, new_total)
+        _send_addon_notifications(
+            settings,
+            store,
+            order["location_name_snapshot"],
+            order,
+            new_items,
+            batch_no,
+            extra_subtotal,
+            new_total,
+        )
         return {
             "message": f"Added {len(new_items)} extra item(s) to Order #{order_id}!",
             "extra_subtotal": extra_subtotal,
@@ -1801,6 +1703,7 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
         conn.close()
 
 
+# --- Blood Donors & Urgent Blood Requests ---
 class BloodDonorIn(BaseModel):
     name: str
     mobile: str
@@ -1948,6 +1851,9 @@ def create_blood_request(payload: BloodRequestIn, request: Request):
         conn.close()
 
 
+# ==========================================
+# SHOPKEEPER (OWNER) AUTH & PORTAL APIs
+# ==========================================
 class OwnerRegisterIn(BaseModel):
     store_name: str
     owner_name: str
@@ -1995,7 +1901,8 @@ def owner_meta():
         cur.execute("SELECT id, name_en, name_ta FROM categories ORDER BY display_order ASC, id ASC;")
         categories = cur.fetchall()
         settings = _get_settings(cur)
-        return {"locations": locations, "categories": categories, "settings": _public_settings(settings)}
+        pub = _public_settings(settings)
+        return {"locations": locations, "categories": categories, "settings": pub}
     finally:
         cur.close()
         conn.close()
@@ -2143,7 +2050,10 @@ def owner_login(payload: OwnerLoginIn, request: Request, response: Response):
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT * FROM stores WHERE LOWER(email) = LOWER(%s) OR mobile = %s;", (identifier, identifier))
+        cur.execute(
+            "SELECT * FROM stores WHERE LOWER(email) = LOWER(%s) OR mobile = %s;",
+            (identifier, identifier),
+        )
         store = cur.fetchone()
         if not store or not verify_secret(payload.password, store["password_hash"]):
             raise HTTPException(status_code=401, detail="Invalid mobile/email or password.")
@@ -2475,11 +2385,11 @@ def owner_orders(store_id: int = Depends(require_owner)):
     conn = get_db()
     cur = conn.cursor()
     try:
+        # Explicitly exclude order_token_hash, cancel_code_hash, lookup_attempts, lookup_locked
         cur.execute(
             """
             SELECT id, store_name_snapshot, location_name_snapshot,
                    customer_name, customer_mobile, customer_address,
-                   COALESCE(delivery_note, '') AS delivery_note,
                    subtotal, delivery_fee, total_amount, status, addon_count, created_at
             FROM orders
             WHERE store_id = %s
@@ -2500,7 +2410,6 @@ def owner_orders(store_id: int = Depends(require_owner)):
                     "customer_name": o["customer_name"],
                     "customer_mobile": o["customer_mobile"],
                     "customer_address": o["customer_address"],
-                    "delivery_note": o["delivery_note"] or "",
                     "subtotal": float(o["subtotal"]),
                     "delivery_fee": float(o["delivery_fee"]),
                     "total_amount": float(o["total_amount"]),
@@ -2536,6 +2445,9 @@ def owner_mark_delivered(order_id: int, store_id: int = Depends(require_owner)):
         conn.close()
 
 
+# ==========================================
+# ADMIN AUTH & OVERVIEW
+# ==========================================
 class AdminLoginIn(BaseModel):
     password: str
 
@@ -2637,17 +2549,12 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         for k, v in payload.items():
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
-            val = str(v).strip()
-            if k in ("brand_logo_url", "header_banner_url"):
-                val = _clean_optional_url(val, allow_data_image=True)
-            elif k == "header_anim_enabled":
-                val = "true" if val.lower() == "true" else "false"
             cur.execute(
                 """
                 INSERT INTO site_settings (key, value) VALUES (%s, %s)
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
                 """,
-                (k, val),
+                (k, str(v).strip()),
             )
         conn.commit()
         return {"message": "Settings updated."}
@@ -2656,6 +2563,7 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         conn.close()
 
 
+# --- Admin: Locations (Hide-Only — NO DELETE API) ---
 class LocationIn(BaseModel):
     name_en: str
     name_ta: Optional[str] = ""
@@ -2765,6 +2673,7 @@ def admin_update_location(loc_id: int, payload: LocationIn, _: bool = Depends(re
         conn.close()
 
 
+# --- Admin: Stores (Hide-Only — NO DELETE API) ---
 @app.get("/api/admin/stores")
 def admin_list_stores(location_id: Optional[int] = Query(None), _: bool = Depends(require_admin)):
     conn = get_db()
@@ -2839,8 +2748,15 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
         new_open = payload.is_open if payload.is_open is not None else store["is_open"]
         new_hidden = payload.is_hidden if payload.is_hidden is not None else store["is_hidden"]
 
-        new_fssai = payload.fssai_number.strip() if payload.fssai_number is not None else (store.get("fssai_number") or "")
-        new_expiry = payload.fssai_expiry_date.strip() or None if payload.fssai_expiry_date is not None else store.get("fssai_expiry_date")
+        new_fssai = (
+            payload.fssai_number.strip()
+            if payload.fssai_number is not None
+            else (store.get("fssai_number") or "")
+        )
+        if payload.fssai_expiry_date is not None:
+            new_expiry = payload.fssai_expiry_date.strip() or None
+        else:
+            new_expiry = store.get("fssai_expiry_date")
 
         cur.execute(
             """
@@ -2850,17 +2766,30 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
                 fssai_number=%s, fssai_expiry_date=%s
             WHERE id=%s;
             """,
-            (new_status, new_cat, new_loc, new_name, new_addr, new_open, new_hidden, new_fssai, new_expiry, store_id),
+            (
+                new_status, new_cat, new_loc, new_name,
+                new_addr, new_open, new_hidden,
+                new_fssai, new_expiry, store_id,
+            ),
         )
 
         if payload.clear_image:
-            cur.execute("UPDATE stores SET image_url = '', image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;", (store_id,))
+            cur.execute(
+                "UPDATE stores SET image_url = '', image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;",
+                (store_id,),
+            )
         elif payload.image_base64:
             img_bytes, img_mime = _decode_image(payload.image_base64, payload.image_mime, MAX_STORE_IMAGE_BYTES, "Storefront photo")
-            cur.execute("UPDATE stores SET image_data = %s, image_mime = %s, image_url = '', image_version = image_version + 1 WHERE id = %s;", (img_bytes, img_mime, store_id))
+            cur.execute(
+                "UPDATE stores SET image_data = %s, image_mime = %s, image_url = '', image_version = image_version + 1 WHERE id = %s;",
+                (img_bytes, img_mime, store_id),
+            )
         elif payload.image_url is not None and payload.image_url.strip():
             clean_url = _clean_optional_url(payload.image_url)
-            cur.execute("UPDATE stores SET image_url = %s, image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;", (clean_url, store_id))
+            cur.execute(
+                "UPDATE stores SET image_url = %s, image_data = NULL, image_mime = NULL, image_version = image_version + 1 WHERE id = %s;",
+                (clean_url, store_id),
+            )
 
         if new_status != "approved" or new_hidden:
             cur.execute("DELETE FROM user_sessions WHERE store_id = %s;", (store_id,))
@@ -2882,6 +2811,7 @@ def admin_update_store(store_id: int, payload: AdminStoreUpdateIn, _: bool = Dep
 
 @app.post("/api/admin/fssai/check-expiry")
 def admin_check_fssai_expiry(_: bool = Depends(require_admin)):
+    """Sends 1-week expiry warning email ONLY for stores that have an expiry date set."""
     conn = get_db()
     cur = conn.cursor()
     try:
@@ -2904,11 +2834,17 @@ def admin_check_fssai_expiry(_: bool = Depends(require_admin)):
         for s in rows:
             exp_str = s["fssai_expiry_date"].isoformat()
             subj = f"[{brand}] FSSAI Expiry Warning (1 Week): {s['store_name']}"
-            body = f"<p><b>{html.escape(s['store_name'])}</b> (FSSAI: <b>{html.escape(s['fssai_number'] or '')}</b>) expires on <b>{html.escape(exp_str)}</b> (within 1 week).</p>"
+            body = (
+                f"<p><b>{html.escape(s['store_name'])}</b> (FSSAI: <b>{html.escape(s['fssai_number'] or '')}</b>) "
+                f"expires on <b>{html.escape(exp_str)}</b> (within 1 week). Please inform the store owner.</p>"
+            )
             sent_admin = send_email(admin_email, subj, body, sender_name=brand)
             sent_owner = send_email(s["email"], subj, body, sender_name=brand)
             if sent_admin or sent_owner:
-                cur.execute("UPDATE stores SET fssai_expiry_warned_for = %s WHERE id = %s;", (s["fssai_expiry_date"], s["id"]))
+                cur.execute(
+                    "UPDATE stores SET fssai_expiry_warned_for = %s WHERE id = %s;",
+                    (s["fssai_expiry_date"], s["id"]),
+                )
                 notified.append({"store_id": s["id"], "store_name": s["store_name"], "expiry_date": exp_str})
         conn.commit()
         return {"checked": len(rows), "notified": notified}
@@ -2957,6 +2893,7 @@ def admin_save_store_inventory(store_id: int, payload: SaveInventoryItemIn, _: b
     return owner_save_inventory_item(payload, store_id=store_id)
 
 
+# --- Admin: Categories (Hide-Only — NO DELETE API) ---
 class CategoryIn(BaseModel):
     name_en: str
     name_ta: Optional[str] = ""
@@ -3008,7 +2945,15 @@ def admin_create_category(payload: CategoryIn, _: bool = Depends(require_admin))
             INSERT INTO categories (name_en, name_ta, image_url, image_data, image_mime, display_order, is_active)
             VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id;
             """,
-            (payload.name_en.strip(), (payload.name_ta or "").strip(), img_url, img_bytes, img_mime, payload.display_order, payload.is_active),
+            (
+                payload.name_en.strip(),
+                (payload.name_ta or "").strip(),
+                img_url,
+                img_bytes,
+                img_mime,
+                payload.display_order,
+                payload.is_active,
+            ),
         )
         cid = cur.fetchone()["id"]
         conn.commit()
@@ -3024,7 +2969,12 @@ def admin_update_category(cat_id: int, payload: CategoryIn, _: bool = Depends(re
     cur = conn.cursor()
     try:
         cur.execute(
-            "UPDATE categories SET name_en=%s, name_ta=%s, display_order=%s, is_active=%s WHERE id=%s RETURNING id;",
+            """
+            UPDATE categories
+            SET name_en=%s, name_ta=%s, display_order=%s, is_active=%s
+            WHERE id=%s
+            RETURNING id;
+            """,
             (payload.name_en.strip(), (payload.name_ta or "").strip(), payload.display_order, payload.is_active, cat_id),
         )
         if not cur.fetchone():
@@ -3032,10 +2982,16 @@ def admin_update_category(cat_id: int, payload: CategoryIn, _: bool = Depends(re
 
         if payload.image_base64:
             img_bytes, img_mime = _decode_image(payload.image_base64, payload.image_mime, MAX_CAT_IMAGE_BYTES, "Category photo")
-            cur.execute("UPDATE categories SET image_data=%s, image_mime=%s, image_url='', image_version=image_version+1 WHERE id=%s;", (img_bytes, img_mime, cat_id))
+            cur.execute(
+                "UPDATE categories SET image_data=%s, image_mime=%s, image_url='', image_version=image_version+1 WHERE id=%s;",
+                (img_bytes, img_mime, cat_id),
+            )
         elif payload.image_url is not None and payload.image_url.strip():
             clean_url = _clean_optional_url(payload.image_url)
-            cur.execute("UPDATE categories SET image_data=NULL, image_mime=NULL, image_url=%s, image_version=image_version+1 WHERE id=%s;", (clean_url, cat_id))
+            cur.execute(
+                "UPDATE categories SET image_data=NULL, image_mime=NULL, image_url=%s, image_version=image_version+1 WHERE id=%s;",
+                (clean_url, cat_id),
+            )
         conn.commit()
         return {"message": "Category updated."}
     finally:
@@ -3043,6 +2999,7 @@ def admin_update_category(cat_id: int, payload: CategoryIn, _: bool = Depends(re
         conn.close()
 
 
+# --- Admin: Master Catalog (WITH DELETE + Hide + Shared Thumbnails) ---
 class MasterProductIn(BaseModel):
     category_id: int
     name_en: str
@@ -3125,7 +3082,11 @@ def admin_update_master_product(prod_id: int, payload: MasterProductUpdateIn, _:
             raise HTTPException(status_code=404, detail="Product not found.")
 
         cur.execute(
-            "UPDATE master_products SET category_id=%s, name_en=%s, name_ta=%s, default_unit=%s, is_hidden=%s WHERE id=%s;",
+            """
+            UPDATE master_products
+            SET category_id=%s, name_en=%s, name_ta=%s, default_unit=%s, is_hidden=%s
+            WHERE id=%s;
+            """,
             (
                 payload.category_id if payload.category_id is not None else mp["category_id"],
                 payload.name_en.strip() if payload.name_en is not None else mp["name_en"],
@@ -3136,10 +3097,16 @@ def admin_update_master_product(prod_id: int, payload: MasterProductUpdateIn, _:
             ),
         )
         if payload.clear_image:
-            cur.execute("UPDATE master_products SET image_data=NULL, image_mime=NULL, image_version=image_version+1 WHERE id=%s;", (prod_id,))
+            cur.execute(
+                "UPDATE master_products SET image_data=NULL, image_mime=NULL, image_version=image_version+1 WHERE id=%s;",
+                (prod_id,),
+            )
         elif payload.image_base64:
             img_bytes, img_mime = _decode_image(payload.image_base64, payload.image_mime, MAX_PRODUCT_IMAGE_BYTES, "Product photo")
-            cur.execute("UPDATE master_products SET image_data=%s, image_mime=%s, image_version=image_version+1 WHERE id=%s;", (img_bytes, img_mime, prod_id))
+            cur.execute(
+                "UPDATE master_products SET image_data=%s, image_mime=%s, image_version=image_version+1 WHERE id=%s;",
+                (img_bytes, img_mime, prod_id),
+            )
         conn.commit()
         return {"message": "Product updated."}
     finally:
@@ -3174,13 +3141,12 @@ def admin_delete_master_product(prod_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
+# --- Admin: Multi-City Ad Banners (Hide + DELETE enabled) ---
 class AdIn(BaseModel):
     title: Optional[str] = ""
     image_url: Optional[str] = ""
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
-    ad_style: Optional[str] = "wave"
-    redirect_store_id: Optional[int] = None
     display_order: int = 0
     is_active: bool = True
     all_locations: bool = False
@@ -3189,9 +3155,6 @@ class AdIn(BaseModel):
 
 class AdUpdateIn(BaseModel):
     title: Optional[str] = None
-    ad_style: Optional[str] = None
-    redirect_store_id: Optional[int] = None
-    clear_redirect: Optional[bool] = False
     display_order: Optional[int] = None
     is_active: Optional[bool] = None
     all_locations: Optional[bool] = None
@@ -3205,13 +3168,10 @@ def admin_list_ads(_: bool = Depends(require_admin)):
     try:
         cur.execute(
             """
-            SELECT a.id, a.title, a.image_url, (a.image_data IS NOT NULL) AS has_image,
-                   a.image_version, COALESCE(a.ad_style, 'wave') AS ad_style,
-                   a.redirect_store_id, s.store_name AS redirect_store_name,
-                   a.all_locations, a.is_active, a.display_order
-            FROM ads a
-            LEFT JOIN stores s ON s.id = a.redirect_store_id
-            ORDER BY a.display_order ASC, a.id DESC;
+            SELECT id, title, image_url, (image_data IS NOT NULL) AS has_image,
+                   image_version, all_locations, is_active, display_order
+            FROM ads
+            ORDER BY display_order ASC, id DESC;
             """
         )
         ads = cur.fetchall()
@@ -3230,9 +3190,6 @@ def admin_list_ads(_: bool = Depends(require_admin)):
                     "id": a["id"],
                     "title": a["title"] or "",
                     "image_url": img,
-                    "ad_style": a["ad_style"] if a["ad_style"] in VALID_AD_STYLES else "wave",
-                    "redirect_store_id": a["redirect_store_id"],
-                    "redirect_store_name": a["redirect_store_name"] or "",
                     "all_locations": a["all_locations"],
                     "location_ids": loc_map.get(a["id"], []),
                     "is_active": a["is_active"],
@@ -3250,10 +3207,6 @@ def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
     if not payload.all_locations and not payload.location_ids:
         raise HTTPException(status_code=400, detail="Select at least one city or check 'All Cities'.")
 
-    style = (payload.ad_style or "wave").strip().lower()
-    if style not in VALID_AD_STYLES:
-        style = "wave"
-
     img_bytes, img_mime = (None, None)
     image_url = ""
     if payload.image_base64:
@@ -3266,26 +3219,28 @@ def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
     conn = get_db()
     cur = conn.cursor()
     try:
-        redirect_id = payload.redirect_store_id
-        if redirect_id is not None:
-            cur.execute("SELECT id FROM stores WHERE id = %s;", (redirect_id,))
-            if not cur.fetchone():
-                raise HTTPException(status_code=400, detail="Selected redirect store not found.")
-
         cur.execute(
             """
-            INSERT INTO ads (
-                title, image_url, image_data, image_mime,
-                ad_style, redirect_store_id, all_locations, is_active, display_order
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;
+            INSERT INTO ads (title, image_url, image_data, image_mime, all_locations, is_active, display_order)
+            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id;
             """,
-            ((payload.title or "").strip(), image_url, img_bytes, img_mime, style, redirect_id, payload.all_locations, payload.is_active, payload.display_order),
+            (
+                (payload.title or "").strip(),
+                image_url,
+                img_bytes,
+                img_mime,
+                payload.all_locations,
+                payload.is_active,
+                payload.display_order,
+            ),
         )
         ad_id = cur.fetchone()["id"]
         if not payload.all_locations:
             for lid in set(payload.location_ids):
-                cur.execute("INSERT INTO ad_locations (ad_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (ad_id, lid))
+                cur.execute(
+                    "INSERT INTO ad_locations (ad_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                    (ad_id, lid),
+                )
         conn.commit()
         return {"message": "Ad published.", "id": ad_id}
     finally:
@@ -3298,45 +3253,19 @@ def admin_update_ad(ad_id: int, payload: AdUpdateIn, _: bool = Depends(require_a
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute(
-            """
-            SELECT id, title, display_order, is_active, all_locations,
-                   COALESCE(ad_style, 'wave') AS ad_style, redirect_store_id
-            FROM ads WHERE id = %s;
-            """,
-            (ad_id,),
-        )
+        cur.execute("SELECT id, title, display_order, is_active, all_locations FROM ads WHERE id = %s;", (ad_id,))
         ad = cur.fetchone()
         if not ad:
             raise HTTPException(status_code=404, detail="Ad not found.")
 
         new_all = payload.all_locations if payload.all_locations is not None else ad["all_locations"]
-        new_style = ad["ad_style"]
-        if payload.ad_style is not None:
-            cand = payload.ad_style.strip().lower()
-            new_style = cand if cand in VALID_AD_STYLES else "wave"
-
-        if payload.clear_redirect:
-            new_redirect = None
-        elif payload.redirect_store_id is not None:
-            cur.execute("SELECT id FROM stores WHERE id = %s;", (payload.redirect_store_id,))
-            if not cur.fetchone():
-                raise HTTPException(status_code=400, detail="Selected redirect store not found.")
-            new_redirect = payload.redirect_store_id
-        else:
-            new_redirect = ad["redirect_store_id"]
-
         cur.execute(
             """
-            UPDATE ads
-            SET title=%s, ad_style=%s, redirect_store_id=%s,
-                display_order=%s, is_active=%s, all_locations=%s
+            UPDATE ads SET title=%s, display_order=%s, is_active=%s, all_locations=%s
             WHERE id=%s;
             """,
             (
                 payload.title.strip() if payload.title is not None else ad["title"],
-                new_style,
-                new_redirect,
                 payload.display_order if payload.display_order is not None else ad["display_order"],
                 payload.is_active if payload.is_active is not None else ad["is_active"],
                 new_all,
@@ -3350,7 +3279,10 @@ def admin_update_ad(ad_id: int, payload: AdUpdateIn, _: bool = Depends(require_a
                 if not ids_to_set:
                     raise HTTPException(status_code=400, detail="Select at least one city or check 'All Cities'.")
                 for lid in set(ids_to_set):
-                    cur.execute("INSERT INTO ad_locations (ad_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;", (ad_id, lid))
+                    cur.execute(
+                        "INSERT INTO ad_locations (ad_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                        (ad_id, lid),
+                    )
         conn.commit()
         return {"message": "Ad updated."}
     finally:
@@ -3371,6 +3303,7 @@ def admin_delete_ad(ad_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
+# --- Admin: Emergency Numbers (Hide + DELETE enabled; no popup warning in UI) ---
 class EmergencyNumberIn(BaseModel):
     label_en: str
     label_ta: Optional[str] = ""
@@ -3416,7 +3349,16 @@ def admin_add_emergency(payload: EmergencyNumberIn, _: bool = Depends(require_ad
                 (label_en, label_ta, phone, icon, all_locations, location_id, is_active, display_order)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;
             """,
-            (payload.label_en.strip(), (payload.label_ta or "").strip(), payload.phone.strip(), (payload.icon or "📞").strip()[:6], payload.all_locations, None if payload.all_locations else payload.location_id, payload.is_active, payload.display_order),
+            (
+                payload.label_en.strip(),
+                (payload.label_ta or "").strip(),
+                payload.phone.strip(),
+                (payload.icon or "📞").strip()[:6],
+                payload.all_locations,
+                None if payload.all_locations else payload.location_id,
+                payload.is_active,
+                payload.display_order,
+            ),
         )
         eid = cur.fetchone()["id"]
         conn.commit()
@@ -3440,7 +3382,17 @@ def admin_update_emergency(num_id: int, payload: EmergencyNumberIn, _: bool = De
                 all_locations=%s, location_id=%s, is_active=%s, display_order=%s
             WHERE id=%s;
             """,
-            (payload.label_en.strip(), (payload.label_ta or "").strip(), payload.phone.strip(), (payload.icon or "📞").strip()[:6], payload.all_locations, None if payload.all_locations else payload.location_id, payload.is_active, payload.display_order, num_id),
+            (
+                payload.label_en.strip(),
+                (payload.label_ta or "").strip(),
+                payload.phone.strip(),
+                (payload.icon or "📞").strip()[:6],
+                payload.all_locations,
+                None if payload.all_locations else payload.location_id,
+                payload.is_active,
+                payload.display_order,
+                num_id,
+            ),
         )
         conn.commit()
         return {"message": "Emergency number updated."}
@@ -3462,6 +3414,7 @@ def admin_delete_emergency(num_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
+# --- Admin: Blood Requests & Donors (Hide/Fulfill + DELETE enabled) ---
 @app.get("/api/admin/blood")
 def admin_list_blood(_: bool = Depends(require_admin)):
     conn = get_db()
@@ -3537,6 +3490,7 @@ def admin_delete_blood_donor(donor_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
+# --- Admin: Orders (NO DELETE API; ALL Ongoing + Last 5 Delivered + Last 5 Canceled) ---
 def _serialize_admin_orders(rows: List[dict], items_map: Dict[int, List[dict]], admin_wa: str) -> List[dict]:
     out = []
     for o in rows:
@@ -3550,7 +3504,6 @@ def _serialize_admin_orders(rows: List[dict], items_map: Dict[int, List[dict]], 
             "customer_name": o["customer_name"],
             "customer_mobile": o["customer_mobile"],
             "customer_address": o["customer_address"],
-            "delivery_note": o.get("delivery_note") or "",
             "subtotal": float(o["subtotal"]),
             "delivery_fee": float(o["delivery_fee"]),
             "total_amount": float(o["total_amount"]),
@@ -3581,7 +3534,6 @@ def admin_list_orders(_: bool = Depends(require_admin)):
             SELECT o.id, o.store_id, o.store_name_snapshot, s.store_name AS live_store_name,
                    s.mobile AS owner_mobile, o.location_id, o.location_name_snapshot,
                    o.customer_name, o.customer_mobile, o.customer_address,
-                   COALESCE(o.delivery_note, '') AS delivery_note,
                    o.subtotal, o.delivery_fee, o.total_amount, o.status,
                    o.addon_count, o.canceled_by, o.created_at, o.delivered_at, o.canceled_at,
                    EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
@@ -3589,10 +3541,15 @@ def admin_list_orders(_: bool = Depends(require_admin)):
             LEFT JOIN stores s ON o.store_id = s.id
         """
 
+        # ALL ongoing orders (no LIMIT) — oldest first so delayed orders stay on top
         cur.execute(base_select + " WHERE o.status = 'placed' ORDER BY o.created_at ASC;")
         ongoing_rows = cur.fetchall()
+
+        # ONLY last 5 delivered orders
         cur.execute(base_select + " WHERE o.status = 'delivered' ORDER BY COALESCE(o.delivered_at, o.created_at) DESC LIMIT 5;")
         delivered_rows = cur.fetchall()
+
+        # ONLY last 5 canceled orders
         cur.execute(base_select + " WHERE o.status = 'canceled' ORDER BY COALESCE(o.canceled_at, o.created_at) DESC LIMIT 5;")
         canceled_rows = cur.fetchall()
 
@@ -3639,7 +3596,10 @@ def admin_cancel_order(order_id: int, _: bool = Depends(require_admin)):
             raise HTTPException(status_code=404, detail="Order not found.")
         if order["status"] == "delivered":
             raise HTTPException(status_code=400, detail="Cannot cancel an already delivered order.")
-        cur.execute("UPDATE orders SET status = 'canceled', canceled_by = 'admin', canceled_at = NOW() WHERE id = %s;", (order_id,))
+        cur.execute(
+            "UPDATE orders SET status = 'canceled', canceled_by = 'admin', canceled_at = NOW() WHERE id = %s;",
+            (order_id,),
+        )
         conn.commit()
         return {"message": "Order canceled."}
     finally:
@@ -3647,6 +3607,9 @@ def admin_cancel_order(order_id: int, _: bool = Depends(require_admin)):
         conn.close()
 
 
+# ==========================================
+# DYNAMIC CITY SLUG ROUTE (MUST BE LAST!)
+# ==========================================
 @app.get("/{city_slug}", response_class=HTMLResponse)
 def page_city(city_slug: str, request: Request):
     slug = city_slug.strip().lower()
@@ -3670,13 +3633,11 @@ def page_city(city_slug: str, request: Request):
             )
         settings = _get_settings(cur)
         brand = _brand_name(settings)
-        logo_url = _safe_public_url(settings.get("brand_logo_url", ""), allow_data_image=True)
         resp = templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "brand_name": brand,
-                "brand_logo_url": logo_url,
                 "initial_slug": loc["slug"],
                 "page_title": f"{brand} — {loc['name_en']}",
                 "is_root_route": False,

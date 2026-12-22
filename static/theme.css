@@ -1,49 +1,44 @@
 /* =========================================================
-   VAIGAIHUB — SHARED THEME COLORS, BUTTONS & POPUPS
+   ULLURMART-RMD — SHARED THEME COLORS, BUTTONS & POPUPS
    Change brand colors once here; applies to all 3 portals.
 ========================================================= */
 :root {
-  --primary: #0F5132;
-  --primary-dark: #0B3D26;
-  --primary-light: #E6F4EC;
-  --accent-gold: #D97706;
-  --accent-gold-light: #FEF3C7;
+  --primary: #15803D;
+  --primary-dark: #166534;
+  --primary-light: #DCFCE7;
   --danger: #DC2626;
   --danger-dark: #991B1B;
   --danger-light: #FEE2E2;
   --warn-bg: #FEF3C7;
-  --warn-border: #F59E0B;
-  --warn-accent: #D97706;
+  --warn-border: #FCD34D;
+  --warn-accent: #F59E0B;
   --warn-text: #92400E;
   --blue: #1D4ED8;
   --blue-btn: #2563EB;
   --blue-light: #EFF6FF;
   --blue-border: #BFDBFE;
   --admin-dark: #111827;
-  --bg: #F6F4EC;
+  --bg: #F7F8FA;
   --card: #FFFFFF;
-  --surface-soft: #FAF9F4;
-  --text: #14221B;
-  --muted: #5F6E65;
-  --muted-soft: #8A968F;
-  --border: #E3E7DF;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 4px 14px rgba(15, 81, 50, 0.06);
-  --shadow-md: 0 12px 28px rgba(15, 81, 50, 0.12);
+  --surface-soft: #F9FAFB;
+  --text: #111827;
+  --muted: #6B7280;
+  --muted-soft: #9CA3AF;
+  --border: #E5E7EB;
+  --radius: 14px;
+  --radius-sm: 9px;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  -webkit-font-smoothing: antialiased;
 }
 
 .hidden {
@@ -57,7 +52,6 @@ body {
   border-radius: var(--radius);
   padding: 15px;
   margin-top: 12px;
-  box-shadow: var(--shadow-sm);
 }
 
 /* Forms */
@@ -90,14 +84,12 @@ body {
   background: #FFFFFF;
   color: var(--text);
   outline: none;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
 }
 
 .form-group input[readonly] {
@@ -110,25 +102,22 @@ body {
   width: 100%;
   padding: 10px 13px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   font-size: 14px;
   background: var(--card);
   outline: none;
   margin: 10px 0 12px;
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .search-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
 }
 
 /* Shared Buttons */
 .btn {
   border: none;
   padding: 8px 13px;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -137,28 +126,22 @@ body {
   justify-content: center;
   gap: 5px;
   text-decoration: none;
-  transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease;
-}
-
-.btn:active {
-  transform: scale(0.96);
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  background: var(--primary);
   color: #FFFFFF;
   border: none;
-  border-radius: 11px;
+  border-radius: 10px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(15, 81, 50, 0.22);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #DC2626, #991B1B);
+  background: var(--danger);
   color: #FFFFFF;
   border: none;
-  border-radius: 11px;
+  border-radius: 10px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -167,7 +150,7 @@ body {
   background: var(--blue-light);
   color: var(--blue);
   border: 1px solid var(--blue-border);
-  border-radius: 9px;
+  border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -176,7 +159,7 @@ body {
   background: var(--warn-bg);
   color: var(--warn-text);
   border: 1px solid var(--warn-border);
-  border-radius: 9px;
+  border-radius: 8px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -185,7 +168,7 @@ body {
   background: #FFFFFF;
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -194,7 +177,7 @@ body {
   background: #16A34A;
   color: #FFFFFF;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 700;
@@ -230,9 +213,7 @@ body {
 
 /* Badges */
 .badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  display: inline-block;
   font-size: 11px;
   font-weight: 800;
   padding: 2px 8px;
@@ -272,7 +253,7 @@ body {
 /* Alert Boxes */
 .alert-box {
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: 9px;
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 12px;
@@ -327,7 +308,7 @@ body {
   100% { transform: translateX(-100%); }
 }
 
-/* Muted Support Footer */
+/* Muted Support Footer (subtle, still clickable/readable) */
 .support-footer {
   margin-top: 18px;
   padding: 10px 12px;
@@ -360,8 +341,7 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 22, 16, 0.56);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.55);
   z-index: 100;
   display: none;
   align-items: center;
@@ -379,15 +359,8 @@ body {
   max-width: 460px;
   max-height: 88vh;
   overflow-y: auto;
-  border-radius: 18px;
+  border-radius: 15px;
   padding: 18px;
-  box-shadow: var(--shadow-md);
-  animation: modalPop 0.18s ease-out both;
-}
-
-@keyframes modalPop {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal h3 {
@@ -402,12 +375,11 @@ body {
   margin-top: 14px;
 }
 
-/* Custom UI Popup */
+/* Custom UI Popup (replaces browser alert/confirm/prompt) */
 .ui-popup-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,10 +397,9 @@ body {
   background: #FFFFFF;
   border: 1px solid var(--border);
   border-top: 4px solid var(--blue-btn);
-  border-radius: 15px;
+  border-radius: 13px;
   padding: 18px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-  animation: modalPop 0.16s ease-out both;
 }
 
 .ui-popup-box.type-warning {
@@ -499,7 +470,7 @@ body {
 
 .ui-btn {
   padding: 7px 14px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   border: 1px solid transparent;
