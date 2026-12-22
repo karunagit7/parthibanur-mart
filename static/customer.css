@@ -167,9 +167,26 @@ header {
   100% { transform: translateX(-100%); }
 }
 
-/* Vaigai Wave Ad Banner (Peek-a-Boo Swipe + Gold Wave Rim + Dots Below) */
+/* Vaigai Wave / Stacked Deck Ad Banner (Peek-a-Boo Swipe + Faded Edge + Dots Below) */
 .ad-stage {
   margin-top: 12px;
+  position: relative;
+}
+
+.ad-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -14px;
+  width: 46px;
+  height: calc(100% - 24px);
+  background: linear-gradient(to left, var(--bg) 22%, transparent 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ad-stage.single-only::after {
+  display: none;
 }
 
 .ad-track {
@@ -179,7 +196,7 @@ header {
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
-  padding: 2px 2px 10px;
+  padding: 4px 2px 12px;
 }
 
 .ad-track::-webkit-scrollbar {
@@ -188,19 +205,66 @@ header {
 
 .ad-card {
   position: relative;
-  flex: 0 0 88%;
+  flex: 0 0 90%;
   scroll-snap-align: start;
-  height: 204px;
+  height: 212px;
   border-radius: 22px 22px 30px 30px;
   overflow: hidden;
   background: linear-gradient(135deg, #0F5132, #1B4332);
   border: 2px solid rgba(217, 119, 6, 0.45);
   box-shadow: 0 12px 24px rgba(15, 81, 50, 0.16), 0 5px 0 rgba(217, 119, 6, 0.28);
-  transition: transform 0.18s ease;
+  transition: transform 0.18s ease, opacity 0.2s ease;
 }
 
 .ad-card.single-slide {
   flex: 0 0 100%;
+}
+
+/* Option 7: Vaigai River Wave (default) */
+.ad-card.style-wave {
+  border-radius: 22px 22px 30px 30px;
+}
+
+/* Option 3: Floating Stacked Deck */
+.ad-card.style-stacked {
+  overflow: visible;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  margin-right: 4px;
+}
+
+.ad-card.style-stacked::before {
+  content: "";
+  position: absolute;
+  inset: 6px -5px -6px 8px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(15, 81, 50, 0.88), rgba(217, 119, 6, 0.65));
+  transform: rotate(-2deg);
+  z-index: 0;
+  box-shadow: 0 8px 18px rgba(15, 81, 50, 0.16);
+}
+
+.ad-card.style-stacked img {
+  position: relative;
+  z-index: 1;
+  border-radius: 22px;
+  border: 2px solid rgba(253, 230, 138, 0.72);
+  box-shadow: 0 12px 24px rgba(11, 61, 38, 0.22);
+}
+
+.ad-card.style-stacked .ad-wave-overlay {
+  display: none;
+}
+
+/* Standard rounded card */
+.ad-card.style-standard {
+  border-radius: 20px;
+  box-shadow: 0 10px 22px rgba(15, 81, 50, 0.14);
+}
+
+.ad-card.style-standard .ad-wave-overlay {
+  display: none;
 }
 
 .ad-card.has-redirect {
@@ -229,6 +293,7 @@ header {
   bottom: -1px;
   height: 34px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .ad-wave-overlay svg {
