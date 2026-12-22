@@ -888,6 +888,7 @@ def page_customer_home(request: Request):
     try:
         settings = _get_settings(cur)
         brand = _brand_name(settings)
+        logo_url = (settings.get("brand_logo_url") or "").strip()
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -902,6 +903,7 @@ def page_customer_home(request: Request):
                 "is_root_route": True,
             },
         )
+        
     finally:
         cur.close()
         conn.close()
