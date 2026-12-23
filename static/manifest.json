@@ -1,0 +1,15 @@
+{
+  "name": "Seathu Seemai",
+  "short_name": "Seathu Seemai",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF9F4",
+  "theme_color": "#0F5132",
+  "icons": [
+    {
+      "src": "/static/app-icon-192.png?v=1",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

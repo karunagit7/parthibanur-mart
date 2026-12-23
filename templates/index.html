@@ -15,9 +15,11 @@
 }
 </script>
   <title>{{ page_title }}</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
+<link rel="icon" type="image/png" sizes="192x192" href="/static/app-icon-192.png?v=1" />
+<link rel="apple-touch-icon" href="/static/app-icon-192.png?v=1" />
+<link rel="manifest" href="/static/manifest.json?v=1" />
 <link rel="stylesheet" href="/static/theme.css?v=2" />
-<link rel="stylesheet" href="/static/customer.css?v=2" />
+<link rel="stylesheet" href="/static/customer.css?v=3" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -28,12 +30,15 @@
         <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
-      <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-        </svg>
-        <span id="notificationDot" class="notification-dot hidden"></span>
-      </button>
+      <div class="header-actions">
+        <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+          </svg>
+          <span id="notificationDot" class="notification-dot hidden"></span>
+        </button>
+        <button type="button" id="headerSosButton" class="header-sos-button" aria-label="SOS / Emergency">SOS</button>
+      </div>
     </div>
   </header>
 
@@ -51,7 +56,7 @@
 
       <div class="home-search-wrap">
         <span class="search-glass" aria-hidden="true">⌕</span>
-        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in this city..." autocomplete="off" />
+        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in Parthibanur..." autocomplete="off" />
         <button type="button" id="clearStoreSearch" class="search-clear hidden" aria-label="Clear search">×</button>
       </div>
       <div id="storeSearchResults" class="store-search-results hidden"></div>
@@ -178,18 +183,15 @@
     <button type="button" class="nav-item active" id="nav-home" data-nav="home">
       <span class="nav-icon">⌂</span><span>Home</span>
     </button>
-    <button type="button" class="nav-item" id="nav-search" data-nav="search">
-      <span class="nav-icon">⌕</span><span>Search</span>
-    </button>
-    <button type="button" class="nav-item" id="nav-orders" data-nav="orders">
-      <span class="nav-icon">▤</span><span>Orders</span>
-    </button>
     <button type="button" class="nav-item" id="nav-sos" data-nav="sos">
       <span class="nav-icon">🚨</span><span style="font-size:10px; line-height:1.1; text-align:center;">SOS / Emergency</span>
     </button>
     <button type="button" class="nav-item" id="nav-cart" data-nav="cart">
       <span class="nav-icon">🛒</span><span>Cart</span>
       <span id="cartDot" class="cart-dot">0</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-list-store" data-nav="list-store">
+      <span class="nav-icon">▤</span><span>List Store</span>
     </button>
   </nav>
 
@@ -667,11 +669,6 @@
     function showTab(tab) {
       if (tab === "home") {
         showView("view-home");
-      } else if (tab === "search") {
-        showView("view-home");
-        document.getElementById("nav-home").classList.remove("active");
-        document.getElementById("nav-search").classList.add("active");
-        document.getElementById("storeSearch").focus();
       } else if (tab === "sos") {
         showView("view-sos");
         renderDonorCityPills();
@@ -681,15 +678,13 @@
         showView("view-cart");
         renderCartPage();
         refreshSavedOrderHint();
-      } else if (tab === "orders") {
-        showView("view-cart");
-        renderCartPage();
-        refreshSavedOrderHint();
-        setTimeout(() => document.getElementById("lastOrderCard").scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+      } else if (tab === "list-store") {
+        window.location.href = "/owner";
       }
     }
 
     document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
+    document.getElementById("headerSosButton").addEventListener("click", () => showTab("sos"));
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-nav]");
       if (btn) showTab(btn.dataset.nav);
@@ -718,12 +713,7 @@
     });
 
     function historyBackTo(expectedView) {
-      if (window.history.state && window.history.state.vaigaiView) {
-        window.history.back();
-      } else {
-        activateView(expectedView);
-        window.history.replaceState(makeViewState(expectedView), "", `#${expectedView.replace("view-", "")}`);
-      }
+      showView(expectedView);
     }
 
     // ==========================================
@@ -830,7 +820,7 @@
       }
       box.classList.remove("hidden");
       box.innerHTML =
-        ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("") +
+        `<div class="ad-banner-window">${ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""} ${ad.redirect_store_id || ad.store_id ? "ad-clickable" : ""}" data-ad-index="${i}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("")}</div>` +
         (ads.length > 1 ? `<div class="slide-peek" aria-hidden="true"><img src="${escapeHtml(ads[1].image_url)}" alt="" /></div>` : "") +
         (ads.length > 1
           ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
@@ -885,7 +875,15 @@
 
     document.getElementById("adSlider").addEventListener("click", (e) => {
       const dot = e.target.closest("[data-ad-dot]");
-      if (dot) setSlide("#adSlider", Number(dot.dataset.adDot), "ad");
+      if (dot) {
+        setSlide("#adSlider", Number(dot.dataset.adDot), "ad");
+        return;
+      }
+      const slide = e.target.closest("[data-ad-index]");
+      if (!slide) return;
+      const ad = ads[Number(slide.dataset.adIndex)];
+      const storeId = ad && (ad.redirect_store_id || ad.store_id);
+      if (storeId) openStore(Number(storeId), true);
     });
     document.getElementById("sosBloodSlider").addEventListener("click", (e) => {
       const dot = e.target.closest("[data-sos-dot]");
@@ -909,17 +907,24 @@
 
       title.classList.remove("hidden");
 
-      grid.innerHTML = categories.map(c => `
-        <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
+      grid.innerHTML = categories.map(c => {
+        const categoryKey = (c.name_en || "").toLowerCase();
+        let displayName = c.name_en;
+        if (categoryKey.includes("hotel") || categoryKey.includes("food")) displayName = "Food Delivery";
+        else if (categoryKey.includes("grocery")) displayName = "Grocery";
+        else if (categoryKey.includes("meat")) displayName = "Meats";
+        else if (categoryKey.includes("bakery")) displayName = "Bakery";
+        return `
+        <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(displayName)}">
           ${c.image_url
-            ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(c.name_en)}" />`
-            : `<div style="height:100px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(c.name_en))}</div>`}
+            ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(displayName)}" />`
+            : `<div style="height:100px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(displayName))}</div>`}
           <div class="cat-info">
-            <div class="en">${escapeHtml(c.name_en)}</div>
+            <div class="en">${escapeHtml(displayName)}</div>
             ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
           </div>
         </div>
-      `).join("");
+      `; }).join("");
     }
 
     document.getElementById("categoryGrid").addEventListener("click", (e) => {
@@ -1190,7 +1195,7 @@
       dot.classList.toggle("visible", qty > 0);
       const onCart = document.getElementById("view-cart").classList.contains("active");
       document.getElementById("floatingCart").classList.toggle("visible", qty > 0 && !onCart);
-      document.getElementById("floatingCartInfo").textContent = `${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
+      document.getElementById("floatingCartInfo").textContent = `🛒 ${qty} Item${qty > 1 ? "s" : ""} • ₹${fmtRs(sub)}`;
     }
 
     function renderCartPage() {
