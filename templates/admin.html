@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel — {{ brand_name }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=1" />
-  <link rel="stylesheet" href="/static/admin.css?v=1" />
+  <link rel="stylesheet" href="/static/theme.css?v=2" />
+  <link rel="stylesheet" href="/static/admin.css?v=2" />
 </head>
 <body>
 
@@ -73,6 +73,7 @@
         <button class="tab-btn" type="button" data-tab="catalog">📦 Master Catalog</button>
         <button class="tab-btn" type="button" data-tab="ads">📢 Ad Banners</button>
         <button class="tab-btn" type="button" data-tab="emergency">🚨 SOS / Emergency</button>
+        <button class="tab-btn" type="button" data-tab="notifications">🔔 Notifications</button>
         <button class="tab-btn" type="button" data-tab="settings">⚙️ Settings</button>
       </div>
 
@@ -394,7 +395,36 @@
         </div>
       </div>
 
-      <!-- ==================== TAB 8: SETTINGS ==================== -->
+      <!-- ==================== TAB 8: CUSTOMER NOTIFICATIONS ==================== -->
+      <div id="view-notifications" class="admin-view hidden">
+        <div class="card">
+          <h2>Post Customer Notification</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Notifications appear in the storefront bell drawer. Choose All Cities or scope a post to one location.
+          </p>
+          <form id="addNotificationForm">
+            <div class="form-group">
+              <label for="notificationTitleInput">Title *</label>
+              <input type="text" id="notificationTitleInput" maxlength="120" required />
+            </div>
+            <div class="form-group">
+              <label for="notificationMessageInput">Message *</label>
+              <textarea id="notificationMessageInput" rows="3" maxlength="1000" required></textarea>
+            </div>
+            <div class="form-group">
+              <label for="notificationScope">Location</label>
+              <select id="notificationScope"></select>
+            </div>
+            <button type="submit" class="btn btn-primary">Publish Notification</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Published Notifications</h2>
+          <div id="adminNotificationList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 9: SETTINGS ==================== -->
       <div id="view-settings" class="admin-view hidden">
         <div class="card">
           <h2>Global Site Settings (Live — No Code Needed)</h2>
@@ -1030,6 +1060,7 @@
       if (tab === "catalog") { loadCategories().then(loadMasterProducts); }
       if (tab === "ads") { loadLocations().then(loadAds); }
       if (tab === "emergency") { loadLocations().then(() => { loadEmergencyNumbers(); loadBlood(); }); }
+      if (tab === "notifications") { loadLocations().then(loadNotifications); }
     }
 
     document.getElementById("adminTabRow").addEventListener("click", (e) => {
@@ -1051,6 +1082,7 @@
         allLocations.map(l => `<option value="${l.id}">${escapeHtml(l.name_en)}</option>`).join("");
       document.getElementById("emScope").innerHTML = scopeHtml;
       document.getElementById("editEmScope").innerHTML = scopeHtml;
+      document.getElementById("notificationScope").innerHTML = scopeHtml;
 
       renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
     }
@@ -2141,6 +2173,55 @@
           `).join("")
         : `<div class="empty">No emergency numbers added yet.</div>`;
     }
+
+    document.getElementById("addNotificationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const scope = document.getElementById("notificationScope").value;
+      const res = await apiFetch("/api/admin/notifications", {
+        method: "POST",
+        body: JSON.stringify({
+         title: document.getElementById("notificationTitleInput").value,
+         message: document.getElementById("notificationMessageInput").value,
+         location_id: scope === "all" ? null : Number(scope),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Could not publish notification.", "error");
+      e.target.reset();
+      document.getElementById("notificationScope").value = "all";
+      await loadNotifications();
+      uiAlert(data.message || "Notification published.", "success");
+    });
+
+    async function loadNotifications() {
+      const res = await apiFetch("/api/admin/notifications");
+      const data = await res.json();
+      const notifications = data.notifications || [];
+      document.getElementById("adminNotificationList").innerHTML = notifications.length
+        ? notifications.map(n => `
+           <div class="row-card row-flex" style="align-items:flex-start;">
+             <div style="min-width:0;">
+               <strong>${escapeHtml(n.title)}</strong>
+               <p style="font-size:13px; margin-top:4px; white-space:pre-wrap;">${escapeHtml(n.message)}</p>
+               <div style="font-size:11.5px; color:var(--muted); margin-top:5px;">
+                 ${escapeHtml(n.location_name || "All Cities")} · ${escapeHtml(String(n.created_at || "").replace("T", " ").slice(0, 16))}
+               </div>
+             </div>
+             <button type="button" class="btn btn-danger" data-notification-delete="${n.id}">Delete</button>
+           </div>`).join("")
+        : `<div class="empty">No notifications have been posted.</div>`;
+    }
+
+    document.getElementById("adminNotificationList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-notification-delete]");
+      if (!btn) return;
+      const ok = await uiConfirm("Delete this customer notification?", "Delete Notification", "Yes, Delete");
+      if (!ok) return;
+      const res = await apiFetch(`/api/admin/notifications/${btn.dataset.notificationDelete}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Could not delete notification.", "error");
+      await loadNotifications();
+    });
 
     document.getElementById("adminEmergencyList").addEventListener("click", async (e) => {
       const editBtn = e.target.closest("[data-em-edit]");

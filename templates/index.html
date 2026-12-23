@@ -15,8 +15,9 @@
 }
 </script>
   <title>{{ page_title }}</title>
-  <link rel="stylesheet" href="/static/theme.css?v=1" />
-  <link rel="stylesheet" href="/static/customer.css?v=1" />
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
+<link rel="stylesheet" href="/static/theme.css?v=2" />
+<link rel="stylesheet" href="/static/customer.css?v=2" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -27,47 +28,39 @@
         <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
-      <!-- Pulsing red urgent blood button (hidden when 0 active requests exist) -->
-      <button type="button" id="bloodHornBtn" class="blood-horn-btn">📢 Urgent Blood</button>
+      <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+        </svg>
+        <span id="notificationDot" class="notification-dot hidden"></span>
+      </button>
     </div>
   </header>
-
-  <!-- SLIM GLOBAL URGENT BLOOD TICKER (All cities; hidden when 0 requests or on SOS tab) -->
-  <div id="urgentTopTicker" class="urgent-top-ticker hidden" role="button" tabindex="0">
-    <div id="urgentTopTickerText" class="urgent-top-ticker-text"></div>
-  </div>
 
   <main class="container">
 
     <!-- ==================== VIEW 1: HOME ==================== -->
     <section id="view-home" class="view active">
+      <div id="urgentTopTicker" class="urgent-top-ticker hidden" role="button" tabindex="0" aria-label="Active blood requests">
+        <span class="blood-strip-label">🩸 Blood Alert</span>
+        <div id="urgentTopTickerText" class="urgent-top-ticker-text"></div>
+      </div>
+
       <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
       <div class="slider-wrap hidden" id="adSlider"></div>
 
-      <!-- Empty-City Launch Card (shown when city has 0 approved stores) -->
-      <div id="launchCityCard" class="launch-card hidden">
-        <h3 id="launchCityTitle">Launching Soon!</h3>
-        <p id="launchCitySub">Own a hotel, maligai, or shop here? Be the first store on our app.</p>
-        <a id="launchCityLink" href="/owner" class="btn btn-primary" style="padding:11px 20px; font-size:14px;">
-          List Your Store →
-        </a>
+      <div class="home-search-wrap">
+        <span class="search-glass" aria-hidden="true">⌕</span>
+        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in this city..." autocomplete="off" />
+        <button type="button" id="clearStoreSearch" class="search-clear hidden" aria-label="Clear search">×</button>
       </div>
+      <div id="storeSearchResults" class="store-search-results hidden"></div>
 
       <div class="section-title hidden" id="catSectionTitle">
         <span>Shop by Category</span>
       </div>
       <div class="cat-grid" id="categoryGrid">
         <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
-      </div>
-
-      <div class="card list-store-strip hidden" id="listStoreStrip">
-        <div>
-          <div style="font-size:13.5px; font-weight:800;" id="listStoreStripTitle">Own a shop here?</div>
-          <div style="font-size:12px; color:var(--muted);">List your store & start receiving local orders.</div>
-        </div>
-        <a id="listStoreStripLink" href="/owner" class="btn btn-primary" style="padding:9px 13px; white-space:nowrap;">
-          List Store
-        </a>
       </div>
 
       <div id="homeSupportFooter" class="support-footer"></div>
@@ -183,7 +176,13 @@
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button type="button" class="nav-item active" id="nav-home" data-nav="home">
-      <span class="nav-icon">🏠</span><span>Home</span>
+      <span class="nav-icon">⌂</span><span>Home</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-search" data-nav="search">
+      <span class="nav-icon">⌕</span><span>Search</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-orders" data-nav="orders">
+      <span class="nav-icon">▤</span><span>Orders</span>
     </button>
     <button type="button" class="nav-item" id="nav-sos" data-nav="sos">
       <span class="nav-icon">🚨</span><span style="font-size:10px; line-height:1.1; text-align:center;">SOS / Emergency</span>
@@ -192,10 +191,19 @@
       <span class="nav-icon">🛒</span><span>Cart</span>
       <span id="cartDot" class="cart-dot">0</span>
     </button>
-    <a class="nav-item" id="navListStore" href="/owner">
-      <span class="nav-icon">🏪</span><span>List Store</span>
-    </a>
   </nav>
+
+  <div id="notificationBackdrop" class="drawer-backdrop" hidden></div>
+  <aside id="notificationDrawer" class="notification-drawer" role="dialog" aria-modal="true" aria-labelledby="notificationTitle" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="notificationTitle">Notifications</h2>
+        <p id="notificationCity" class="drawer-subtitle"></p>
+      </div>
+      <button type="button" id="closeNotifications" class="drawer-close" aria-label="Close notifications">×</button>
+    </div>
+    <div id="notificationList" class="notification-list"></div>
+  </aside>
 
   <!-- ==================== MODAL: CHOOSE LOCATION ==================== -->
   <div id="modalLocations" class="modal-backdrop">
@@ -471,11 +479,15 @@
     let ads = [];
     let emergencyNumbers = [];
     let bloodRequests = [];
+    let notifications = [];
 
     let currentCategoryId = null;
     let currentCategoryName = "";
     let currentStore = null;
     let currentProducts = [];
+    let currentViewId = "view-home";
+    let storeSearchTimer = null;
+    let storeSearchMatches = [];
 
     let selectedBloodFilter = "All";
     let selectedDonorCity = "all";
@@ -543,6 +555,7 @@
         ads = data.ads || [];
         emergencyNumbers = data.emergency_numbers || [];
         bloodRequests = data.blood_requests || [];
+        notifications = data.notifications || [];
 
         const brand = settings.brand_name || "Ullurmart-Rmd";
         document.getElementById("brandTitle").textContent = brand;
@@ -552,19 +565,14 @@
           document.title = `${brand} — ${currentLocation.name_en}`;
           document.getElementById("locPillBtn").textContent = `📍 ${currentLocation.name_en} ▾`;
           document.getElementById("sosCityBadge").textContent = currentLocation.name_en;
-          document.getElementById("navListStore").href = `/owner?city=${encodeURIComponent(currentLocation.slug)}`;
-          document.getElementById("launchCityTitle").textContent = `${currentLocation.name_en} is Launching Soon!`;
-          document.getElementById("launchCitySub").textContent = `Own a hotel, maligai, or shop in ${currentLocation.name_en}? List your store now and start receiving orders.`;
-          document.getElementById("launchCityLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
-          document.getElementById("listStoreStripTitle").textContent = `Own a shop in ${currentLocation.name_en}?`;
-          document.getElementById("listStoreStripLink").href = `/owner?tab=register&city=${encodeURIComponent(currentLocation.slug)}`;
         } else {
           document.getElementById("locPillBtn").textContent = "📍 Select City";
         }
 
         renderSupportFooters();
         populateBloodCitySelects();
-        renderBloodHornAndTicker();
+        renderBloodStrip();
+        renderNotifications();
         renderHomeAdSlider();
         renderHomeCategories();
         renderSosSlider();
@@ -622,29 +630,62 @@
     // NAVIGATION
     // ==========================================
     function showView(viewId) {
+      if (viewId !== currentViewId) {
+        window.history.pushState(makeViewState(viewId), "", `#${viewId.replace("view-", "")}`);
+      }
+      activateView(viewId);
+    }
+
+    function makeViewState(viewId) {
+      return {
+        vaigaiView: viewId,
+        categoryId: currentCategoryId,
+        categoryName: currentCategoryName,
+        storeId: currentStore ? currentStore.id : null,
+      };
+    }
+
+    function activateView(viewId) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById(viewId);
+      if (!target) viewId = "view-home";
       document.getElementById(viewId).classList.add("active");
+      currentViewId = viewId;
+      document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
+      if (viewId === "view-home" || viewId === "view-stores" || viewId === "view-products") {
+        document.getElementById("nav-home").classList.add("active");
+      } else if (viewId === "view-sos") {
+        document.getElementById("nav-sos").classList.add("active");
+      } else if (viewId === "view-cart") {
+        document.getElementById("nav-cart").classList.add("active");
+      }
       updateTickerVisibility();
       updateCartBars();
       window.scrollTo(0, 0);
     }
 
     function showTab(tab) {
-      document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
       if (tab === "home") {
-        document.getElementById("nav-home").classList.add("active");
         showView("view-home");
+      } else if (tab === "search") {
+        showView("view-home");
+        document.getElementById("nav-home").classList.remove("active");
+        document.getElementById("nav-search").classList.add("active");
+        document.getElementById("storeSearch").focus();
       } else if (tab === "sos") {
-        document.getElementById("nav-sos").classList.add("active");
         showView("view-sos");
         renderDonorCityPills();
         renderBloodFilters();
         loadDonors();
       } else if (tab === "cart") {
-        document.getElementById("nav-cart").classList.add("active");
         showView("view-cart");
         renderCartPage();
         refreshSavedOrderHint();
+      } else if (tab === "orders") {
+        showView("view-cart");
+        renderCartPage();
+        refreshSavedOrderHint();
+        setTimeout(() => document.getElementById("lastOrderCard").scrollIntoView({ behavior: "smooth", block: "start" }), 0);
       }
     }
 
@@ -654,42 +695,70 @@
       if (btn) showTab(btn.dataset.nav);
     });
     document.getElementById("floatingCart").addEventListener("click", () => showTab("cart"));
-    document.getElementById("btnBackToCats").addEventListener("click", () => showTab("home"));
-    document.getElementById("btnBackToStores").addEventListener("click", () => {
-      if (currentCategoryId) openCategory(currentCategoryId, currentCategoryName);
-      else showTab("home");
+    document.getElementById("btnBackToCats").addEventListener("click", () => historyBackTo("view-home"));
+    document.getElementById("btnBackToStores").addEventListener("click", () => historyBackTo("view-stores"));
+    window.history.replaceState(makeViewState("view-home"), "", window.location.pathname + window.location.search + "#home");
+    window.addEventListener("popstate", (event) => {
+      const state = event.state;
+      if (state && state.vaigaiView) {
+        currentCategoryId = state.categoryId || null;
+        currentCategoryName = state.categoryName || "";
+        activateView(state.vaigaiView);
+        if (state.vaigaiView === "view-cart") {
+          renderCartPage();
+          refreshSavedOrderHint();
+        } else if (state.vaigaiView === "view-products" && currentStore) {
+          renderProducts();
+        }
+      } else {
+        currentCategoryId = null;
+        currentCategoryName = "";
+        activateView("view-home");
+      }
     });
 
+    function historyBackTo(expectedView) {
+      if (window.history.state && window.history.state.vaigaiView) {
+        window.history.back();
+      } else {
+        activateView(expectedView);
+        window.history.replaceState(makeViewState(expectedView), "", `#${expectedView.replace("view-", "")}`);
+      }
+    }
+
     // ==========================================
-    // URGENT BLOOD HORN, GLOBAL TOP TICKER & SLIDERS
+    // LOCATION-SCOPED BLOOD ALERT STRIP & SLIDERS
     // ==========================================
     function updateTickerVisibility() {
       const ticker = document.getElementById("urgentTopTicker");
       const onSos = document.getElementById("view-sos").classList.contains("active");
-      ticker.classList.toggle("hidden", bloodRequests.length === 0 || onSos);
+      ticker.classList.toggle("hidden", !homeBloodRequests().length || onSos);
     }
 
-    function renderBloodHornAndTicker() {
-      const horn = document.getElementById("bloodHornBtn");
+    function homeBloodRequests() {
+      return currentLocation
+        ? bloodRequests.filter(r => !r.location_id || Number(r.location_id) === Number(currentLocation.id))
+        : [];
+    }
+
+    function renderBloodStrip() {
       const tickerText = document.getElementById("urgentTopTickerText");
-      if (bloodRequests.length > 0) {
-        horn.classList.add("visible");
-        horn.textContent = `📢 Urgent (${bloodRequests.length})`;
-        const msg = bloodRequests.map(r => {
+      const requests = homeBloodRequests();
+      if (requests.length > 0) {
+        const msg = requests.map(r => {
           const city = r.city_display ? ` • ${r.city_display}` : "";
           const units = r.units ? ` • ${r.units}` : "";
           return `🚨 URGENT: ${r.blood_group} Blood Needed${units}${city} (${r.hospital_address}) — Tap to call`;
         }).join("    |    ");
         tickerText.textContent = msg;
       } else {
-        horn.classList.remove("visible");
         tickerText.textContent = "";
       }
       updateTickerVisibility();
     }
 
-    function openBloodAlertModal() {
-      document.getElementById("bloodAlertList").innerHTML = bloodRequests.map(r => `
+    function openBloodAlertModal(requests = homeBloodRequests()) {
+      document.getElementById("bloodAlertList").innerHTML = requests.map(r => `
         <div class="card" style="border-left:4px solid var(--danger); margin-top:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <strong style="font-size:15px;">${escapeHtml(r.patient_name)}</strong>
@@ -707,8 +776,48 @@
       openModal("modalBloodAlerts");
     }
 
-    document.getElementById("bloodHornBtn").addEventListener("click", openBloodAlertModal);
-    document.getElementById("urgentTopTicker").addEventListener("click", openBloodAlertModal);
+    document.getElementById("urgentTopTicker").addEventListener("click", () => openBloodAlertModal());
+    document.getElementById("urgentTopTicker").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openBloodAlertModal();
+      }
+    });
+
+    function renderNotifications() {
+      const box = document.getElementById("notificationList");
+      document.getElementById("notificationDot").classList.toggle("hidden", notifications.length === 0);
+      document.getElementById("notificationCity").textContent = currentLocation ? `For ${currentLocation.name_en}` : "";
+      if (!notifications.length) {
+        box.innerHTML = `<div class="notification-empty">You’re all caught up.</div>`;
+        return;
+      }
+      box.innerHTML = notifications.map(n => `
+        <article class="notification-card">
+          <div class="notification-card-title">${escapeHtml(n.title)}</div>
+          <p>${escapeHtml(n.message)}</p>
+          <time>${escapeHtml(n.created_at || "")}</time>
+        </article>`).join("");
+    }
+
+    function setNotificationDrawer(open) {
+      const drawer = document.getElementById("notificationDrawer");
+      const backdrop = document.getElementById("notificationBackdrop");
+      drawer.classList.toggle("open", open);
+      drawer.setAttribute("aria-hidden", String(!open));
+      backdrop.hidden = !open;
+      document.getElementById("notificationBell").setAttribute("aria-expanded", String(open));
+      if (open) document.getElementById("closeNotifications").focus();
+    }
+
+    document.getElementById("notificationBell").addEventListener("click", () => setNotificationDrawer(true));
+    document.getElementById("closeNotifications").addEventListener("click", () => setNotificationDrawer(false));
+    document.getElementById("notificationBackdrop").addEventListener("click", () => setNotificationDrawer(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("notificationDrawer").classList.contains("open")) {
+        setNotificationDrawer(false);
+      }
+    });
 
     // Home Ad Slider (Strictly ADS ONLY; hidden if 0 ads)
     function renderHomeAdSlider() {
@@ -722,6 +831,7 @@
       box.classList.remove("hidden");
       box.innerHTML =
         ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("") +
+        (ads.length > 1 ? `<div class="slide-peek" aria-hidden="true"><img src="${escapeHtml(ads[1].image_url)}" alt="" /></div>` : "") +
         (ads.length > 1
           ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
           : "");
@@ -766,7 +876,11 @@
       const dots = document.querySelectorAll(`${sel} .dot`);
       slides.forEach((el, i) => el.classList.toggle("active", i === idx));
       dots.forEach((el, i) => el.classList.toggle("active", i === idx));
-      if (which === "ad") adSlideIdx = idx; else sosSlideIdx = idx;
+      if (which === "ad") {
+        adSlideIdx = idx;
+        const peekImg = document.querySelector("#adSlider .slide-peek img");
+        if (peekImg && ads.length > 1) peekImg.src = ads[(idx + 1) % ads.length].image_url;
+      } else sosSlideIdx = idx;
     }
 
     document.getElementById("adSlider").addEventListener("click", (e) => {
@@ -785,20 +899,15 @@
     function renderHomeCategories() {
       const grid = document.getElementById("categoryGrid");
       const title = document.getElementById("catSectionTitle");
-      const launch = document.getElementById("launchCityCard");
-      const strip = document.getElementById("listStoreStrip");
 
       if (!totalStoresInCity || !categories.length) {
         grid.innerHTML = "";
         title.classList.add("hidden");
-        strip.classList.add("hidden");
-        launch.classList.remove("hidden");
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Stores are being added in this location.</div>`;
         return;
       }
 
-      launch.classList.add("hidden");
       title.classList.remove("hidden");
-      strip.classList.remove("hidden");
 
       grid.innerHTML = categories.map(c => `
         <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(c.name_en)}">
@@ -815,8 +924,93 @@
 
     document.getElementById("categoryGrid").addEventListener("click", (e) => {
       const card = e.target.closest("[data-cat-id]");
-      if (card) openCategory(Number(card.dataset.catId), card.dataset.catName);
+      if (card) {
+        card.classList.add("tap-highlight");
+        setTimeout(() => card.classList.remove("tap-highlight"), 550);
+        openCategory(Number(card.dataset.catId), card.dataset.catName);
+      }
     });
+
+    document.getElementById("storeSearch").addEventListener("input", () => {
+      const input = document.getElementById("storeSearch");
+      const clear = document.getElementById("clearStoreSearch");
+      clear.classList.toggle("hidden", !input.value.trim());
+      if (storeSearchTimer) clearTimeout(storeSearchTimer);
+      const q = input.value.trim();
+      if (q.length < 2) {
+        storeSearchMatches = [];
+        document.getElementById("storeSearchResults").classList.add("hidden");
+        document.getElementById("storeSearchResults").innerHTML = "";
+        return;
+      }
+      storeSearchTimer = setTimeout(() => searchStores(q), 220);
+    });
+
+    document.getElementById("clearStoreSearch").addEventListener("click", () => {
+      document.getElementById("storeSearch").value = "";
+      document.getElementById("storeSearch").dispatchEvent(new Event("input"));
+      document.getElementById("storeSearch").focus();
+    });
+
+    async function searchStores(query) {
+      if (!currentLocation) return;
+      const box = document.getElementById("storeSearchResults");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="search-results-status">Searching stores...</div>`;
+      try {
+        const params = new URLSearchParams({ location_id: String(currentLocation.id), q: query });
+        const res = await fetch(`/api/public/stores/search?${params}`);
+        if (!res.ok) throw new Error("Store search failed");
+        const data = await res.json();
+        if (document.getElementById("storeSearch").value.trim() !== query) return;
+        storeSearchMatches = data.stores || [];
+        if (!storeSearchMatches.length) {
+          box.innerHTML = `<div class="search-results-status">No stores match “${escapeHtml(query)}” in ${escapeHtml(currentLocation.name_en)}.</div>`;
+          return;
+        }
+        box.innerHTML = storeSearchMatches.map(s => `
+          <button type="button" class="search-store-result" data-search-store="${s.id}">
+            <span class="search-store-name">${escapeHtml(s.store_name)}</span>
+            <span class="search-store-meta">${escapeHtml(s.category_name || "Local store")} · ${s.is_open ? "Open" : "Closed"}</span>
+          </button>`).join("");
+      } catch (_) {
+        box.innerHTML = `<div class="search-results-status">Search is unavailable. Please try again.</div>`;
+      }
+    }
+
+    document.getElementById("storeSearchResults").addEventListener("click", (e) => {
+      const result = e.target.closest("[data-search-store]");
+      if (!result) return;
+      currentCategoryId = null;
+      currentCategoryName = `Search results: ${document.getElementById("storeSearch").value.trim()}`;
+      document.getElementById("storesCategoryTitle").textContent = `${currentCategoryName} — ${currentLocation.name_en}`;
+      renderStoreCards(storeSearchMatches);
+      showView("view-stores");
+      const store = storeSearchMatches.find(s => Number(s.id) === Number(result.dataset.searchStore));
+      if (store) openStore(Number(store.id), store.is_open);
+    });
+
+    function renderStoreCards(stores) {
+      const box = document.getElementById("storeList");
+      if (!stores.length) {
+        box.innerHTML = `<div class="empty-state">No matching stores in this location.</div>`;
+        return;
+      }
+      box.innerHTML = stores.map(s => `
+        <div class="store-card ${s.is_open ? "" : "closed"}" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
+          ${s.image_url
+            ? `<img class="store-thumb" src="${escapeHtml(s.image_url)}" loading="lazy" alt="${escapeHtml(s.store_name)}" />`
+            : `<div class="store-thumb">${escapeHtml(monogram(s.store_name))}</div>`}
+          <div class="store-meta">
+            <h3>${escapeHtml(s.store_name)}</h3>
+            <p>${escapeHtml(s.address)}</p>
+            <div style="margin-top:5px; display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+              <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
+              ${(s.fssai_number || "").trim() ? `<span class="badge badge-green">✓ FSSAI Certified</span>` : ""}
+            </div>
+          </div>
+        </div>`).join("");
+    }
 
     async function openCategory(catId, catName) {
       if (!currentLocation) return;
@@ -834,22 +1028,7 @@
         document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} for ${escapeHtml(currentLocation.name_en)} yet.</div>`;
         return;
       }
-
-      document.getElementById("storeList").innerHTML = stores.map(s => `
-        <div class="store-card ${s.is_open ? "" : "closed"}" data-store-id="${s.id}" data-store-open="${s.is_open ? "1" : "0"}">
-          ${s.image_url
-            ? `<img class="store-thumb" src="${escapeHtml(s.image_url)}" loading="lazy" alt="${escapeHtml(s.store_name)}" />`
-            : `<div class="store-thumb">${escapeHtml(monogram(s.store_name))}</div>`}
-          <div class="store-meta">
-            <h3>${escapeHtml(s.store_name)}</h3>
-            <p>${escapeHtml(s.address)}</p>
-            <div style="margin-top:5px; display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-              <span class="badge ${s.is_open ? "badge-open" : "badge-closed"}">${s.is_open ? "Open Now" : "Closed"}</span>
-              ${(s.fssai_number || "").trim() ? `<span class="badge badge-green">✓ FSSAI Certified</span>` : ""}
-            </div>
-          </div>
-        </div>
-      `).join("");
+      renderStoreCards(stores);
     }
 
     document.getElementById("storeList").addEventListener("click", (e) => {
@@ -982,6 +1161,11 @@
       else cart.items.push({ ...prod, qty: 1 });
       setCart(cart);
       renderProducts();
+      const floatingCart = document.getElementById("floatingCart");
+      floatingCart.classList.remove("cart-pop");
+      void floatingCart.offsetWidth;
+      floatingCart.classList.add("cart-pop");
+      setTimeout(() => floatingCart.classList.remove("cart-pop"), 420);
     }
 
     function changeQty(inventoryId, delta) {

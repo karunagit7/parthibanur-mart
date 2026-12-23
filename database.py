@@ -224,6 +224,15 @@ def init_db():
                 PRIMARY KEY (ad_id, location_id)
             );
 
+            CREATE TABLE IF NOT EXISTS notifications (
+                id SERIAL PRIMARY KEY,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                location_id INTEGER REFERENCES locations(id) ON DELETE CASCADE,
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+
             CREATE TABLE IF NOT EXISTS emergency_numbers (
                 id SERIAL PRIMARY KEY,
                 label_en TEXT NOT NULL,
@@ -341,6 +350,7 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_otp_email_purpose ON otp_codes (email, purpose);
             CREATE INDEX IF NOT EXISTS idx_inv_store ON store_inventory (store_id);
             CREATE INDEX IF NOT EXISTS idx_blood_req_active ON blood_requests (is_active, expires_at);
+            CREATE INDEX IF NOT EXISTS idx_notifications_active ON notifications (is_active, location_id, created_at DESC);
             """
         )
 

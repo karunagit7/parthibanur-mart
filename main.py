@@ -1008,6 +1008,7 @@ def public_bootstrap(
         total_stores_in_city = 0
         ads = []
         emergency_numbers = []
+        notifications = []
 
         if current_loc:
             cid = current_loc["id"]
@@ -1083,7 +1084,22 @@ def public_bootstrap(
             )
             emergency_numbers = cur.fetchall()
 
-        # Global Urgent Blood Requests (shown across ALL cities in ticker, horn, and SOS slider)
+            cur.execute(
+                """
+                SELECT id, title, message, created_at
+                FROM notifications
+                WHERE is_active = TRUE
+                  AND (location_id IS NULL OR location_id = %s)
+                ORDER BY created_at DESC, id DESC
+                LIMIT 30;
+                """,
+                (cid,),
+            )
+            notifications = cur.fetchall()
+            for notification in notifications:
+                notification["created_at"] = notification["created_at"].strftime("%b %d, %Y · %I:%M %p")
+
+        # Active blood requests remain available across the SOS view.
         cur.execute(
             """
             SELECT br.id, br.patient_name, br.blood_group, br.units,
@@ -1110,7 +1126,53 @@ def public_bootstrap(
             "ads": ads,
             "emergency_numbers": emergency_numbers,
             "blood_requests": blood_requests,
+            "notifications": notifications,
         }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/public/stores/search")
+def public_search_stores(location_id: int = Query(...), q: str = Query(..., min_length=2, max_length=80)):
+    """Search approved store names only, scoped to one active location."""
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT s.id, s.store_name, s.address, s.image_url,
+                   (s.image_data IS NOT NULL) AS has_image, s.image_version,
+                   s.is_open, COALESCE(s.fssai_number, '') AS fssai_number,
+                   c.name_en AS category_name
+            FROM stores s
+            JOIN locations l ON l.id = s.location_id
+            LEFT JOIN categories c ON c.id = s.category_id
+            WHERE s.location_id = %s
+              AND l.is_active = TRUE
+              AND s.status = 'approved'
+              AND s.is_hidden = FALSE
+              AND s.store_name ILIKE %s
+            ORDER BY s.is_open DESC, s.store_name ASC
+            LIMIT 30;
+            """,
+            (location_id, f"%{q.strip()}%"),
+        )
+        stores = []
+        for store in cur.fetchall():
+            image_url = _img_ver_url("stores", store["id"], store["image_version"]) if store["has_image"] else (store["image_url"] or "")
+            stores.append(
+                {
+                    "id": store["id"],
+                    "store_name": store["store_name"],
+                    "address": store["address"],
+                    "image_url": image_url,
+                    "is_open": store["is_open"],
+                    "fssai_number": (store["fssai_number"] or "").strip(),
+                    "category_name": store["category_name"] or "Local store",
+                }
+            )
+        return {"stores": stores}
     finally:
         cur.close()
         conn.close()
@@ -3412,6 +3474,78 @@ def admin_delete_emergency(num_id: int, _: bool = Depends(require_admin)):
         cur.execute("DELETE FROM emergency_numbers WHERE id = %s;", (num_id,))
         conn.commit()
         return {"message": "Emergency number deleted."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+class AdminNotificationIn(BaseModel):
+    title: str
+    message: str
+    location_id: Optional[int] = None
+
+
+@app.get("/api/admin/notifications")
+def admin_list_notifications(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT n.id, n.title, n.message, n.location_id, l.name_en AS location_name,
+                   n.is_active, n.created_at
+            FROM notifications n
+            LEFT JOIN locations l ON l.id = n.location_id
+            ORDER BY n.created_at DESC, n.id DESC;
+            """
+        )
+        return {"notifications": cur.fetchall()}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/admin/notifications")
+def admin_create_notification(payload: AdminNotificationIn, _: bool = Depends(require_admin)):
+    title = payload.title.strip()
+    message = payload.message.strip()
+    if not title or len(title) > 120:
+        raise HTTPException(status_code=400, detail="Enter a notification title up to 120 characters.")
+    if not message or len(message) > 1000:
+        raise HTTPException(status_code=400, detail="Enter a notification message up to 1000 characters.")
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if payload.location_id is not None:
+            cur.execute("SELECT id FROM locations WHERE id = %s;", (payload.location_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=400, detail="Choose a valid location.")
+        cur.execute(
+            """
+            INSERT INTO notifications (title, message, location_id)
+            VALUES (%s, %s, %s)
+            RETURNING id;
+            """,
+            (title, message, payload.location_id),
+        )
+        notification_id = cur.fetchone()["id"]
+        conn.commit()
+        return {"message": "Notification published.", "id": notification_id}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/api/admin/notifications/{notification_id}")
+def admin_delete_notification(notification_id: int, _: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM notifications WHERE id = %s RETURNING id;", (notification_id,))
+        if not cur.fetchone():
+            raise HTTPException(status_code=404, detail="Notification not found.")
+        conn.commit()
+        return {"message": "Notification deleted."}
     finally:
         cur.close()
         conn.close()
