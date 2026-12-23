@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="google-site-verification" content="m7muZAojKvVuVnYS1hzj3i1Cg7KXyfKxE6QYJxvhu-o" />
   <meta property="og:site_name" content="VaigaiHub" />
 <script type="application/ld+json">
@@ -15,11 +15,11 @@
 }
 </script>
   <title>{{ page_title }}</title>
-<link rel="icon" type="image/png" sizes="192x192" href="/static/app-icon-192.png?v=1" />
-<link rel="apple-touch-icon" href="/static/app-icon-192.png?v=1" />
-<link rel="manifest" href="/static/manifest.json?v=1" />
-<link rel="stylesheet" href="/static/theme.css?v=2" />
-<link rel="stylesheet" href="/static/customer.css?v=3" />
+<link rel="icon" type="image/png" sizes="192x192" href="/static/app-icon-192.png?v=2" />
+<link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
+<link rel="manifest" href="/static/manifest.json?v=2" />
+<link rel="stylesheet" href="/static/theme.css?v=3" />
+<link rel="stylesheet" href="/static/customer.css?v=4" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -27,17 +27,19 @@
   <header>
     <div class="header-inner">
       <div class="brand-group">
-        <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
+        <div class="brand-name-row">
+          <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
+          <img id="brandLogo" class="brand-logo{% if not brand_logo_url %} hidden{% endif %}" src="{{ brand_logo_url }}" alt="" />
+        </div>
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
       <div class="header-actions">
         <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
           <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            <path d="M12 22a2.25 2.25 0 0 0 2.2-1.8H9.8A2.25 2.25 0 0 0 12 22Zm6-6.1V11a6 6 0 0 0-4.8-5.9V4a1.2 1.2 0 0 0-2.4 0v1.1A6 6 0 0 0 6 11v4.9L4.4 18v1h15.2v-1L18 15.9Z" />
           </svg>
           <span id="notificationDot" class="notification-dot hidden"></span>
         </button>
-        <button type="button" id="headerSosButton" class="header-sos-button" aria-label="SOS / Emergency">SOS</button>
       </div>
     </div>
   </header>
@@ -63,6 +65,7 @@
 
       <div class="section-title hidden" id="catSectionTitle">
         <span>Shop by Category</span>
+        <button type="button" class="link-btn cat-all-link" id="seeAllCategories">See All →</button>
       </div>
       <div class="cat-grid" id="categoryGrid">
         <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
@@ -181,17 +184,17 @@
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button type="button" class="nav-item active" id="nav-home" data-nav="home">
-      <span class="nav-icon">⌂</span><span>Home</span>
+      <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg></span><span>Home</span>
     </button>
-    <button type="button" class="nav-item" id="nav-sos" data-nav="sos">
-      <span class="nav-icon">🚨</span><span style="font-size:10px; line-height:1.1; text-align:center;">SOS / Emergency</span>
+    <button type="button" class="nav-item" id="nav-search" data-nav="search">
+      <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2" /><path d="m16.2 16.2 4.3 4.3" /></svg></span><span>Search</span>
     </button>
     <button type="button" class="nav-item" id="nav-cart" data-nav="cart">
-      <span class="nav-icon">🛒</span><span>Cart</span>
+      <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6" /><circle cx="9.5" cy="20" r="1.2" /><circle cx="17.5" cy="20" r="1.2" /></svg></span><span>Cart</span>
       <span id="cartDot" class="cart-dot">0</span>
     </button>
-    <button type="button" class="nav-item" id="nav-list-store" data-nav="list-store">
-      <span class="nav-icon">▤</span><span>List Store</span>
+    <button type="button" class="nav-item" id="nav-sos" data-nav="sos">
+      <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17h14l-1.4-2v-3.5a5.6 5.6 0 0 0-11.2 0V15Z" /><path d="M10 20h4M12 2v2M4 5l1.5 1.5M20 5l-1.5 1.5M2 11h2M20 11h2" /></svg></span><span>SOS</span>
     </button>
   </nav>
 
@@ -270,7 +273,7 @@
     <div class="modal">
       <h3 style="color:var(--danger);">Urgent Blood Request</h3>
       <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        Shows immediately on the top ticker, red alert button, and SOS page across all cities (not inside Home store ads).
+        Shows immediately in the Home blood-request ticker and SOS page across all cities (not inside Home store ads).
       </p>
       <form id="bloodReqForm">
         <div class="form-group">
@@ -561,11 +564,21 @@
 
         const brand = settings.brand_name || "Ullurmart-Rmd";
         document.getElementById("brandTitle").textContent = brand;
+        const brandLogo = document.getElementById("brandLogo");
+        brandLogo.addEventListener("error", () => brandLogo.classList.add("hidden"), { once: true });
+        if (settings.brand_logo_url) {
+          brandLogo.src = settings.brand_logo_url;
+          brandLogo.classList.remove("hidden");
+        } else {
+          brandLogo.removeAttribute("src");
+          brandLogo.classList.add("hidden");
+        }
 
         if (currentLocation) {
           localStorage.setItem(CITY_KEY, currentLocation.slug);
           document.title = `${brand} — ${currentLocation.name_en}`;
           document.getElementById("locPillBtn").textContent = `📍 ${currentLocation.name_en} ▾`;
+          document.getElementById("storeSearch").placeholder = `Search stores in ${currentLocation.name_en}...`;
           document.getElementById("sosCityBadge").textContent = currentLocation.name_en;
         } else {
           document.getElementById("locPillBtn").textContent = "📍 Select City";
@@ -633,7 +646,11 @@
     // ==========================================
     function showView(viewId) {
       if (viewId !== currentViewId) {
-        window.history.pushState(makeViewState(viewId), "", `#${viewId.replace("view-", "")}`);
+        window.history.pushState(
+          { ...makeViewState(viewId), previousView: currentViewId },
+          "",
+          `#${viewId.replace("view-", "")}`
+        );
       }
       activateView(viewId);
     }
@@ -669,6 +686,12 @@
     function showTab(tab) {
       if (tab === "home") {
         showView("view-home");
+      } else if (tab === "search") {
+        showView("view-home");
+        document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
+        document.getElementById("nav-search").classList.add("active");
+        document.getElementById("storeSearch").focus();
+        window.scrollTo(0, 0);
       } else if (tab === "sos") {
         showView("view-sos");
         renderDonorCityPills();
@@ -678,13 +701,10 @@
         showView("view-cart");
         renderCartPage();
         refreshSavedOrderHint();
-      } else if (tab === "list-store") {
-        window.location.href = "/owner";
       }
     }
 
     document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
-    document.getElementById("headerSosButton").addEventListener("click", () => showTab("sos"));
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-nav]");
       if (btn) showTab(btn.dataset.nav);
@@ -702,8 +722,12 @@
         if (state.vaigaiView === "view-cart") {
           renderCartPage();
           refreshSavedOrderHint();
-        } else if (state.vaigaiView === "view-products" && currentStore) {
-          renderProducts();
+        } else if (state.vaigaiView === "view-products") {
+          if (currentStore && Number(currentStore.id) === Number(state.storeId)) {
+            renderProducts();
+          } else if (state.storeId) {
+            loadStoreProducts(Number(state.storeId));
+          }
         }
       } else {
         currentCategoryId = null;
@@ -713,7 +737,11 @@
     });
 
     function historyBackTo(expectedView) {
-      showView(expectedView);
+      if (window.history.state && window.history.state.previousView === expectedView) {
+        window.history.back();
+      } else {
+        showView(expectedView);
+      }
     }
 
     // ==========================================
@@ -821,7 +849,6 @@
       box.classList.remove("hidden");
       box.innerHTML =
         `<div class="ad-banner-window">${ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""} ${ad.redirect_store_id || ad.store_id ? "ad-clickable" : ""}" data-ad-index="${i}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("")}</div>` +
-        (ads.length > 1 ? `<div class="slide-peek" aria-hidden="true"><img src="${escapeHtml(ads[1].image_url)}" alt="" /></div>` : "") +
         (ads.length > 1
           ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
           : "");
@@ -868,8 +895,6 @@
       dots.forEach((el, i) => el.classList.toggle("active", i === idx));
       if (which === "ad") {
         adSlideIdx = idx;
-        const peekImg = document.querySelector("#adSlider .slide-peek img");
-        if (peekImg && ads.length > 1) peekImg.src = ads[(idx + 1) % ads.length].image_url;
       } else sosSlideIdx = idx;
     }
 
@@ -917,14 +942,23 @@
         return `
         <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(displayName)}">
           ${c.image_url
-            ? `<img src="${escapeHtml(c.image_url)}" loading="lazy" alt="${escapeHtml(displayName)}" />`
-            : `<div style="height:100px; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:800;">${escapeHtml(monogram(displayName))}</div>`}
+            ? `<img class="cat-art" src="${escapeHtml(c.image_url)}" loading="lazy" alt="" />`
+            : `<div class="cat-art-placeholder" aria-hidden="true">${categoryArt(displayName)}</div>`}
           <div class="cat-info">
             <div class="en">${escapeHtml(displayName)}</div>
             ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
           </div>
         </div>
       `; }).join("");
+    }
+
+    function categoryArt(name) {
+      const key = String(name || "").toLowerCase();
+      if (key.includes("grocery")) return "🥬";
+      if (key.includes("food") || key.includes("hotel")) return "🍲";
+      if (key.includes("meat")) return "🥩";
+      if (key.includes("bakery")) return "🥐";
+      return "🛍️";
     }
 
     document.getElementById("categoryGrid").addEventListener("click", (e) => {
@@ -934,6 +968,11 @@
         setTimeout(() => card.classList.remove("tap-highlight"), 550);
         openCategory(Number(card.dataset.catId), card.dataset.catName);
       }
+    });
+
+    document.getElementById("seeAllCategories").addEventListener("click", () => {
+      const lastCategory = document.querySelector("#categoryGrid .cat-card:last-child");
+      if (lastCategory) lastCategory.scrollIntoView({ behavior: "smooth", block: "center" });
     });
 
     document.getElementById("storeSearch").addEventListener("input", () => {
@@ -1047,6 +1086,10 @@
       document.getElementById("productList").innerHTML = `<div class="empty-state">Loading products...</div>`;
       showView("view-products");
 
+      await loadStoreProducts(storeId);
+    }
+
+    async function loadStoreProducts(storeId) {
       const res = await fetch(`/api/public/stores/${storeId}/products?location_id=${encodeURIComponent(currentLocation.id)}`);
       if (!res.ok) {
         document.getElementById("productList").innerHTML = `<div class="empty-state">Store unavailable in this city.</div>`;
@@ -1055,6 +1098,13 @@
       const data = await res.json();
       currentStore = data.store;
       currentProducts = data.products || [];
+      if (currentViewId === "view-products") {
+        window.history.replaceState(
+          { ...makeViewState("view-products"), previousView: window.history.state && window.history.state.previousView },
+          "",
+          window.location.href
+        );
+      }
 
       document.getElementById("storeTitle").textContent = currentStore.store_name;
       document.getElementById("storeAddress").textContent = `${currentStore.address} • ${currentStore.location_name}`;
@@ -1105,15 +1155,18 @@
         return;
       }
       const cart = getCart();
-      list.innerHTML = filtered.map(p => {
-        const inCart = currentStore && cart.store_id === currentStore.id
-          ? cart.items.find(i => i.inventory_id === p.inventory_id)
-          : null;
+      list.innerHTML = filtered.map(p => renderProductRow(p, cart)).join("");
+    }
+
+    function renderProductRow(p, cart = getCart()) {
+      const inCart = currentStore && cart.store_id === currentStore.id
+        ? cart.items.find(i => i.inventory_id === p.inventory_id)
+        : null;
         const thumb = p.image_url
           ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="${escapeHtml(p.name_en)}" />`
           : `<div class="prod-monogram">${escapeHtml(monogram(p.name_en))}</div>`;
         return `
-          <div class="prod-row">
+          <div class="prod-row" data-product-row="${p.inventory_id}">
             <div class="prod-left">
               ${thumb}
               <div class="prod-info">
@@ -1133,7 +1186,20 @@
                 : `<button type="button" class="add-btn" data-add-id="${p.inventory_id}">+ ADD</button>`}
             </div>
           </div>`;
-      }).join("");
+    }
+
+    function updateProductRow(inventoryId, animate = false) {
+      const product = currentProducts.find(p => Number(p.inventory_id) === Number(inventoryId));
+      const row = document.querySelector(`[data-product-row="${inventoryId}"]`);
+      if (!product || !row) return;
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = renderProductRow(product);
+      const updatedRow = wrapper.firstElementChild;
+      row.replaceWith(updatedRow);
+      if (animate) {
+        updatedRow.classList.add("cart-add-pop");
+        updatedRow.addEventListener("animationend", () => updatedRow.classList.remove("cart-add-pop"), { once: true });
+      }
     }
 
     document.getElementById("productList").addEventListener("click", async (e) => {
@@ -1165,7 +1231,7 @@
       if (ex) ex.qty += 1;
       else cart.items.push({ ...prod, qty: 1 });
       setCart(cart);
-      renderProducts();
+      updateProductRow(inventoryId, true);
       const floatingCart = document.getElementById("floatingCart");
       floatingCart.classList.remove("cart-pop");
       void floatingCart.offsetWidth;
@@ -1182,7 +1248,7 @@
       if (!cart.items.length) setCart({ store_id: null, store_name: "", items: [] });
       else setCart(cart);
 
-      if (document.getElementById("view-products").classList.contains("active")) renderProducts();
+      if (document.getElementById("view-products").classList.contains("active")) updateProductRow(inventoryId);
       if (document.getElementById("view-cart").classList.contains("active")) renderCartPage();
     }
 

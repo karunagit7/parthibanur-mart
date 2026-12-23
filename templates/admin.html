@@ -384,7 +384,7 @@
         <div class="card">
           <h2>Urgent Blood Requests (Header Red Alert, Top Ticker & SOS Slider)</h2>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Fulfill/Hide or Delete requests once closed. When 0 active requests remain, the red button, top ticker, and SOS slider hide automatically.
+            Fulfill/Hide or Delete requests once closed. When 0 active requests remain, the Home ticker and SOS slider hide automatically.
           </p>
           <div id="adminBloodReqList"></div>
         </div>
@@ -436,6 +436,16 @@
               <div class="form-group">
                 <label for="setBrandName">Brand Name (Headers & Email Prefix)</label>
                 <input type="text" id="setBrandName" required />
+              </div>
+              <div class="form-group">
+                <label for="setBrandLogoUrl">Brand Logo / Banner (Optional)</label>
+                <input type="text" id="setBrandLogoUrl" placeholder="Image URL (https://...)" />
+                <input type="file" id="setBrandLogoFile" accept="image/jpeg,image/png,image/webp,image/gif" style="margin-top:7px;" />
+                <small style="display:block; color:var(--muted); margin-top:4px;">Use a URL or upload an image/GIF under 500 KB. GIF animation is preserved.</small>
+                <div id="brandLogoPreviewWrap" class="hidden" style="margin-top:8px;">
+                  <img id="brandLogoPreview" alt="Brand logo preview" style="width:100px; height:64px; object-fit:contain; border-radius:10px; background:#F3F4F6;" />
+                  <button type="button" class="btn btn-outline" id="clearBrandLogoBtn" style="margin-left:8px;">Clear Logo</button>
+                </div>
               </div>
               <div class="form-group">
                 <label for="setSupportEmail">Public Support Email</label>
@@ -1027,6 +1037,19 @@
       document.title = `Admin Panel — ${brand}`;
 
       document.getElementById("setBrandName").value = brand;
+      const brandLogoValue = s.brand_logo_url || "";
+      savedBrandLogoData = brandLogoValue.startsWith("data:") ? brandLogoValue : "";
+      document.getElementById("setBrandLogoUrl").value = savedBrandLogoData ? "" : brandLogoValue;
+      document.getElementById("setBrandLogoFile").value = "";
+      pendingBrandLogoData = "";
+      const brandLogoPreviewWrap = document.getElementById("brandLogoPreviewWrap");
+      if (brandLogoValue) {
+        document.getElementById("brandLogoPreview").src = brandLogoValue;
+        brandLogoPreviewWrap.classList.remove("hidden");
+      } else {
+        document.getElementById("brandLogoPreview").removeAttribute("src");
+        brandLogoPreviewWrap.classList.add("hidden");
+      }
       document.getElementById("setSupportEmail").value = s.support_email || "";
       document.getElementById("setSupportMobile").value = s.support_mobile || "";
       document.getElementById("setShowSupportMobile").value = s.show_support_mobile === "false" ? "false" : "true";
@@ -2342,12 +2365,48 @@
     // ==========================================
     // TAB 8: SETTINGS
     // ==========================================
+    let pendingBrandLogoData = "";
+    let savedBrandLogoData = "";
+
+    document.getElementById("setBrandLogoFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      pendingBrandLogoData = "";
+      const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!supportedTypes.includes(file.type) || file.size > 500 * 1024) {
+        e.target.value = "";
+        pendingBrandLogoData = "";
+        return uiAlert("Choose a JPEG, PNG, WebP, or GIF logo under 500 KB.", "warning");
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") {
+          return uiAlert("Could not read the selected logo image.", "error");
+        }
+        pendingBrandLogoData = reader.result;
+        document.getElementById("brandLogoPreview").src = reader.result;
+        document.getElementById("brandLogoPreviewWrap").classList.remove("hidden");
+      };
+      reader.onerror = () => uiAlert("Could not read the selected logo image.", "error");
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("clearBrandLogoBtn").addEventListener("click", () => {
+      pendingBrandLogoData = "";
+      savedBrandLogoData = "";
+      document.getElementById("setBrandLogoUrl").value = "";
+      document.getElementById("setBrandLogoFile").value = "";
+      document.getElementById("brandLogoPreview").removeAttribute("src");
+      document.getElementById("brandLogoPreviewWrap").classList.add("hidden");
+    });
+
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const res = await apiFetch("/api/admin/settings", {
         method: "PUT",
         body: JSON.stringify({
           brand_name: document.getElementById("setBrandName").value,
+          brand_logo_url: pendingBrandLogoData || document.getElementById("setBrandLogoUrl").value.trim() || savedBrandLogoData,
           support_email: document.getElementById("setSupportEmail").value,
           support_mobile: document.getElementById("setSupportMobile").value,
           show_support_mobile: document.getElementById("setShowSupportMobile").value,

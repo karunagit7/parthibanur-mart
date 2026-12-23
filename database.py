@@ -388,6 +388,7 @@ def init_db():
         # ------------------------------------------
         default_settings = {
             "brand_name": BRAND_NAME,
+            "brand_logo_url": "",
             "support_email": "ullurmartrmd@gmail.com",
             "support_mobile": "9876543210",
             "show_support_mobile": "true",

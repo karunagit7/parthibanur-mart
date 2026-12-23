@@ -1,4 +1,5 @@
 import base64
+import binascii
 import hashlib
 import hmac
 import html
@@ -68,6 +69,7 @@ ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 VALID_BLOOD_GROUPS = {"O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
+    "brand_logo_url",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -338,6 +340,35 @@ def _clean_optional_url(raw: Optional[str]) -> str:
     return val
 
 
+def _clean_brand_logo(raw: Optional[str]) -> str:
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    if not value.startswith("data:"):
+        return _clean_optional_url(value)
+
+    match = re.fullmatch(r"data:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})", value)
+    if not match:
+        raise HTTPException(status_code=400, detail="Brand logo must be a JPEG, PNG, WebP, or GIF image.")
+    mime, encoded = match.groups()
+    try:
+        image_bytes = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(status_code=400, detail="Brand logo image data is invalid.")
+    if not image_bytes or len(image_bytes) > 500 * 1024:
+        raise HTTPException(status_code=400, detail="Brand logo image must be under 500 KB.")
+
+    signatures = {
+        "image/jpeg": image_bytes.startswith(b"\xff\xd8\xff"),
+        "image/png": image_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/webp": len(image_bytes) >= 12 and image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP",
+        "image/gif": image_bytes.startswith((b"GIF87a", b"GIF89a")),
+    }
+    if not signatures[mime]:
+        raise HTTPException(status_code=400, detail="Brand logo data does not match its image format.")
+    return value
+
+
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
     raw_input = (image_base64 or "").strip()
     mime = (image_mime or "").strip().lower()
@@ -386,6 +417,7 @@ def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     show_mob = str(settings.get("show_support_mobile", "true")).lower() == "true"
     return {
         "brand_name": _brand_name(settings),
+        "brand_logo_url": settings.get("brand_logo_url", ""),
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -2614,12 +2646,13 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         for k, v in payload.items():
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
+            value = _clean_brand_logo(v) if k == "brand_logo_url" else str(v).strip()
             cur.execute(
                 """
                 INSERT INTO site_settings (key, value) VALUES (%s, %s)
                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
                 """,
-                (k, str(v).strip()),
+                (k, value),
             )
         conn.commit()
         return {"message": "Settings updated."}
