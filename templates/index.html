@@ -673,13 +673,18 @@
     // ==========================================
     // NAVIGATION
     // ==========================================
-    function showView(viewId) {
+    function showView(viewId, pushHistory = true) {
       if (viewId !== currentViewId) {
-        window.history.pushState(
-          { ...makeViewState(viewId), previousView: currentViewId },
-          "",
-          `#${viewId.replace("view-", "")}`
-        );
+        const url = `#${viewId.replace("view-", "")}`;
+        if (pushHistory) {
+          window.history.pushState(
+            { ...makeViewState(viewId), previousView: currentViewId },
+            "",
+            url
+          );
+        } else {
+          window.history.replaceState(makeViewState(viewId), "", url);
+        }
       }
       activateView(viewId);
     }
@@ -718,14 +723,14 @@
     function showTab(tab) {
       if (tab === "home") {
         isSearchFlow = false;
-        showView("view-home");
+        showView("view-home", false);
       } else if (tab === "search") {
         isSearchFlow = true;
-        showView("view-search");
+        showView("view-search", false);
         document.getElementById("storeSearch").focus();
       } else if (tab === "sos") {
         isSearchFlow = false;
-        showView("view-sos");
+        showView("view-sos", false);
         renderDonorCityPills();
         renderBloodFilters();
         loadDonors();
