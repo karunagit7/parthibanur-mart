@@ -992,6 +992,26 @@ def public_product_image(prod_id: int, request: Request):
 # ==========================================
 # PUBLIC / CUSTOMER APIs
 # ==========================================
+def _public_notifications(cur, location_id: int):
+    cur.execute(
+        """
+        SELECT id, title, message, created_at
+        FROM notifications
+        WHERE is_active = TRUE
+          AND (location_id IS NULL OR location_id = %s)
+        ORDER BY created_at DESC, id DESC
+        LIMIT 30;
+        """,
+        (location_id,),
+    )
+    notifications = cur.fetchall()
+    for notification in notifications:
+        created_at = notification["created_at"]
+        notification["created_at_iso"] = created_at.isoformat()
+        notification["created_at"] = created_at.strftime("%b %d, %Y · %I:%M %p")
+    return notifications
+
+
 @app.get("/api/public/bootstrap")
 def public_bootstrap(
     request: Request,
@@ -1116,20 +1136,7 @@ def public_bootstrap(
             )
             emergency_numbers = cur.fetchall()
 
-            cur.execute(
-                """
-                SELECT id, title, message, created_at
-                FROM notifications
-                WHERE is_active = TRUE
-                  AND (location_id IS NULL OR location_id = %s)
-                ORDER BY created_at DESC, id DESC
-                LIMIT 30;
-                """,
-                (cid,),
-            )
-            notifications = cur.fetchall()
-            for notification in notifications:
-                notification["created_at"] = notification["created_at"].strftime("%b %d, %Y · %I:%M %p")
+            notifications = _public_notifications(cur, cid)
 
         # Active blood requests remain available across the SOS view.
         cur.execute(
@@ -1160,6 +1167,24 @@ def public_bootstrap(
             "blood_requests": blood_requests,
             "notifications": notifications,
         }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/public/notifications")
+def public_notifications(response: Response, location_id: int = Query(..., gt=0)):
+    response.headers["Cache-Control"] = "no-store"
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT id FROM locations WHERE id = %s AND is_active = TRUE;",
+            (location_id,),
+        )
+        if not cur.fetchone():
+            raise HTTPException(status_code=404, detail="Location not found.")
+        return {"notifications": _public_notifications(cur, location_id)}
     finally:
         cur.close()
         conn.close()

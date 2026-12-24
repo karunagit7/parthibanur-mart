@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
 <link rel="manifest" href="/static/manifest.json?v=2" />
 <link rel="stylesheet" href="/static/theme.css?v=3" />
-<link rel="stylesheet" href="/static/customer.css?v=4" />
+<link rel="stylesheet" href="/static/customer.css?v=5" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -40,6 +40,10 @@
           </svg>
           <span id="notificationDot" class="notification-dot hidden"></span>
         </button>
+        <button type="button" id="notificationToast" class="notification-toast hidden" aria-live="polite">
+          <span class="notification-toast-label">New notification</span>
+          <span id="notificationToastTitle" class="notification-toast-title"></span>
+        </button>
       </div>
     </div>
   </header>
@@ -56,13 +60,6 @@
       <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
       <div class="slider-wrap hidden" id="adSlider"></div>
 
-      <div class="home-search-wrap">
-        <span class="search-glass" aria-hidden="true">⌕</span>
-        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in Parthibanur..." autocomplete="off" />
-        <button type="button" id="clearStoreSearch" class="search-clear hidden" aria-label="Clear search">×</button>
-      </div>
-      <div id="storeSearchResults" class="store-search-results hidden"></div>
-
       <div class="section-title hidden" id="catSectionTitle">
         <span>Shop by Category</span>
         <button type="button" class="link-btn cat-all-link" id="seeAllCategories">See All →</button>
@@ -74,14 +71,25 @@
       <div id="homeSupportFooter" class="support-footer"></div>
     </section>
 
-    <!-- ==================== VIEW 2: STORES IN CATEGORY ==================== -->
+    <!-- ==================== VIEW 2: STORE SEARCH ==================== -->
+    <section id="view-search" class="view">
+      <div class="section-title">Search Stores</div>
+      <div class="home-search-wrap">
+        <span class="search-glass" aria-hidden="true">⌕</span>
+        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in Parthibanur..." autocomplete="off" />
+        <button type="button" id="clearStoreSearch" class="search-clear hidden" aria-label="Clear search">×</button>
+      </div>
+      <div id="storeSearchResults" class="store-search-results hidden"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: STORES IN CATEGORY ==================== -->
     <section id="view-stores" class="view">
       <button type="button" class="back-btn" id="btnBackToCats">← Categories</button>
       <div class="section-title" id="storesCategoryTitle">Stores</div>
       <div class="store-list" id="storeList"></div>
     </section>
 
-    <!-- ==================== VIEW 3: STORE PRODUCTS ==================== -->
+    <!-- ==================== VIEW 4: STORE PRODUCTS ==================== -->
     <section id="view-products" class="view">
       <button type="button" class="back-btn" id="btnBackToStores">← Stores</button>
       <div class="store-header-card">
@@ -100,7 +108,7 @@
       <div class="prod-list" id="productList"></div>
     </section>
 
-    <!-- ==================== VIEW 4: CART, CHECKOUT & LAST ORDER ==================== -->
+    <!-- ==================== VIEW 5: CART, CHECKOUT & LAST ORDER ==================== -->
     <section id="view-cart" class="view">
       <div class="section-title">Your Cart</div>
       <div id="cartContent"></div>
@@ -145,7 +153,7 @@
       <div id="cartSupportFooter" class="support-footer"></div>
     </section>
 
-    <!-- ==================== VIEW 5: SOS / EMERGENCY HUB ==================== -->
+    <!-- ==================== VIEW 6: SOS / EMERGENCY HUB ==================== -->
     <section id="view-sos" class="view">
       <div class="section-title">🚨 SOS / Emergency — அவசர உதவி</div>
 
@@ -399,6 +407,16 @@
       return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.00$/, "");
     }
 
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     let _uiCancelFn = null;
     function _openUiPopup({ title, message, type = "info", okText = "OK", showCancel = false }) {
       if (_uiCancelFn) _uiCancelFn();
@@ -474,6 +492,7 @@
     const CARTS_KEY = "ullurmart_carts_v2";
     const PROFILE_KEY = "ullurmart_cust_profile";
     const LAST_ORDER_KEY = "ullurmart_last_order";
+    const READ_NOTIFICATIONS_KEY = "ullurmart_read_notifications_v1";
     const FREE_DELIVERY_NUDGE_RANGE = 100;
 
     let settings = {};
@@ -488,6 +507,9 @@
 
     let currentCategoryId = null;
     let currentCategoryName = "";
+    let categoryLoadGeneration = 0;
+    let productLoadGeneration = 0;
+    let isSearchFlow = false;
     let currentStore = null;
     let currentProducts = [];
     let currentViewId = "view-home";
@@ -548,7 +570,7 @@
         : "/api/public/bootstrap";
 
       try {
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url);
         if (!res.ok) throw new Error("Failed to load");
         const data = await res.json();
 
@@ -597,8 +619,13 @@
         if (isRoot && !savedSlug && locations.length > 1) {
   document.getElementById("locPillBtn").click();
 }
-      } catch (_) {
-        document.getElementById("categoryGrid").innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Unable to load store data. Please refresh.</div>`;
+      } catch (error) {
+        console.error("Unable to initialize the storefront.", error);
+        document.getElementById("categoryGrid").innerHTML = `
+          <div class="empty-state" style="grid-column:1 / -1;">
+            Unable to load store data.
+            <button type="button" class="btn btn-outline" data-retry-bootstrap>Try again</button>
+          </div>`;
       }
     }
 
@@ -670,8 +697,11 @@
       if (!target) viewId = "view-home";
       document.getElementById(viewId).classList.add("active");
       currentViewId = viewId;
+      if (viewId === "view-home") isSearchFlow = false;
       document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
-      if (viewId === "view-home" || viewId === "view-stores" || viewId === "view-products") {
+      if (viewId === "view-search" || (isSearchFlow && (viewId === "view-stores" || viewId === "view-products"))) {
+        document.getElementById("nav-search").classList.add("active");
+      } else if (viewId === "view-home" || viewId === "view-stores" || viewId === "view-products") {
         document.getElementById("nav-home").classList.add("active");
       } else if (viewId === "view-sos") {
         document.getElementById("nav-sos").classList.add("active");
@@ -685,19 +715,20 @@
 
     function showTab(tab) {
       if (tab === "home") {
+        isSearchFlow = false;
         showView("view-home");
       } else if (tab === "search") {
-        showView("view-home");
-        document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
-        document.getElementById("nav-search").classList.add("active");
+        isSearchFlow = true;
+        showView("view-search");
         document.getElementById("storeSearch").focus();
-        window.scrollTo(0, 0);
       } else if (tab === "sos") {
+        isSearchFlow = false;
         showView("view-sos");
         renderDonorCityPills();
         renderBloodFilters();
         loadDonors();
       } else if (tab === "cart") {
+        isSearchFlow = false;
         showView("view-cart");
         renderCartPage();
         refreshSavedOrderHint();
@@ -710,7 +741,7 @@
       if (btn) showTab(btn.dataset.nav);
     });
     document.getElementById("floatingCart").addEventListener("click", () => showTab("cart"));
-    document.getElementById("btnBackToCats").addEventListener("click", () => historyBackTo("view-home"));
+    document.getElementById("btnBackToCats").addEventListener("click", () => historyBackTo(isSearchFlow ? "view-search" : "view-home"));
     document.getElementById("btnBackToStores").addEventListener("click", () => historyBackTo("view-stores"));
     window.history.replaceState(makeViewState("view-home"), "", window.location.pathname + window.location.search + "#home");
     window.addEventListener("popstate", (event) => {
@@ -804,21 +835,79 @@
 
     function renderNotifications() {
       const box = document.getElementById("notificationList");
-      document.getElementById("notificationDot").classList.toggle("hidden", notifications.length === 0);
+      const readIds = getReadNotificationIds();
+      const hasUnread = notifications.some(notification => !readIds.has(String(notification.id)));
+      document.getElementById("notificationDot").classList.toggle("hidden", !hasUnread);
       document.getElementById("notificationCity").textContent = currentLocation ? `For ${currentLocation.name_en}` : "";
       if (!notifications.length) {
         box.innerHTML = `<div class="notification-empty">You’re all caught up.</div>`;
-        return;
+      } else {
+        box.innerHTML = notifications.map(n => `
+          <article class="notification-card">
+            <div class="notification-card-title">${escapeHtml(n.title)}</div>
+            <p>${escapeHtml(n.message)}</p>
+            <time>${escapeHtml(n.created_at || "")}</time>
+          </article>`).join("");
       }
-      box.innerHTML = notifications.map(n => `
-        <article class="notification-card">
-          <div class="notification-card-title">${escapeHtml(n.title)}</div>
-          <p>${escapeHtml(n.message)}</p>
-          <time>${escapeHtml(n.created_at || "")}</time>
-        </article>`).join("");
+
+      const today = new Date();
+      const newNotification = notifications.find(notification => {
+        const createdAt = new Date(notification.created_at_iso || "");
+        return !readIds.has(String(notification.id))
+          && !Number.isNaN(createdAt.getTime())
+          && createdAt.getFullYear() === today.getFullYear()
+          && createdAt.getMonth() === today.getMonth()
+          && createdAt.getDate() === today.getDate();
+      });
+      const toast = document.getElementById("notificationToast");
+      if (newNotification) {
+        toast.dataset.notificationId = String(newNotification.id);
+        document.getElementById("notificationToastTitle").textContent = newNotification.title;
+        toast.classList.remove("hidden");
+      } else {
+        delete toast.dataset.notificationId;
+        toast.classList.add("hidden");
+      }
+    }
+
+    function getReadNotificationIds() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(READ_NOTIFICATIONS_KEY) || "[]");
+        return new Set(Array.isArray(stored) ? stored.map(String) : []);
+      } catch (error) {
+        console.error("Unable to read notification state.", error);
+        return new Set();
+      }
+    }
+
+    function markNotificationsRead() {
+      const readIds = getReadNotificationIds();
+      notifications.forEach(notification => readIds.add(String(notification.id)));
+      try {
+        localStorage.setItem(READ_NOTIFICATIONS_KEY, JSON.stringify(Array.from(readIds).slice(-200)));
+      } catch (error) {
+        console.error("Unable to save notification state.", error);
+      }
+      renderNotifications();
+    }
+
+    async function refreshPublicNotifications() {
+      if (!currentLocation || document.visibilityState === "hidden") return;
+      try {
+        const params = new URLSearchParams({ location_id: String(currentLocation.id) });
+        const res = await fetchWithTimeout(`/api/public/notifications?${params}`, 10000);
+        if (!res.ok) throw new Error(`Notification refresh failed with status ${res.status}.`);
+        const data = await res.json();
+        if (!Array.isArray(data.notifications)) throw new Error("Notification response is invalid.");
+        notifications = data.notifications;
+        renderNotifications();
+      } catch (error) {
+        console.error("Unable to refresh notifications.", error);
+      }
     }
 
     function setNotificationDrawer(open) {
+      if (open) markNotificationsRead();
       const drawer = document.getElementById("notificationDrawer");
       const backdrop = document.getElementById("notificationBackdrop");
       drawer.classList.toggle("open", open);
@@ -829,6 +918,7 @@
     }
 
     document.getElementById("notificationBell").addEventListener("click", () => setNotificationDrawer(true));
+    document.getElementById("notificationToast").addEventListener("click", () => setNotificationDrawer(true));
     document.getElementById("closeNotifications").addEventListener("click", () => setNotificationDrawer(false));
     document.getElementById("notificationBackdrop").addEventListener("click", () => setNotificationDrawer(false));
     document.addEventListener("keydown", (e) => {
@@ -962,6 +1052,10 @@
     }
 
     document.getElementById("categoryGrid").addEventListener("click", (e) => {
+      if (e.target.closest("[data-retry-bootstrap]")) {
+        initApp();
+        return;
+      }
       const card = e.target.closest("[data-cat-id]");
       if (card) {
         card.classList.add("tap-highlight");
@@ -1003,7 +1097,7 @@
       box.innerHTML = `<div class="search-results-status">Searching stores...</div>`;
       try {
         const params = new URLSearchParams({ location_id: String(currentLocation.id), q: query });
-        const res = await fetch(`/api/public/stores/search?${params}`);
+        const res = await fetchWithTimeout(`/api/public/stores/search?${params}`);
         if (!res.ok) throw new Error("Store search failed");
         const data = await res.json();
         if (document.getElementById("storeSearch").value.trim() !== query) return;
@@ -1017,7 +1111,8 @@
             <span class="search-store-name">${escapeHtml(s.store_name)}</span>
             <span class="search-store-meta">${escapeHtml(s.category_name || "Local store")} · ${s.is_open ? "Open" : "Closed"}</span>
           </button>`).join("");
-      } catch (_) {
+      } catch (error) {
+        console.error("Unable to search stores.", error);
         box.innerHTML = `<div class="search-results-status">Search is unavailable. Please try again.</div>`;
       }
     }
@@ -1029,6 +1124,7 @@
       currentCategoryName = `Search results: ${document.getElementById("storeSearch").value.trim()}`;
       document.getElementById("storesCategoryTitle").textContent = `${currentCategoryName} — ${currentLocation.name_en}`;
       renderStoreCards(storeSearchMatches);
+      isSearchFlow = true;
       showView("view-stores");
       const store = storeSearchMatches.find(s => Number(s.id) === Number(result.dataset.searchStore));
       if (store) openStore(Number(store.id), store.is_open);
@@ -1058,88 +1154,124 @@
 
     async function openCategory(catId, catName) {
       if (!currentLocation) return;
+      const requestId = ++categoryLoadGeneration;
       currentCategoryId = catId;
       currentCategoryName = catName;
       document.getElementById("storesCategoryTitle").textContent = `${catName} — ${currentLocation.name_en}`;
       document.getElementById("storeList").innerHTML = `<div class="empty-state">Loading stores...</div>`;
       showView("view-stores");
 
-      const res = await fetch(`/api/public/categories/${catId}/stores?location_id=${encodeURIComponent(currentLocation.id)}`);
-      const data = await res.json();
-      const stores = data.stores || [];
+      try {
+        const res = await fetchWithTimeout(`/api/public/categories/${catId}/stores?location_id=${encodeURIComponent(currentLocation.id)}`);
+        if (!res.ok) throw new Error(`Store request failed with status ${res.status}.`);
+        const data = await res.json();
+        if (!Array.isArray(data.stores)) throw new Error("Store response is invalid.");
+        if (requestId !== categoryLoadGeneration) return;
 
-      if (!stores.length) {
-        document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} for ${escapeHtml(currentLocation.name_en)} yet.</div>`;
-        return;
+        if (!data.stores.length) {
+          document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} for ${escapeHtml(currentLocation.name_en)} yet.</div>`;
+          return;
+        }
+        renderStoreCards(data.stores);
+      } catch (error) {
+        if (requestId !== categoryLoadGeneration) return;
+        console.error(`Unable to load stores for ${catName}.`, error);
+        document.getElementById("storeList").innerHTML = `
+          <div class="empty-state">
+            Unable to load stores right now.
+            <button type="button" class="btn btn-outline" data-retry-category="${Number(catId)}" data-category-name="${escapeHtml(catName)}">Try again</button>
+          </div>`;
       }
-      renderStoreCards(stores);
     }
 
     document.getElementById("storeList").addEventListener("click", (e) => {
+      const retry = e.target.closest("[data-retry-category]");
+      if (retry) {
+        openCategory(Number(retry.dataset.retryCategory), retry.dataset.categoryName);
+        return;
+      }
       const card = e.target.closest("[data-store-id]");
       if (card) openStore(Number(card.dataset.storeId), card.dataset.storeOpen === "1");
     });
 
     async function openStore(storeId, isOpen) {
       if (!isOpen) return uiAlert("This store is currently closed. Please check back later.", "warning", "Store Closed");
+      currentStore = null;
       document.getElementById("productSearch").value = "";
       document.getElementById("productList").innerHTML = `<div class="empty-state">Loading products...</div>`;
       showView("view-products");
+      window.history.replaceState(
+        { ...makeViewState("view-products"), storeId: Number(storeId), previousView: window.history.state && window.history.state.previousView },
+        "",
+        window.location.href
+      );
 
       await loadStoreProducts(storeId);
     }
 
     async function loadStoreProducts(storeId) {
-      const res = await fetch(`/api/public/stores/${storeId}/products?location_id=${encodeURIComponent(currentLocation.id)}`);
-      if (!res.ok) {
-        document.getElementById("productList").innerHTML = `<div class="empty-state">Store unavailable in this city.</div>`;
-        return;
-      }
-      const data = await res.json();
-      currentStore = data.store;
-      currentProducts = data.products || [];
-      if (currentViewId === "view-products") {
-        window.history.replaceState(
-          { ...makeViewState("view-products"), previousView: window.history.state && window.history.state.previousView },
-          "",
-          window.location.href
-        );
-      }
+      const requestId = ++productLoadGeneration;
+      try {
+        const res = await fetchWithTimeout(`/api/public/stores/${storeId}/products?location_id=${encodeURIComponent(currentLocation.id)}`);
+        if (!res.ok) throw new Error(`Product request failed with status ${res.status}.`);
+        const data = await res.json();
+        if (!data.store || !Array.isArray(data.products)) throw new Error("Product response is invalid.");
+        if (requestId !== productLoadGeneration) return;
+        currentStore = data.store;
+        currentProducts = data.products;
+        if (currentViewId === "view-products") {
+          window.history.replaceState(
+            { ...makeViewState("view-products"), previousView: window.history.state && window.history.state.previousView },
+            "",
+            window.location.href
+          );
+        }
 
-      document.getElementById("storeTitle").textContent = currentStore.store_name;
-      document.getElementById("storeAddress").textContent = `${currentStore.address} • ${currentStore.location_name}`;
+        document.getElementById("storeTitle").textContent = currentStore.store_name;
+        document.getElementById("storeAddress").textContent = `${currentStore.address} • ${currentStore.location_name}`;
 
-      // Clickable FSSAI badge ONLY when fssai_number is set (no delivery fee on store header)
-      const feeBadge = document.getElementById("storeFeeBadge");
-      const fssai = (currentStore.fssai_number || "").trim();
-      if (fssai) {
-        feeBadge.textContent = "✓ FSSAI Certified";
-        feeBadge.className = "badge badge-green";
-        feeBadge.style.cursor = "pointer";
-        feeBadge.onclick = () => uiAlert(
-          `FSSAI License No: ${fssai}\nVerified for ${currentStore.store_name}.`,
-          "success",
-          "FSSAI Certified"
-        );
-        feeBadge.classList.remove("hidden");
-      } else {
-        feeBadge.textContent = "";
-        feeBadge.onclick = null;
-        feeBadge.classList.add("hidden");
-      }
+        // Clickable FSSAI badge ONLY when fssai_number is set (no delivery fee on store header)
+        const feeBadge = document.getElementById("storeFeeBadge");
+        const fssai = (currentStore.fssai_number || "").trim();
+        if (fssai) {
+          feeBadge.textContent = "✓ FSSAI Certified";
+          feeBadge.className = "badge badge-green";
+          feeBadge.style.cursor = "pointer";
+          feeBadge.onclick = () => uiAlert(
+            `FSSAI License No: ${fssai}\nVerified for ${currentStore.store_name}.`,
+            "success",
+            "FSSAI Certified"
+          );
+          feeBadge.classList.remove("hidden");
+        } else {
+          feeBadge.textContent = "";
+          feeBadge.onclick = null;
+          feeBadge.classList.add("hidden");
+        }
 
-      // Storefront top strip — visible ONLY if Admin uploaded a photo for THIS store
-      const strip = document.getElementById("storefrontStrip");
-      const img = document.getElementById("storefrontImg");
-      if (currentStore.image_url) {
-        img.src = currentStore.image_url;
-        img.alt = currentStore.store_name;
-        strip.classList.remove("hidden");
-      } else {
-        img.removeAttribute("src");
-        strip.classList.add("hidden");
+        // Storefront top strip — visible ONLY if Admin uploaded a photo for THIS store
+        const strip = document.getElementById("storefrontStrip");
+        const img = document.getElementById("storefrontImg");
+        if (currentStore.image_url) {
+          img.src = currentStore.image_url;
+          img.alt = currentStore.store_name;
+          strip.classList.remove("hidden");
+        } else {
+          img.removeAttribute("src");
+          strip.classList.add("hidden");
+        }
+        renderProducts();
+      } catch (error) {
+        if (requestId !== productLoadGeneration) return;
+        console.error(`Unable to load products for store ${storeId}.`, error);
+        currentStore = null;
+        currentProducts = [];
+        document.getElementById("productList").innerHTML = `
+          <div class="empty-state">
+            Unable to load this store right now.
+            <button type="button" class="btn btn-outline" data-retry-store="${Number(storeId)}">Try again</button>
+          </div>`;
       }
-      renderProducts();
     }
 
     document.getElementById("productSearch").addEventListener("input", renderProducts);
@@ -1203,6 +1335,8 @@
     }
 
     document.getElementById("productList").addEventListener("click", async (e) => {
+      const retryBtn = e.target.closest("[data-retry-store]");
+      if (retryBtn) { await loadStoreProducts(Number(retryBtn.dataset.retryStore)); return; }
       const addBtn = e.target.closest("[data-add-id]");
       if (addBtn) { await addToCart(Number(addBtn.dataset.addId)); return; }
       const qBtn = e.target.closest("[data-qty-id]");
@@ -1859,6 +1993,7 @@
     });
 
     initApp();
+    setInterval(refreshPublicNotifications, 30000);
   </script>
 </body>
 </html>

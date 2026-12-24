@@ -1524,3 +1524,53 @@ nav.bottom-nav {
 .floating-cart {
   max-width: 100%;
 }
+
+#view-search .home-search-wrap {
+  margin: 0 0 12px;
+}
+
+#view-search .store-search-results {
+  margin-right: 0;
+  margin-left: 0;
+}
+
+.header-actions {
+  position: relative;
+}
+
+.notification-toast {
+  position: absolute;
+  z-index: 80;
+  top: 50%;
+  right: calc(100% + 9px);
+  width: min(220px, calc(100vw - 120px));
+  padding: 9px 12px;
+  border: 1px solid #E7D59D;
+  border-radius: 12px;
+  background: #FFF9E8;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.18);
+  color: #173F2B;
+  text-align: left;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.notification-toast-label,
+.notification-toast-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-toast-label {
+  color: #8A641D;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.notification-toast-title {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 800;
+}
