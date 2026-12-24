@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
 <link rel="manifest" href="/static/manifest.json?v=2" />
 <link rel="stylesheet" href="/static/theme.css?v=3" />
-<link rel="stylesheet" href="/static/customer.css?v=5" />
+<link rel="stylesheet" href="/static/customer.css?v=6" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -60,12 +60,14 @@
       <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
       <div class="slider-wrap hidden" id="adSlider"></div>
 
-      <div class="section-title hidden" id="catSectionTitle">
-        <span>Shop by Category</span>
-        <button type="button" class="link-btn cat-all-link" id="seeAllCategories">See All →</button>
-      </div>
-      <div class="cat-grid" id="categoryGrid">
-        <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
+      <div class="home-category-area">
+        <div class="section-title hidden" id="catSectionTitle">
+          <span>Shop by Category</span>
+          <button type="button" class="link-btn cat-all-link" id="seeAllCategories">See All →</button>
+        </div>
+        <div class="cat-grid" id="categoryGrid">
+          <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
+        </div>
       </div>
 
       <div id="homeSupportFooter" class="support-footer"></div>
@@ -930,12 +932,15 @@
     // Home Ad Slider (Strictly ADS ONLY; hidden if 0 ads)
     function renderHomeAdSlider() {
       const box = document.getElementById("adSlider");
+      const homeView = document.getElementById("view-home");
       if (adSliderTimer) { clearInterval(adSliderTimer); adSliderTimer = null; }
       if (!ads.length) {
+        homeView.classList.remove("has-home-ad");
         box.classList.add("hidden");
         box.innerHTML = "";
         return;
       }
+      homeView.classList.add("has-home-ad");
       box.classList.remove("hidden");
       box.innerHTML =
         `<div class="ad-banner-window">${ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""} ${ad.redirect_store_id || ad.store_id ? "ad-clickable" : ""}" data-ad-index="${i}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("")}</div>` +
