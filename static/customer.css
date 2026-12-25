@@ -1514,32 +1514,6 @@ nav.bottom-nav {
   font-weight: 800;
 }
 
-.urgent-blood-button {
-  position: absolute;
-  z-index: 81;
-  top: calc(100% + 8px);
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  max-width: min(174px, calc(100vw - 24px));
-  padding: 6px 10px;
-  border: 1px solid #F0B6AE;
-  border-radius: 999px;
-  background: #FFF7F5;
-  box-shadow: 0 4px 12px rgba(109, 30, 25, 0.16);
-  color: #A12525;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  animation: urgentBloodPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes urgentBloodPulse {
-  50% { transform: scale(1.035); }
-}
-
 .category-store-search-toggle {
   display: grid;
   place-items: center;
