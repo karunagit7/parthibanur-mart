@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
 <link rel="manifest" href="/static/manifest.json?v=2" />
 <link rel="stylesheet" href="/static/theme.css?v=3" />
-<link rel="stylesheet" href="/static/customer.css?v=6" />
+<link rel="stylesheet" href="/static/customer.css?v=7" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -54,7 +54,9 @@
     <section id="view-home" class="view active">
       <div id="urgentTopTicker" class="urgent-top-ticker hidden" role="button" tabindex="0" aria-label="Active blood requests">
         <span class="blood-strip-label">🩸 Blood Alert</span>
-        <div id="urgentTopTickerText" class="urgent-top-ticker-text"></div>
+        <div class="urgent-top-ticker-window">
+          <div id="urgentTopTickerText" class="urgent-top-ticker-text"></div>
+        </div>
       </div>
 
       <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
@@ -73,25 +75,23 @@
       <div id="homeSupportFooter" class="support-footer"></div>
     </section>
 
-    <!-- ==================== VIEW 2: STORE SEARCH ==================== -->
-    <section id="view-search" class="view">
-      <div class="section-title">Search Stores</div>
-      <div class="home-search-wrap">
-        <span class="search-glass" aria-hidden="true">⌕</span>
-        <input type="search" id="storeSearch" class="home-search" placeholder="Search stores in Parthibanur..." autocomplete="off" />
-        <button type="button" id="clearStoreSearch" class="search-clear hidden" aria-label="Clear search">×</button>
-      </div>
-      <div id="storeSearchResults" class="store-search-results hidden"></div>
-    </section>
-
-    <!-- ==================== VIEW 3: STORES IN CATEGORY ==================== -->
+    <!-- ==================== VIEW 2: STORES IN CATEGORY ==================== -->
     <section id="view-stores" class="view">
       <button type="button" class="back-btn" id="btnBackToCats">← Categories</button>
-      <div class="section-title" id="storesCategoryTitle">Stores</div>
+      <div class="section-title">
+        <span id="storesCategoryTitle">Stores</span>
+        <button type="button" id="categoryStoreSearchToggle" class="category-store-search-toggle hidden" aria-label="Search stores in this category" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 4.3 4.3"></path></svg>
+        </button>
+      </div>
+      <div id="categoryStoreSearchWrap" class="home-search-wrap category-store-search hidden">
+        <span class="search-glass" aria-hidden="true">⌕</span>
+        <input type="search" id="categoryStoreSearch" class="home-search" placeholder="Search stores in this category..." autocomplete="off" />
+      </div>
       <div class="store-list" id="storeList"></div>
     </section>
 
-    <!-- ==================== VIEW 4: STORE PRODUCTS ==================== -->
+    <!-- ==================== VIEW 3: STORE PRODUCTS ==================== -->
     <section id="view-products" class="view">
       <button type="button" class="back-btn" id="btnBackToStores">← Stores</button>
       <div class="store-header-card">
@@ -110,7 +110,7 @@
       <div class="prod-list" id="productList"></div>
     </section>
 
-    <!-- ==================== VIEW 5: CART, CHECKOUT & LAST ORDER ==================== -->
+    <!-- ==================== VIEW 4: CART, CHECKOUT & LAST ORDER ==================== -->
     <section id="view-cart" class="view">
       <div class="section-title">Your Cart</div>
       <div id="cartContent"></div>
@@ -122,7 +122,7 @@
           <button type="button" class="link-btn" id="btnToggleManualLookup" style="font-size:12px;">Use another phone?</button>
         </div>
         <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-          View status, cancel (valid 7 min only), or add missing products (valid 10 min only).
+          View status, cancel, or add missing products.
         </p>
 
         <div id="savedOrderQuickBtnWrap" class="hidden" style="margin-bottom:10px;">
@@ -155,7 +155,7 @@
       <div id="cartSupportFooter" class="support-footer"></div>
     </section>
 
-    <!-- ==================== VIEW 6: SOS / EMERGENCY HUB ==================== -->
+    <!-- ==================== VIEW 5: SOS / EMERGENCY HUB ==================== -->
     <section id="view-sos" class="view">
       <div class="section-title">🚨 SOS / Emergency — அவசர உதவி</div>
 
@@ -195,9 +195,6 @@
   <nav class="bottom-nav">
     <button type="button" class="nav-item active" id="nav-home" data-nav="home">
       <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></svg></span><span>Home</span>
-    </button>
-    <button type="button" class="nav-item" id="nav-search" data-nav="search">
-      <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2" /><path d="m16.2 16.2 4.3 4.3" /></svg></span><span>Search</span>
     </button>
     <button type="button" class="nav-item" id="nav-cart" data-nav="cart">
       <span class="nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6" /><circle cx="9.5" cy="20" r="1.2" /><circle cx="17.5" cy="20" r="1.2" /></svg></span><span>Cart</span>
@@ -509,14 +506,13 @@
 
     let currentCategoryId = null;
     let currentCategoryName = "";
+    let currentCategoryStores = [];
     let categoryLoadGeneration = 0;
     let productLoadGeneration = 0;
-    let isSearchFlow = false;
     let currentStore = null;
     let currentProducts = [];
     let currentViewId = "view-home";
-    let storeSearchTimer = null;
-    let storeSearchMatches = [];
+    let viewHistoryDepth = 0;
 
     let selectedBloodFilter = "All";
     let selectedDonorCity = "all";
@@ -602,7 +598,6 @@
           localStorage.setItem(CITY_KEY, currentLocation.slug);
           document.title = `${brand} — ${currentLocation.name_en}`;
           document.getElementById("locPillBtn").textContent = `📍 ${currentLocation.name_en} ▾`;
-          document.getElementById("storeSearch").placeholder = `Search stores in ${currentLocation.name_en}...`;
           document.getElementById("sosCityBadge").textContent = currentLocation.name_en;
         } else {
           document.getElementById("locPillBtn").textContent = "📍 Select City";
@@ -623,11 +618,12 @@
 }
       } catch (error) {
         console.error("Unable to initialize the storefront.", error);
-        document.getElementById("categoryGrid").innerHTML = `
+        const retryMarkup = `
           <div class="empty-state" style="grid-column:1 / -1;">
             Unable to load store data.
             <button type="button" class="btn btn-outline" data-retry-bootstrap>Try again</button>
           </div>`;
+        document.getElementById("categoryGrid").innerHTML = retryMarkup;
       }
     }
 
@@ -666,8 +662,13 @@
       const btn = e.target.closest("[data-pick-slug]");
       if (!btn) return;
       const slug = btn.dataset.pickSlug;
+      if (currentLocation && currentLocation.slug === slug) {
+        closeModal("modalLocations");
+        return;
+      }
       localStorage.setItem(CITY_KEY, slug);
-      window.location.href = "/" + encodeURIComponent(slug);
+      const destination = "/" + encodeURIComponent(slug);
+      returnToAppRoot(() => window.location.replace(destination));
     });
 
     // ==========================================
@@ -677,6 +678,7 @@
       if (viewId !== currentViewId) {
         const url = `#${viewId.replace("view-", "")}`;
         if (pushHistory) {
+          viewHistoryDepth += 1;
           window.history.pushState(
             { ...makeViewState(viewId), previousView: currentViewId },
             "",
@@ -695,6 +697,7 @@
         categoryId: currentCategoryId,
         categoryName: currentCategoryName,
         storeId: currentStore ? currentStore.id : null,
+        viewHistoryDepth,
       };
     }
 
@@ -704,11 +707,8 @@
       if (!target) viewId = "view-home";
       document.getElementById(viewId).classList.add("active");
       currentViewId = viewId;
-      if (viewId === "view-home") isSearchFlow = false;
       document.querySelectorAll(".bottom-nav .nav-item").forEach(n => n.classList.remove("active"));
-      if (viewId === "view-search" || (isSearchFlow && (viewId === "view-stores" || viewId === "view-products"))) {
-        document.getElementById("nav-search").classList.add("active");
-      } else if (viewId === "view-home" || viewId === "view-stores" || viewId === "view-products") {
+      if (viewId === "view-home" || viewId === "view-stores" || viewId === "view-products") {
         document.getElementById("nav-home").classList.add("active");
       } else if (viewId === "view-sos") {
         document.getElementById("nav-sos").classList.add("active");
@@ -721,21 +721,19 @@
     }
 
     function showTab(tab) {
+      if (tab !== "cart" && viewHistoryDepth > 0) {
+        returnToAppRoot(() => showTab(tab));
+        return;
+      }
+
       if (tab === "home") {
-        isSearchFlow = false;
         showView("view-home", false);
-      } else if (tab === "search") {
-        isSearchFlow = true;
-        showView("view-search", false);
-        document.getElementById("storeSearch").focus();
       } else if (tab === "sos") {
-        isSearchFlow = false;
         showView("view-sos", false);
         renderDonorCityPills();
         renderBloodFilters();
         loadDonors();
       } else if (tab === "cart") {
-        isSearchFlow = false;
         showView("view-cart");
         renderCartPage();
         refreshSavedOrderHint();
@@ -748,12 +746,21 @@
       if (btn) showTab(btn.dataset.nav);
     });
     document.getElementById("floatingCart").addEventListener("click", () => showTab("cart"));
-    document.getElementById("btnBackToCats").addEventListener("click", () => historyBackTo(isSearchFlow ? "view-search" : "view-home"));
+    document.getElementById("btnBackToCats").addEventListener("click", () => historyBackTo("view-home"));
     document.getElementById("btnBackToStores").addEventListener("click", () => historyBackTo("view-stores"));
+    const restoredHistoryState = window.history.state;
+    const restoredHistoryDepth = Number(restoredHistoryState && restoredHistoryState.viewHistoryDepth);
+    viewHistoryDepth = Number.isFinite(restoredHistoryDepth)
+      ? Math.max(0, restoredHistoryDepth)
+      : (restoredHistoryState && restoredHistoryState.previousView ? 1 : 0);
     window.history.replaceState(makeViewState("view-home"), "", window.location.pathname + window.location.search + "#home");
     window.addEventListener("popstate", (event) => {
       const state = event.state;
       if (state && state.vaigaiView) {
+        const stateHistoryDepth = Number(state.viewHistoryDepth);
+        viewHistoryDepth = Number.isFinite(stateHistoryDepth)
+          ? Math.max(0, stateHistoryDepth)
+          : (state.previousView ? 1 : 0);
         currentCategoryId = state.categoryId || null;
         currentCategoryName = state.categoryName || "";
         activateView(state.vaigaiView);
@@ -768,6 +775,7 @@
           }
         }
       } else {
+        viewHistoryDepth = 0;
         currentCategoryId = null;
         currentCategoryName = "";
         activateView("view-home");
@@ -780,6 +788,18 @@
       } else {
         showView(expectedView);
       }
+    }
+
+    function returnToAppRoot(onReturn) {
+      if (viewHistoryDepth <= 0) {
+        onReturn();
+        return;
+      }
+      window.addEventListener("popstate", () => {
+        viewHistoryDepth = 0;
+        onReturn();
+      }, { once: true });
+      window.history.go(-viewHistoryDepth);
     }
 
     // ==========================================
@@ -1024,15 +1044,15 @@
       const title = document.getElementById("catSectionTitle");
 
       if (!totalStoresInCity || !categories.length) {
-        grid.innerHTML = "";
         title.classList.add("hidden");
-        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Stores are being added in this location.</div>`;
+        const emptyMarkup = `<div class="empty-state" style="grid-column:1 / -1;">Stores are being added in this location.</div>`;
+        grid.innerHTML = emptyMarkup;
         return;
       }
 
       title.classList.remove("hidden");
 
-      grid.innerHTML = categories.map(c => {
+      const categoryMarkup = categories.map(c => {
         const categoryKey = (c.name_en || "").toLowerCase();
         let displayName = c.name_en;
         if (categoryKey.includes("hotel") || categoryKey.includes("food")) displayName = "Food Delivery";
@@ -1050,6 +1070,7 @@
           </div>
         </div>
       `; }).join("");
+      grid.innerHTML = categoryMarkup;
     }
 
     function categoryArt(name) {
@@ -1061,7 +1082,7 @@
       return "🛍️";
     }
 
-    document.getElementById("categoryGrid").addEventListener("click", (e) => {
+    function handleCategoryGridClick(e) {
       if (e.target.closest("[data-retry-bootstrap]")) {
         initApp();
         return;
@@ -1072,78 +1093,47 @@
         setTimeout(() => card.classList.remove("tap-highlight"), 550);
         openCategory(Number(card.dataset.catId), card.dataset.catName);
       }
-    });
+    }
+
+    document.getElementById("categoryGrid").addEventListener("click", handleCategoryGridClick);
 
     document.getElementById("seeAllCategories").addEventListener("click", () => {
       const lastCategory = document.querySelector("#categoryGrid .cat-card:last-child");
       if (lastCategory) lastCategory.scrollIntoView({ behavior: "smooth", block: "center" });
     });
 
-    document.getElementById("storeSearch").addEventListener("input", () => {
-      const input = document.getElementById("storeSearch");
-      const clear = document.getElementById("clearStoreSearch");
-      clear.classList.toggle("hidden", !input.value.trim());
-      if (storeSearchTimer) clearTimeout(storeSearchTimer);
-      const q = input.value.trim();
-      if (q.length < 2) {
-        storeSearchMatches = [];
-        document.getElementById("storeSearchResults").classList.add("hidden");
-        document.getElementById("storeSearchResults").innerHTML = "";
-        return;
+    document.getElementById("categoryStoreSearchToggle").addEventListener("click", () => {
+      const wrap = document.getElementById("categoryStoreSearchWrap");
+      const input = document.getElementById("categoryStoreSearch");
+      const opening = wrap.classList.contains("hidden");
+      wrap.classList.toggle("hidden", !opening);
+      document.getElementById("categoryStoreSearchToggle").setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        input.focus();
+      } else {
+        input.value = "";
+        filterCategoryStores();
       }
-      storeSearchTimer = setTimeout(() => searchStores(q), 220);
     });
 
-    document.getElementById("clearStoreSearch").addEventListener("click", () => {
-      document.getElementById("storeSearch").value = "";
-      document.getElementById("storeSearch").dispatchEvent(new Event("input"));
-      document.getElementById("storeSearch").focus();
-    });
+    document.getElementById("categoryStoreSearch").addEventListener("input", filterCategoryStores);
 
-    async function searchStores(query) {
-      if (!currentLocation) return;
-      const box = document.getElementById("storeSearchResults");
-      box.classList.remove("hidden");
-      box.innerHTML = `<div class="search-results-status">Searching stores...</div>`;
-      try {
-        const params = new URLSearchParams({ location_id: String(currentLocation.id), q: query });
-        const res = await fetchWithTimeout(`/api/public/stores/search?${params}`);
-        if (!res.ok) throw new Error("Store search failed");
-        const data = await res.json();
-        if (document.getElementById("storeSearch").value.trim() !== query) return;
-        storeSearchMatches = data.stores || [];
-        if (!storeSearchMatches.length) {
-          box.innerHTML = `<div class="search-results-status">No stores match “${escapeHtml(query)}” in ${escapeHtml(currentLocation.name_en)}.</div>`;
-          return;
-        }
-        box.innerHTML = storeSearchMatches.map(s => `
-          <button type="button" class="search-store-result" data-search-store="${s.id}">
-            <span class="search-store-name">${escapeHtml(s.store_name)}</span>
-            <span class="search-store-meta">${escapeHtml(s.category_name || "Local store")} · ${s.is_open ? "Open" : "Closed"}</span>
-          </button>`).join("");
-      } catch (error) {
-        console.error("Unable to search stores.", error);
-        box.innerHTML = `<div class="search-results-status">Search is unavailable. Please try again.</div>`;
-      }
+    function filterCategoryStores() {
+      if (!currentCategoryId) return;
+      const query = document.getElementById("categoryStoreSearch").value.trim().toLowerCase();
+      const matches = query
+        ? currentCategoryStores.filter(store => String(store.store_name || "").toLowerCase().includes(query))
+        : currentCategoryStores;
+      renderStoreCards(matches);
     }
-
-    document.getElementById("storeSearchResults").addEventListener("click", (e) => {
-      const result = e.target.closest("[data-search-store]");
-      if (!result) return;
-      currentCategoryId = null;
-      currentCategoryName = `Search results: ${document.getElementById("storeSearch").value.trim()}`;
-      document.getElementById("storesCategoryTitle").textContent = `${currentCategoryName} — ${currentLocation.name_en}`;
-      renderStoreCards(storeSearchMatches);
-      isSearchFlow = true;
-      showView("view-stores");
-      const store = storeSearchMatches.find(s => Number(s.id) === Number(result.dataset.searchStore));
-      if (store) openStore(Number(store.id), store.is_open);
-    });
 
     function renderStoreCards(stores) {
       const box = document.getElementById("storeList");
       if (!stores.length) {
-        box.innerHTML = `<div class="empty-state">No matching stores in this location.</div>`;
+        const query = document.getElementById("categoryStoreSearch").value.trim();
+        box.innerHTML = currentCategoryId && query
+          ? `<div class="empty-state">No stores match “${escapeHtml(query)}” in ${escapeHtml(currentCategoryName)}.</div>`
+          : `<div class="empty-state">No matching stores in this location.</div>`;
         return;
       }
       box.innerHTML = stores.map(s => `
@@ -1167,6 +1157,15 @@
       const requestId = ++categoryLoadGeneration;
       currentCategoryId = catId;
       currentCategoryName = catName;
+      currentCategoryStores = [];
+      const categorySearch = document.getElementById("categoryStoreSearch");
+      categorySearch.value = "";
+      categorySearch.placeholder = `Search ${catName} stores...`;
+      document.getElementById("categoryStoreSearchWrap").classList.add("hidden");
+      const searchToggle = document.getElementById("categoryStoreSearchToggle");
+      searchToggle.classList.add("hidden");
+      searchToggle.setAttribute("aria-expanded", "false");
+      searchToggle.setAttribute("aria-label", `Search stores in ${catName}`);
       document.getElementById("storesCategoryTitle").textContent = `${catName} — ${currentLocation.name_en}`;
       document.getElementById("storeList").innerHTML = `<div class="empty-state">Loading stores...</div>`;
       showView("view-stores");
@@ -1178,10 +1177,12 @@
         if (!Array.isArray(data.stores)) throw new Error("Store response is invalid.");
         if (requestId !== categoryLoadGeneration) return;
 
+        currentCategoryStores = data.stores;
         if (!data.stores.length) {
           document.getElementById("storeList").innerHTML = `<div class="empty-state">No stores listed in ${escapeHtml(catName)} for ${escapeHtml(currentLocation.name_en)} yet.</div>`;
           return;
         }
+        searchToggle.classList.remove("hidden");
         renderStoreCards(data.stores);
       } catch (error) {
         if (requestId !== categoryLoadGeneration) return;
