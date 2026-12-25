@@ -15,7 +15,7 @@ from typing import Dict, List, Optional
 
 import requests
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -480,14 +480,37 @@ def send_email(to_email: str, subject: str, html_content: str, sender_name: Opti
         return False
 
 
-def send_telegram_ping(text: str):
+def _telegram_action_signature(order_id: int, action: str, batch_no: int, expires: int) -> str:
+    payload = f"{order_id}:{action}:{batch_no}:{expires}"
+    return hmac.new(TELEGRAM_BOT_TOKEN.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _telegram_action_url(order_id: int, action: str, batch_no: int = 0) -> str:
+    if not TELEGRAM_BOT_TOKEN:
+        return ""
+    expires = int(time.time()) + 7 * 24 * 60 * 60
+    signature = _telegram_action_signature(order_id, action, batch_no, expires)
+    return (
+        f"{BASE_URL}/api/telegram/whatsapp/{order_id}/{action}"
+        f"?batch_no={batch_no}&expires={expires}&signature={signature}"
+    )
+
+
+def send_telegram_ping(text: str, inline_keyboard: Optional[List[List[dict]]] = None):
     """Outbound-only minimal notification. Never sends customer mobile, address, or secret codes."""
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         return
+    payload: Dict[str, object] = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text,
+        "disable_web_page_preview": True,
+    }
+    if inline_keyboard:
+        payload["reply_markup"] = {"inline_keyboard": inline_keyboard}
     try:
         requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-            json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "disable_web_page_preview": True},
+            json=payload,
             timeout=5,
         )
     except Exception as e:
@@ -529,7 +552,8 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
     cust_delivered_msg = (
         f"Hello {cust_name}, your Order #{oid} from {store_name}"
         + (f" ({city_name})" if city_name else "")
-        + f" has been delivered!\nTotal: ₹{_fmt_price(total)}\nThank you for ordering with {BRAND_NAME}."
+        + f" has been delivered! / டெலிவரி செய்யப்பட்டது.\n"
+        + f"Total: ₹{_fmt_price(total)}\nThank you for ordering with {BRAND_NAME}. / நன்றி."
     )
 
     owner_notify_admin_msg = (
@@ -541,7 +565,7 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
     owner_cancel_msg = (
         f"ORDER CANCELED / ரத்து — #{oid}\n"
         f"Store: {store_name}" + (f" ({city_name})" if city_name else "") + "\n"
-        f"Please DO NOT prepare or deliver this order.\n"
+        f"Please DO NOT prepare or deliver this order. / இந்த ஆர்டரை தயார் செய்யவோ டெலிவரி செய்யவோ வேண்டாம்.\n"
         f"Customer: {cust_name}\n"
         f"Status: CANCELED / ரத்து by customer"
     )
@@ -549,7 +573,8 @@ def _build_order_wa_drafts(order: dict, items: List[dict], owner_mobile: str, ad
     cust_cancel_msg = (
         f"Hello {cust_name}, your Order #{oid} from {store_name}"
         + (f" ({city_name})" if city_name else "")
-        + f" has been CANCELED / ரத்து.\nPlease contact {BRAND_NAME} if you need any help."
+        + f" has been CANCELED / ரத்து செய்யப்பட்டது.\n"
+        + f"Thank you for ordering with {BRAND_NAME}. / ஆர்டர் செய்ததற்கு நன்றி."
     )
 
     return {
@@ -695,7 +720,11 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
     # 3. Minimal one-way Telegram ping
     send_telegram_ping(
         f"🔔 New Order #{order['id']} • {city_name} • {store['store_name']} • ₹{_fmt_price(float(order['total_amount']))}\n"
-        f"Open /admin or Email to dispatch."
+        f"Open the WhatsApp draft to send the order or delivery update.",
+        [[
+            {"text": "📲 Send shop", "url": _telegram_action_url(order["id"], "send-shop")},
+            {"text": "✅ Delivered", "url": _telegram_action_url(order["id"], "delivered")},
+        ]],
     )
 
 
@@ -741,7 +770,11 @@ def _send_cancel_notifications(settings: dict, store: dict, city_name: str, orde
     send_email(store["email"], subject, owner_html, sender_name=brand)
 
     send_telegram_ping(
-        f"❌ CANCELED (ரத்து) • Order #{order['id']} • {city_name} • {store['store_name']}"
+        f"❌ CANCELED (ரத்து) • Order #{order['id']} • {city_name} • {store['store_name']}",
+        [[
+            {"text": "📲 Inform owner", "url": _telegram_action_url(order["id"], "inform-owner")},
+            {"text": "✅ Cancel done", "url": _telegram_action_url(order["id"], "cancel-done")},
+        ]],
     )
 
 
@@ -807,7 +840,14 @@ def _send_addon_notifications(
     send_email(store["email"], subject, owner_html, sender_name=brand)
 
     send_telegram_ping(
-        f"➕ EXTRA ITEMS • Order #{order['id']} • {city_name} • {store['store_name']} • +₹{_fmt_price(extra_subtotal)}"
+        f"➕ EXTRA ITEMS • Order #{order['id']} • {city_name} • {store['store_name']} • +₹{_fmt_price(extra_subtotal)}",
+        [[
+            {
+                "text": "📲 Send shop",
+                "url": _telegram_action_url(order["id"], "send-extra-items", batch_no),
+            },
+            {"text": "✅ Delivered", "url": _telegram_action_url(order["id"], "delivered")},
+        ]],
     )
 
 
@@ -1619,6 +1659,88 @@ def _verify_customer_order_access(cur, conn, payload: OrderLookupIn) -> dict:
     if locked:
         raise HTTPException(status_code=403, detail="Too many wrong tries. This order lookup is now locked — contact Admin.")
     raise HTTPException(status_code=403, detail="Mobile number or Secret Code does not match this Order ID.")
+
+
+@app.get("/api/telegram/whatsapp/{order_id}/{action}")
+def telegram_whatsapp_draft(
+    order_id: int,
+    action: str,
+    batch_no: int = Query(0, ge=0),
+    expires: int = Query(..., gt=0),
+    signature: str = Query(..., min_length=64, max_length=64),
+):
+    allowed_actions = {"send-shop", "delivered", "inform-owner", "cancel-done", "send-extra-items"}
+    now = int(time.time())
+    if (
+        action not in allowed_actions
+        or order_id <= 0
+        or expires < now
+        or expires > now + 7 * 24 * 60 * 60
+        or not TELEGRAM_BOT_TOKEN
+    ):
+        raise HTTPException(status_code=403, detail="This Telegram action link is invalid or expired.")
+
+    expected_signature = _telegram_action_signature(order_id, action, batch_no, expires)
+    if not hmac.compare_digest(signature, expected_signature):
+        raise HTTPException(status_code=403, detail="This Telegram action link is invalid or expired.")
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT o.id, o.store_id, o.store_name_snapshot AS store_name,
+                   o.location_name_snapshot AS location_name, o.customer_name,
+                   o.customer_mobile, o.customer_address, o.subtotal, o.delivery_fee,
+                   o.total_amount, o.status, s.mobile AS owner_mobile
+            FROM orders o
+            LEFT JOIN stores s ON s.id = o.store_id
+            WHERE o.id = %s;
+            """,
+            (order_id,),
+        )
+        order = cur.fetchone()
+        if not order:
+            raise HTTPException(status_code=404, detail="Order not found.")
+
+        if action in {"send-shop", "send-extra-items"} and order["status"] != "placed":
+            raise HTTPException(status_code=409, detail="This order is no longer active.")
+        if action == "delivered" and order["status"] == "canceled":
+            raise HTTPException(status_code=409, detail="This order is no longer active.")
+        if action in {"inform-owner", "cancel-done"} and order["status"] != "canceled":
+            raise HTTPException(status_code=409, detail="This order is not canceled.")
+
+        owner_mobile = order["owner_mobile"] or ""
+        all_items = _fetch_order_items_map(cur, [order_id]).get(order_id, [])
+        if action == "send-shop":
+            items = [item for item in all_items if item["batch_no"] == 0]
+            wa_url = _build_order_wa_drafts(order, items, owner_mobile, "")["wa_owner_url"]
+        elif action == "delivered":
+            wa_url = _build_order_wa_drafts(order, [], owner_mobile, "")["wa_customer_delivered_url"]
+        elif action == "inform-owner":
+            wa_url = _build_order_wa_drafts(order, [], owner_mobile, "")["wa_owner_cancel_url"]
+        elif action == "cancel-done":
+            wa_url = _build_order_wa_drafts(order, [], owner_mobile, "")["wa_customer_cancel_url"]
+        else:
+            items = [item for item in all_items if item["batch_no"] == batch_no]
+            if batch_no == 0 or not items:
+                raise HTTPException(status_code=404, detail="Extra items not found.")
+            extra_subtotal = sum(float(item["line_total"]) for item in items)
+            wa_url = _build_addon_wa_owner_url(
+                order,
+                items,
+                batch_no,
+                extra_subtotal,
+                float(order["total_amount"]),
+                owner_mobile,
+            )
+
+        if not wa_url:
+            raise HTTPException(status_code=400, detail="The WhatsApp number is unavailable.")
+        return RedirectResponse(wa_url, status_code=302)
+    finally:
+        cur.close()
+        conn.close()
 
 
 @app.post("/api/public/orders/lookup")
