@@ -480,21 +480,14 @@ def send_email(to_email: str, subject: str, html_content: str, sender_name: Opti
         return False
 
 
-def send_telegram_ping(text: str, inline_keyboard: Optional[List[List[dict]]] = None):
-    """Send an outbound Telegram notification with optional WhatsApp action buttons."""
+def send_telegram_ping(text: str):
+    """Outbound-only minimal notification. Never sends customer mobile, address, or secret codes."""
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         return
-    payload: Dict[str, object] = {
-        "chat_id": TELEGRAM_CHAT_ID,
-        "text": text,
-        "disable_web_page_preview": True,
-    }
-    if inline_keyboard:
-        payload["reply_markup"] = {"inline_keyboard": inline_keyboard}
     try:
         requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-            json=payload,
+            json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "disable_web_page_preview": True},
             timeout=5,
         )
     except Exception as e:
@@ -704,11 +697,7 @@ def _send_new_order_notifications(settings: dict, store: dict, city_name: str, o
     # 3. Minimal one-way Telegram ping
     send_telegram_ping(
         f"🔔 New Order #{order['id']} • {city_name} • {store['store_name']} • ₹{_fmt_price(float(order['total_amount']))}\n"
-        f"Open the WhatsApp draft to send the order or delivery update.",
-        [[
-            {"text": "📲 Send shop", "url": drafts["wa_owner_url"]},
-            {"text": "✅ Delivered", "url": drafts["wa_customer_delivered_url"]},
-        ]],
+        f"Open /admin or Email to dispatch."
     )
 
 
@@ -754,11 +743,7 @@ def _send_cancel_notifications(settings: dict, store: dict, city_name: str, orde
     send_email(store["email"], subject, owner_html, sender_name=brand)
 
     send_telegram_ping(
-        f"❌ CANCELED (ரத்து) • Order #{order['id']} • {city_name} • {store['store_name']}",
-        [[
-            {"text": "📲 Inform owner", "url": drafts["wa_owner_cancel_url"]},
-            {"text": "✅ Cancel done", "url": drafts["wa_customer_cancel_url"]},
-        ]],
+        f"❌ CANCELED (ரத்து) • Order #{order['id']} • {city_name} • {store['store_name']}"
     )
 
 
@@ -775,12 +760,6 @@ def _send_addon_notifications(
     brand = _brand_name(settings)
     admin_email = (settings.get("admin_order_email") or SENDER_EMAIL).strip()
     wa_url = _build_addon_wa_owner_url(order, new_items, batch_no, extra_subtotal, new_total, store["mobile"])
-    delivered_url = _build_order_wa_drafts(
-        dict(order, total_amount=new_total),
-        [],
-        store["mobile"],
-        "",
-    )["wa_customer_delivered_url"]
     esc = html.escape
     subject = f"[{brand} • {city_name}] ➕ Extra Items Added — #{order['id']} (+₹{_fmt_price(extra_subtotal)})"
 
@@ -830,14 +809,7 @@ def _send_addon_notifications(
     send_email(store["email"], subject, owner_html, sender_name=brand)
 
     send_telegram_ping(
-        f"➕ EXTRA ITEMS • Order #{order['id']} • {city_name} • {store['store_name']} • +₹{_fmt_price(extra_subtotal)}",
-        [[
-            {
-                "text": "📲 Send shop",
-                "url": wa_url,
-            },
-            {"text": "✅ Delivered", "url": delivered_url},
-        ]],
+        f"➕ EXTRA ITEMS • Order #{order['id']} • {city_name} • {store['store_name']} • +₹{_fmt_price(extra_subtotal)}"
     )
 
 
