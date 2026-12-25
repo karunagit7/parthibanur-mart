@@ -1556,6 +1556,13 @@ nav.bottom-nav {
     padding: 28px 32px 154px;
   }
 
+  #sosBloodSlider.slider-wrap {
+    width: min(760px, 100%);
+    margin-right: auto;
+    margin-left: auto;
+    aspect-ratio: 4 / 1;
+  }
+
   header {
     padding: 22px 32px 28px;
   }
