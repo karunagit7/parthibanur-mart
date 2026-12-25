@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
 <link rel="manifest" href="/static/manifest.json?v=2" />
 <link rel="stylesheet" href="/static/theme.css?v=3" />
-<link rel="stylesheet" href="/static/customer.css?v=8" />
+<link rel="stylesheet" href="/static/customer.css?v=9" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -39,6 +39,10 @@
             <path d="M12 22a2.25 2.25 0 0 0 2.2-1.8H9.8A2.25 2.25 0 0 0 12 22Zm6-6.1V11a6 6 0 0 0-4.8-5.9V4a1.2 1.2 0 0 0-2.4 0v1.1A6 6 0 0 0 6 11v4.9L4.4 18v1h15.2v-1L18 15.9Z" />
           </svg>
           <span id="notificationDot" class="notification-dot hidden"></span>
+        </button>
+        <button type="button" id="urgentBloodButton" class="urgent-blood-button hidden" aria-live="polite">
+          <span aria-hidden="true">🩸</span>
+          <span id="urgentBloodButtonLabel">Urgent Blood</span>
         </button>
         <button type="button" id="notificationToast" class="notification-toast hidden" aria-live="polite">
           <span class="notification-toast-label">New notification</span>
@@ -495,6 +499,7 @@
     const PROFILE_KEY = "ullurmart_cust_profile";
     const LAST_ORDER_KEY = "ullurmart_last_order";
     const READ_NOTIFICATIONS_KEY = "ullurmart_read_notifications_v1";
+    const SEEN_BLOOD_REQUESTS_KEY = "ullurmart_seen_blood_requests_v1";
     const FREE_DELIVERY_NUDGE_RANGE = 100;
 
     let settings = {};
@@ -505,6 +510,7 @@
     let ads = [];
     let emergencyNumbers = [];
     let bloodRequests = [];
+    let seenBloodRequestIds = new Set();
     let notifications = [];
 
     let currentCategoryId = null;
@@ -584,6 +590,7 @@
         emergencyNumbers = data.emergency_numbers || [];
         bloodRequests = data.blood_requests || [];
         notifications = data.notifications || [];
+        loadSeenBloodRequestIds();
 
         const brand = settings.brand_name || "Ullurmart-Rmd";
         document.getElementById("brandTitle").textContent = brand;
@@ -808,10 +815,43 @@
     // ==========================================
     // LOCATION-SCOPED BLOOD ALERT STRIP & SLIDERS
     // ==========================================
+    function getSeenBloodRequestStorageKey() {
+      return `${SEEN_BLOOD_REQUESTS_KEY}_${currentLocation ? currentLocation.id : "all"}`;
+    }
+
+    function loadSeenBloodRequestIds() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(getSeenBloodRequestStorageKey()) || "[]");
+        seenBloodRequestIds = new Set(Array.isArray(stored) ? stored.map(String) : []);
+      } catch (error) {
+        console.error("Unable to read blood request state.", error);
+        seenBloodRequestIds = new Set();
+      }
+    }
+
+    function markBloodRequestsSeen(requests = homeBloodRequests()) {
+      requests.forEach(request => {
+        if (request.id != null) seenBloodRequestIds.add(String(request.id));
+      });
+      try {
+        localStorage.setItem(
+          getSeenBloodRequestStorageKey(),
+          JSON.stringify(Array.from(seenBloodRequestIds).slice(-200))
+        );
+      } catch (error) {
+        console.error("Unable to save blood request state.", error);
+      }
+    }
+
     function updateTickerVisibility() {
       const ticker = document.getElementById("urgentTopTicker");
       const onSos = document.getElementById("view-sos").classList.contains("active");
-      ticker.classList.toggle("hidden", !homeBloodRequests().length || onSos);
+      const onHome = document.getElementById("view-home").classList.contains("active");
+      const requests = homeBloodRequests();
+      const hasUnseenRequests = requests.some(request => !seenBloodRequestIds.has(String(request.id)));
+      const showTicker = hasUnseenRequests && onHome && !onSos;
+      ticker.classList.toggle("hidden", !showTicker);
+      document.getElementById("urgentBloodButton").classList.toggle("hidden", !requests.length || showTicker);
     }
 
     function homeBloodRequests() {
@@ -823,13 +863,23 @@
     function renderBloodStrip() {
       const tickerText = document.getElementById("urgentTopTickerText");
       const requests = homeBloodRequests();
-      if (requests.length > 0) {
-        const msg = requests.map(r => {
+      const unseenRequests = requests.filter(request => !seenBloodRequestIds.has(String(request.id)));
+      const button = document.getElementById("urgentBloodButton");
+      document.getElementById("urgentBloodButtonLabel").textContent = `Urgent Blood (${requests.length})`;
+      button.setAttribute("aria-label", `View ${requests.length} urgent blood request${requests.length === 1 ? "" : "s"}`);
+
+      if (unseenRequests.length > 0) {
+        const msg = unseenRequests.map(r => {
           const city = r.city_display ? ` • ${r.city_display}` : "";
           const units = r.units ? ` • ${r.units}` : "";
           return `🚨 URGENT: ${r.blood_group} Blood Needed${units}${city} (${r.hospital_address}) — Tap to call`;
         }).join("    |    ");
-        tickerText.textContent = msg;
+        if (tickerText.textContent !== msg) {
+          tickerText.textContent = msg;
+          tickerText.style.animation = "none";
+          void tickerText.offsetWidth;
+          tickerText.style.animation = "";
+        }
       } else {
         tickerText.textContent = "";
       }
@@ -837,6 +887,8 @@
     }
 
     function openBloodAlertModal(requests = homeBloodRequests()) {
+      markBloodRequestsSeen(requests);
+      renderBloodStrip();
       document.getElementById("bloodAlertList").innerHTML = requests.map(r => `
         <div class="card" style="border-left:4px solid var(--danger); margin-top:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -856,6 +908,7 @@
     }
 
     document.getElementById("urgentTopTicker").addEventListener("click", () => openBloodAlertModal());
+    document.getElementById("urgentBloodButton").addEventListener("click", () => openBloodAlertModal());
     document.getElementById("urgentTopTicker").addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -933,6 +986,21 @@
         renderNotifications();
       } catch (error) {
         console.error("Unable to refresh notifications.", error);
+      }
+    }
+
+    async function refreshPublicBloodRequests() {
+      if (!currentLocation || document.visibilityState === "hidden") return;
+      try {
+        const res = await fetchWithTimeout("/api/public/blood/requests", 10000);
+        if (!res.ok) throw new Error(`Blood request refresh failed with status ${res.status}.`);
+        const data = await res.json();
+        if (!Array.isArray(data.requests)) throw new Error("Blood request response is invalid.");
+        bloodRequests = data.requests;
+        renderBloodStrip();
+        renderSosSlider();
+      } catch (error) {
+        console.error("Unable to refresh blood requests.", error);
       }
     }
 
@@ -2008,6 +2076,7 @@
 
     initApp();
     setInterval(refreshPublicNotifications, 30000);
+    setInterval(refreshPublicBloodRequests, 30000);
   </script>
 </body>
 </html>
