@@ -35,6 +35,7 @@
         <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
       </div>
       <div class="header-actions">
+        <button type="button" id="languageToggle" class="language-toggle" aria-label="Switch language">தமிழ்</button>
         <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 22a2.25 2.25 0 0 0 2.2-1.8H9.8A2.25 2.25 0 0 0 12 22Zm6-6.1V11a6 6 0 0 0-4.8-5.9V4a1.2 1.2 0 0 0-2.4 0v1.1A6 6 0 0 0 6 11v4.9L4.4 18v1h15.2v-1L18 15.9Z" />
@@ -53,6 +54,38 @@
 
     <!-- ==================== VIEW 1: HOME ==================== -->
     <section id="view-home" class="view active">
+      <section class="home-hero" aria-labelledby="homeHeroTitle">
+        <div class="home-hero-copy">
+          <span class="home-hero-kicker" data-i18n-en="YOUR NEIGHBOURHOOD, DELIVERED" data-i18n-ta="உங்கள் ஊர், உங்கள் வாசலில்">YOUR NEIGHBOURHOOD, DELIVERED</span>
+          <h2 id="homeHeroTitle" data-i18n-en="Good things are closer." data-i18n-ta="நல்லவை இனி அருகிலேயே.">Good things are closer.</h2>
+          <p id="homeHeroSubtitle" data-i18n-en="Find local shops, fresh food and everyday essentials around {city}." data-i18n-ta="{city} அருகிலுள்ள கடைகள், உணவு மற்றும் அன்றாட தேவைகளை கண்டறியுங்கள்.">Find local shops, fresh food and everyday essentials around your town.</p>
+          <div class="home-hero-pills">
+            <span data-i18n-en="Cash on delivery" data-i18n-ta="பொருள் பெற்றபின் பணம்">Cash on delivery</span>
+            <span data-i18n-en="Local shops" data-i18n-ta="உள்ளூர் கடைகள்">Local shops</span>
+          </div>
+          <button type="button" id="heroBrowseButton" class="hero-cta">
+            <span data-i18n-en="Explore shops" data-i18n-ta="கடைகளை பார்க்க">Explore shops</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="home-hero-art" aria-hidden="true">
+          <span class="hero-art-sun"></span>
+          <span class="hero-art-bag">🛍️</span>
+          <span class="hero-art-leaf">🌿</span>
+          <span class="hero-art-tomato">🍅</span>
+        </div>
+      </section>
+
+      <div class="home-search-panel">
+        <label for="homeStoreSearch" class="home-search-label" data-i18n-en="What are you looking for?" data-i18n-ta="எதை தேடுகிறீர்கள்?">What are you looking for?</label>
+        <div class="home-search-wrap home-global-search">
+          <span class="search-glass" aria-hidden="true">⌕</span>
+          <input type="search" id="homeStoreSearch" class="home-search" placeholder="Search nearby shops..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="homeSearchResults" />
+          <button type="button" id="clearHomeSearch" class="home-search-clear hidden" aria-label="Clear search">×</button>
+          <div id="homeSearchResults" class="home-search-results" role="listbox" hidden></div>
+        </div>
+      </div>
+
       <div id="urgentTopTicker" class="urgent-top-ticker hidden" role="button" tabindex="0" aria-label="Active blood requests">
         <span class="blood-strip-label">🩸 Blood Alert</span>
         <div class="urgent-top-ticker-window">
@@ -61,17 +94,76 @@
       </div>
 
       <!-- Home Ad Slider: ADS ONLY (no blood alerts, no default text slide) -->
-      <div class="slider-wrap hidden" id="adSlider"></div>
+      <section id="homeOffersSection" class="home-offers-section hidden" aria-label="Special offers">
+        <div class="home-section-heading">
+          <div>
+            <span class="section-eyebrow" data-i18n-en="HANDPICKED FOR YOU" data-i18n-ta="உங்களுக்காக">HANDPICKED FOR YOU</span>
+            <h2 data-i18n-en="Offers near you" data-i18n-ta="அருகிலுள்ள சலுகைகள்">Offers near you</h2>
+          </div>
+          <span class="offer-heading-mark" aria-hidden="true">✦</span>
+        </div>
+        <div class="slider-wrap hidden" id="adSlider"></div>
+      </section>
 
       <div class="home-category-area">
         <div class="section-title hidden" id="catSectionTitle">
-          <span>Shop by Category</span>
+          <span data-i18n-en="Shop by category" data-i18n-ta="வகை வாரியாக வாங்குங்கள்">Shop by category</span>
           <button type="button" class="link-btn cat-all-link" id="seeAllCategories">See All →</button>
         </div>
         <div class="cat-grid" id="categoryGrid">
           <div class="empty-state" style="grid-column:1 / -1;">Loading stores...</div>
         </div>
       </div>
+
+      <section id="homeNearbySection" class="home-section hidden" aria-labelledby="homeNearbyTitle">
+        <div class="home-section-heading">
+          <div>
+            <span class="section-eyebrow" data-i18n-en="GOOD THINGS AROUND THE CORNER" data-i18n-ta="அருகிலுள்ள கடைகள்">GOOD THINGS AROUND THE CORNER</span>
+            <h2 id="homeNearbyTitle" data-i18n-en="Nearby shops" data-i18n-ta="அருகிலுள்ள கடைகள்">Nearby shops</h2>
+          </div>
+          <button type="button" class="link-btn" id="nearbySeeAll" data-i18n-en="Browse all" data-i18n-ta="அனைத்தையும் பாருங்கள்">Browse all</button>
+        </div>
+        <div id="homeNearbyStores" class="home-store-grid"></div>
+      </section>
+
+      <section id="homeCategoryGroups" class="home-category-groups" aria-label="Shop departments">
+        <section id="homeFoodGroup" class="home-section home-category-group hidden">
+          <div class="home-section-heading">
+            <div>
+              <span class="section-eyebrow" data-i18n-en="MADE FRESH NEAR YOU" data-i18n-ta="உங்களுக்கு அருகில் புதிதாக">MADE FRESH NEAR YOU</span>
+              <h2 data-i18n-en="Food & restaurants" data-i18n-ta="உணவு மற்றும் உணவகங்கள்">Food &amp; restaurants</h2>
+            </div>
+          </div>
+          <div class="home-mini-category-grid" data-home-category-list="food"></div>
+        </section>
+        <section id="homeBakeryGroup" class="home-section home-category-group hidden">
+          <div class="home-section-heading">
+            <div>
+              <span class="section-eyebrow" data-i18n-en="A LITTLE TREAT" data-i18n-ta="சிறிய இனிப்பு">A LITTLE TREAT</span>
+              <h2 data-i18n-en="Bakery & snacks" data-i18n-ta="பேக்கரி மற்றும் தின்பண்டங்கள்">Bakery &amp; snacks</h2>
+            </div>
+          </div>
+          <div class="home-mini-category-grid" data-home-category-list="bakery"></div>
+        </section>
+        <section id="homeGroceryGroup" class="home-section home-category-group hidden">
+          <div class="home-section-heading">
+            <div>
+              <span class="section-eyebrow" data-i18n-en="EVERYDAY, MADE EASY" data-i18n-ta="அன்றாட தேவைகள் எளிதாக">EVERYDAY, MADE EASY</span>
+              <h2 data-i18n-en="Grocery essentials" data-i18n-ta="மளிகை அத்தியாவசியங்கள்">Grocery essentials</h2>
+            </div>
+          </div>
+          <div class="home-mini-category-grid" data-home-category-list="grocery"></div>
+        </section>
+      </section>
+
+      <button type="button" id="homeSosCallout" class="home-sos-callout" data-i18n-aria-label-en="Open emergency help" data-i18n-aria-label-ta="அவசர உதவியை திறக்க">
+        <span class="home-sos-icon" aria-hidden="true">+</span>
+        <span class="home-sos-copy">
+          <strong data-i18n-en="Emergency help, close at hand" data-i18n-ta="அவசர உதவி உங்கள் அருகில்">Emergency help, close at hand</strong>
+          <span data-i18n-en="Verified contacts and community support" data-i18n-ta="சரிபார்க்கப்பட்ட தொடர்புகள் மற்றும் சமூக உதவி">Verified contacts and community support</span>
+        </span>
+        <span class="home-sos-arrow" aria-hidden="true">→</span>
+      </button>
 
       <div id="homeSupportFooter" class="support-footer"></div>
     </section>
@@ -492,6 +584,7 @@
     // STORAGE KEYS & APP STATE
     // ==========================================
     const CITY_KEY = "ullurmart_city_slug";
+    const LANGUAGE_KEY = "vaigaihub_language";
     const CARTS_KEY = "ullurmart_carts_v2";
     const PROFILE_KEY = "ullurmart_cust_profile";
     const LAST_ORDER_KEY = "ullurmart_last_order";
@@ -507,6 +600,11 @@
     let emergencyNumbers = [];
     let bloodRequests = [];
     let notifications = [];
+    let currentLanguage = localStorage.getItem(LANGUAGE_KEY) === "ta" ? "ta" : "en";
+    let homeNearbyStores = [];
+    let homeSearchTimer = null;
+    let homeSearchRequestId = 0;
+    let nearbyStoresRequestId = 0;
 
     let currentCategoryId = null;
     let currentCategoryName = "";
@@ -612,7 +710,8 @@
         renderBloodStrip();
         renderNotifications();
         renderHomeAdSlider();
-        renderHomeCategories();
+        applyStorefrontLanguage();
+        loadHomeNearbyStores();
         renderSosSlider();
         renderEmergencyNumbers();
         updateCartBars();
@@ -644,6 +743,159 @@
       document.getElementById("cartSupportFooter").innerHTML = html;
       document.getElementById("sosSupportFooter").innerHTML = html;
     }
+
+    function setHomeSearchOpen(open) {
+      const input = document.getElementById("homeStoreSearch");
+      const results = document.getElementById("homeSearchResults");
+      results.hidden = !open;
+      input.setAttribute("aria-expanded", String(open));
+    }
+
+    function renderHomeSearchResults(stores, query) {
+      const results = document.getElementById("homeSearchResults");
+      if (!stores.length) {
+        results.innerHTML = `<div class="home-search-message">${currentLanguage === "ta" ? "கடைகள் எதுவும் கிடைக்கவில்லை." : `No shops found for “${escapeHtml(query)}”.`}</div>`;
+        setHomeSearchOpen(true);
+        return;
+      }
+
+      results.innerHTML = stores.map((store) => `
+        <button type="button" class="home-search-result" role="option" aria-selected="false"
+          data-home-search-store="${Number(store.id)}" data-store-open="${store.is_open ? "1" : "0"}">
+          ${store.image_url
+            ? `<img src="${escapeHtml(store.image_url)}" alt="" loading="lazy" />`
+            : `<span class="home-search-monogram" aria-hidden="true">${escapeHtml(monogram(store.store_name))}</span>`}
+          <span class="home-search-result-copy">
+            <strong>${escapeHtml(store.store_name)}</strong>
+            <span>${escapeHtml(store.category_name)}${store.address ? ` · ${escapeHtml(store.address)}` : ""}</span>
+          </span>
+          <span class="home-search-status ${store.is_open ? "is-open" : ""}">${store.is_open ? (currentLanguage === "ta" ? "திறந்துள்ளது" : "Open") : (currentLanguage === "ta" ? "மூடப்பட்டுள்ளது" : "Closed")}</span>
+        </button>
+      `).join("");
+      setHomeSearchOpen(true);
+    }
+
+    async function fetchHomeStoreSearch(query, requestId) {
+      if (!currentLocation || requestId !== homeSearchRequestId) return;
+      const results = document.getElementById("homeSearchResults");
+      results.innerHTML = `<div class="home-search-message">${currentLanguage === "ta" ? "தேடுகிறது..." : "Searching nearby shops..."}</div>`;
+      setHomeSearchOpen(true);
+      try {
+        const url = `/api/public/stores/search?location_id=${encodeURIComponent(currentLocation.id)}&q=${encodeURIComponent(query)}`;
+        const res = await fetchWithTimeout(url);
+        if (!res.ok) throw new Error(`Store search failed with status ${res.status}.`);
+        const data = await res.json();
+        if (!Array.isArray(data.stores)) throw new Error("Store search response is invalid.");
+        if (requestId !== homeSearchRequestId) return;
+        renderHomeSearchResults(data.stores, query);
+      } catch (error) {
+        if (requestId !== homeSearchRequestId) return;
+        console.error("Unable to search nearby shops.", error);
+        results.innerHTML = `<div class="home-search-message">${currentLanguage === "ta" ? "தேடல் இப்போது கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்." : "Search is unavailable right now. Please try again."}</div>`;
+        setHomeSearchOpen(true);
+      }
+    }
+
+    document.getElementById("homeStoreSearch").addEventListener("input", (event) => {
+      const query = event.target.value.trim();
+      const clearButton = document.getElementById("clearHomeSearch");
+      clearButton.classList.toggle("hidden", !query);
+      homeSearchRequestId += 1;
+      const requestId = homeSearchRequestId;
+      if (homeSearchTimer) clearTimeout(homeSearchTimer);
+      if (query.length < 2) {
+        setHomeSearchOpen(false);
+        document.getElementById("homeSearchResults").innerHTML = "";
+        return;
+      }
+      homeSearchTimer = setTimeout(() => fetchHomeStoreSearch(query, requestId), 220);
+    });
+
+    document.getElementById("clearHomeSearch").addEventListener("click", () => {
+      const input = document.getElementById("homeStoreSearch");
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+      input.focus();
+    });
+
+    document.getElementById("homeStoreSearch").addEventListener("keydown", (event) => {
+      const options = Array.from(document.querySelectorAll("#homeSearchResults [role='option']"));
+      const activeIndex = options.indexOf(document.activeElement);
+      if (event.key === "Escape") {
+        setHomeSearchOpen(false);
+      } else if (event.key === "ArrowDown" && options.length) {
+        event.preventDefault();
+        options[Math.min(activeIndex + 1, options.length - 1)].focus();
+      } else if (event.key === "Enter" && options.length) {
+        event.preventDefault();
+        options[0].click();
+      }
+    });
+
+    document.getElementById("homeSearchResults").addEventListener("keydown", (event) => {
+      const options = Array.from(document.querySelectorAll("#homeSearchResults [role='option']"));
+      const activeIndex = options.indexOf(document.activeElement);
+      if (event.key === "Escape") {
+        setHomeSearchOpen(false);
+        document.getElementById("homeStoreSearch").focus();
+      } else if (event.key === "ArrowDown" && options.length) {
+        event.preventDefault();
+        options[Math.min(activeIndex + 1, options.length - 1)].focus();
+      } else if (event.key === "ArrowUp" && options.length) {
+        event.preventDefault();
+        if (activeIndex <= 0) document.getElementById("homeStoreSearch").focus();
+        else options[activeIndex - 1].focus();
+      }
+    });
+
+    document.getElementById("homeSearchResults").addEventListener("click", (event) => {
+      const option = event.target.closest("[data-home-search-store]");
+      if (!option) return;
+      setHomeSearchOpen(false);
+      openStore(Number(option.dataset.homeSearchStore), option.dataset.storeOpen === "1");
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".home-global-search")) setHomeSearchOpen(false);
+    });
+
+    function applyStorefrontLanguage() {
+      setHomeSearchOpen(false);
+      document.documentElement.lang = currentLanguage;
+      document.querySelectorAll("[data-i18n-en][data-i18n-ta]").forEach((el) => {
+        const key = currentLanguage === "ta" ? "i18nTa" : "i18nEn";
+        let text = el.dataset[key] || "";
+        if (el.id === "homeHeroSubtitle") {
+          const city = currentLocation
+            ? (currentLanguage === "ta" ? (currentLocation.name_ta || currentLocation.name_en) : currentLocation.name_en)
+            : (currentLanguage === "ta" ? "உங்கள் ஊர்" : "your town");
+          text = text.replace(/\{city\}/g, city);
+        }
+        el.textContent = text;
+      });
+
+      document.querySelectorAll("[data-i18n-aria-label-en][data-i18n-aria-label-ta]").forEach((el) => {
+        el.setAttribute("aria-label", currentLanguage === "ta" ? el.dataset.i18nAriaLabelTa : el.dataset.i18nAriaLabelEn);
+      });
+
+      const toggle = document.getElementById("languageToggle");
+      toggle.textContent = currentLanguage === "ta" ? "English" : "தமிழ்";
+      toggle.setAttribute("aria-label", currentLanguage === "ta" ? "Switch to English" : "தமிழில் பார்க்க");
+      const search = document.getElementById("homeStoreSearch");
+      search.placeholder = currentLanguage === "ta" ? "அருகிலுள்ள கடைகளை தேடுங்கள்..." : "Search nearby shops...";
+      renderHomeCategories();
+      renderHomeCategoryGroups();
+      renderHomeNearbyStoreCards();
+      if (currentViewId === "view-products" && currentStore) renderProducts();
+      if (currentViewId === "view-cart") renderCartPage();
+      if (document.getElementById("modalAddonProducts").classList.contains("open")) renderAddonProducts();
+    }
+
+    document.getElementById("languageToggle").addEventListener("click", () => {
+      currentLanguage = currentLanguage === "ta" ? "en" : "ta";
+      localStorage.setItem(LANGUAGE_KEY, currentLanguage);
+      applyStorefrontLanguage();
+    });
 
     // Location picker -> full page redirect to /{slug} for strict isolation
     document.getElementById("locPillBtn").addEventListener("click", () => {
@@ -745,6 +997,10 @@
     }
 
     document.getElementById("brandTitle").addEventListener("click", () => showTab("home"));
+    document.getElementById("heroBrowseButton").addEventListener("click", () => {
+      document.getElementById("categoryGrid").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.getElementById("homeSosCallout").addEventListener("click", () => showTab("sos"));
     document.querySelector(".bottom-nav").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-nav]");
       if (btn) showTab(btn.dataset.nav);
@@ -962,26 +1218,56 @@
     function renderHomeAdSlider() {
       const box = document.getElementById("adSlider");
       const homeView = document.getElementById("view-home");
+      const section = document.getElementById("homeOffersSection");
       if (adSliderTimer) { clearInterval(adSliderTimer); adSliderTimer = null; }
       if (!ads.length) {
         homeView.classList.remove("has-home-ad");
+        section.classList.add("hidden");
         box.classList.add("hidden");
         box.innerHTML = "";
         return;
       }
       homeView.classList.add("has-home-ad");
+      section.classList.remove("hidden");
       box.classList.remove("hidden");
       box.innerHTML =
-        `<div class="ad-banner-window">${ads.map((ad, i) => `<div class="slide ${i === 0 ? "active" : ""} ${ad.redirect_store_id || ad.store_id ? "ad-clickable" : ""}" data-ad-index="${i}"><img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "Ad")}" /></div>`).join("")}</div>` +
+        `<div class="ad-banner-window"><div class="ad-banner-track">${ads.map((ad, i) => `
+          <div class="slide ${i === 0 ? "active" : ""} ${ad.redirect_store_id || ad.store_id ? "ad-clickable" : ""}" data-ad-index="${i}">
+            <img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || "VaigaiHub offer")}" />
+            ${ad.title ? `<span class="ad-banner-caption">${escapeHtml(ad.title)}</span>` : ""}
+          </div>`).join("")}</div></div>` +
         (ads.length > 1
-          ? `<div class="slider-dots">${ads.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}"></span>`).join("")}</div>`
+          ? `<button type="button" class="ad-nav ad-nav-prev" data-ad-prev aria-label="Previous offer">‹</button>
+             <button type="button" class="ad-nav ad-nav-next" data-ad-next aria-label="Next offer">›</button>
+             <div class="slider-dots" aria-label="Choose an offer">${ads.map((_, i) => `<button type="button" class="dot ${i === 0 ? "active" : ""}" data-ad-dot="${i}" aria-label="Show offer ${i + 1}" aria-current="${i === 0 ? "true" : "false"}"></button>`).join("")}</div>`
           : "");
       adSlideIdx = 0;
-      const intervalMs = Math.max(2000, Number(settings.ad_slider_interval_sec || 6) * 1000);
-      if (ads.length > 1) {
-        adSliderTimer = setInterval(() => setSlide("#adSlider", (adSlideIdx + 1) % ads.length, "ad"), intervalMs);
+      setSlide("#adSlider", 0, "ad");
+      startHomeAdTimer();
+    }
+
+    function stopHomeAdTimer() {
+      if (adSliderTimer) {
+        clearInterval(adSliderTimer);
+        adSliderTimer = null;
       }
     }
+
+    function startHomeAdTimer() {
+      stopHomeAdTimer();
+      const slider = document.getElementById("adSlider");
+      if (ads.length < 2 || document.visibilityState === "hidden" || slider.matches(":hover") || slider.contains(document.activeElement)) return;
+      adSliderTimer = setInterval(() => setSlide("#adSlider", (adSlideIdx + 1) % ads.length, "ad"), 4000);
+    }
+
+    document.getElementById("adSlider").addEventListener("mouseenter", stopHomeAdTimer);
+    document.getElementById("adSlider").addEventListener("mouseleave", startHomeAdTimer);
+    document.getElementById("adSlider").addEventListener("focusin", stopHomeAdTimer);
+    document.getElementById("adSlider").addEventListener("focusout", () => setTimeout(startHomeAdTimer, 0));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") stopHomeAdTimer();
+      else startHomeAdTimer();
+    });
 
     // SOS Slider (Strictly URGENT BLOOD ONLY; hidden if 0 requests)
     function renderSosSlider() {
@@ -1015,17 +1301,39 @@
     function setSlide(sel, idx, which) {
       const slides = document.querySelectorAll(`${sel} .slide`);
       const dots = document.querySelectorAll(`${sel} .dot`);
-      slides.forEach((el, i) => el.classList.toggle("active", i === idx));
-      dots.forEach((el, i) => el.classList.toggle("active", i === idx));
       if (which === "ad") {
-        adSlideIdx = idx;
-      } else sosSlideIdx = idx;
+        if (!slides.length) return;
+        adSlideIdx = (idx + slides.length) % slides.length;
+        slides.forEach((el, i) => el.classList.toggle("active", i === adSlideIdx));
+        dots.forEach((el, i) => {
+          el.classList.toggle("active", i === adSlideIdx);
+          el.setAttribute("aria-current", String(i === adSlideIdx));
+        });
+        const track = document.querySelector("#adSlider .ad-banner-track");
+        if (track) track.style.transform = `translateX(-${adSlideIdx * 100}%)`;
+        return;
+      }
+      if (!slides.length) return;
+      sosSlideIdx = (idx + slides.length) % slides.length;
+      slides.forEach((el, i) => el.classList.toggle("active", i === sosSlideIdx));
+      dots.forEach((el, i) => el.classList.toggle("active", i === sosSlideIdx));
     }
 
     document.getElementById("adSlider").addEventListener("click", (e) => {
+      if (e.target.closest("[data-ad-prev]")) {
+        setSlide("#adSlider", adSlideIdx - 1, "ad");
+        startHomeAdTimer();
+        return;
+      }
+      if (e.target.closest("[data-ad-next]")) {
+        setSlide("#adSlider", adSlideIdx + 1, "ad");
+        startHomeAdTimer();
+        return;
+      }
       const dot = e.target.closest("[data-ad-dot]");
       if (dot) {
         setSlide("#adSlider", Number(dot.dataset.adDot), "ad");
+        startHomeAdTimer();
         return;
       }
       const slide = e.target.closest("[data-ad-index]");
@@ -1057,12 +1365,8 @@
       title.classList.remove("hidden");
 
       const categoryMarkup = categories.map(c => {
-        const categoryKey = (c.name_en || "").toLowerCase();
-        let displayName = c.name_en;
-        if (categoryKey.includes("hotel") || categoryKey.includes("food")) displayName = "Food Delivery";
-        else if (categoryKey.includes("grocery")) displayName = "Grocery";
-        else if (categoryKey.includes("meat")) displayName = "Meats";
-        else if (categoryKey.includes("bakery")) displayName = "Bakery";
+        const displayName = localizedCategoryName(c);
+        const secondaryName = currentLanguage === "ta" ? c.name_en : c.name_ta;
         return `
         <div class="cat-card" data-cat-id="${c.id}" data-cat-name="${escapeHtml(displayName)}">
           ${c.image_url
@@ -1070,12 +1374,134 @@
             : `<div class="cat-art-placeholder" aria-hidden="true">${categoryArt(displayName)}</div>`}
           <div class="cat-info">
             <div class="en">${escapeHtml(displayName)}</div>
-            ${c.name_ta ? `<div class="ta">${escapeHtml(c.name_ta)}</div>` : ""}
+            ${secondaryName ? `<div class="ta">${escapeHtml(secondaryName)}</div>` : ""}
           </div>
         </div>
       `; }).join("");
       grid.innerHTML = categoryMarkup;
     }
+
+    function englishCategoryName(category) {
+      const key = String(category.name_en || "").toLowerCase();
+      if (key.includes("hotel") || key.includes("food")) return "Food Delivery";
+      if (key.includes("grocery")) return "Grocery";
+      if (key.includes("meat")) return "Meats";
+      if (key.includes("bakery")) return "Bakery";
+      return category.name_en || "Local shops";
+    }
+
+    function localizedCategoryName(category) {
+      return currentLanguage === "ta" && category.name_ta
+        ? category.name_ta
+        : englishCategoryName(category);
+    }
+
+    function renderHomeCategoryGroups() {
+      const groups = [
+        { key: "food", elementId: "homeFoodGroup", matches: (name) => /food|hotel|restaurant/.test(name) },
+        { key: "bakery", elementId: "homeBakeryGroup", matches: (name) => /bakery|snack/.test(name) },
+        { key: "grocery", elementId: "homeGroceryGroup", matches: (name) => /grocery|provision/.test(name) },
+      ];
+
+      groups.forEach((group) => {
+        const section = document.getElementById(group.elementId);
+        const list = section.querySelector("[data-home-category-list]");
+        const matches = categories.filter((category) => group.matches(String(category.name_en || "").toLowerCase()));
+        section.classList.toggle("hidden", !matches.length);
+        list.innerHTML = matches.map((category) => {
+          const label = localizedCategoryName(category);
+          const secondary = currentLanguage === "ta" ? category.name_en : category.name_ta;
+          return `
+            <button type="button" class="home-mini-category" data-cat-id="${Number(category.id)}" data-cat-name="${escapeHtml(label)}">
+              <span class="home-mini-category-art">${category.image_url
+                ? `<img src="${escapeHtml(category.image_url)}" loading="lazy" alt="" />`
+                : `<span aria-hidden="true">${categoryArt(label)}</span>`}</span>
+              <span class="home-mini-category-copy">
+                <strong>${escapeHtml(label)}</strong>
+                ${secondary ? `<span>${escapeHtml(secondary)}</span>` : ""}
+                <small>${Number(category.store_count || 0)} ${currentLanguage === "ta" ? "கடைகள்" : (Number(category.store_count) === 1 ? "shop" : "shops")}</small>
+              </span>
+              <span class="home-mini-category-arrow" aria-hidden="true">→</span>
+            </button>`;
+        }).join("");
+      });
+    }
+
+    async function loadHomeNearbyStores() {
+      if (!currentLocation || !categories.length) return;
+      const requestId = ++nearbyStoresRequestId;
+      const section = document.getElementById("homeNearbySection");
+      const storeGrid = document.getElementById("homeNearbyStores");
+      storeGrid.innerHTML = `<div class="home-store-loading">${currentLanguage === "ta" ? "கடைகளை ஏற்றுகிறது..." : "Finding shops near you..."}</div>`;
+      section.classList.remove("hidden");
+
+      const storeGroups = await Promise.all(categories.slice(0, 8).map(async (category) => {
+        try {
+          const url = `/api/public/categories/${encodeURIComponent(category.id)}/stores?location_id=${encodeURIComponent(currentLocation.id)}`;
+          const res = await fetchWithTimeout(url);
+          if (!res.ok) throw new Error(`Nearby shop request failed with status ${res.status}.`);
+          const data = await res.json();
+          if (!Array.isArray(data.stores)) throw new Error("Nearby shop response is invalid.");
+          return data.stores.map((store) => ({ ...store, category_name: englishCategoryName(category) }));
+        } catch (error) {
+          console.error(`Unable to load nearby shops for ${category.name_en}.`, error);
+          return [];
+        }
+      }));
+
+      if (requestId !== nearbyStoresRequestId) return;
+      const seen = new Set();
+      const stores = storeGroups.flat()
+        .filter((store) => {
+          if (seen.has(Number(store.id))) return false;
+          seen.add(Number(store.id));
+          return true;
+        })
+        .sort((a, b) => Number(Boolean(b.is_open)) - Number(Boolean(a.is_open)))
+        .slice(0, 6);
+
+      if (!stores.length) {
+        homeNearbyStores = [];
+        section.classList.add("hidden");
+        return;
+      }
+
+      homeNearbyStores = stores;
+      renderHomeNearbyStoreCards();
+    }
+
+    function renderHomeNearbyStoreCards() {
+      const section = document.getElementById("homeNearbySection");
+      const storeGrid = document.getElementById("homeNearbyStores");
+      if (!homeNearbyStores.length) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+      storeGrid.innerHTML = homeNearbyStores.map((store) => `
+        <button type="button" class="home-store-card" data-home-store-id="${Number(store.id)}" data-store-open="${store.is_open ? "1" : "0"}">
+          ${store.image_url
+            ? `<img class="home-store-image" src="${escapeHtml(store.image_url)}" loading="lazy" alt="" />`
+            : `<span class="home-store-monogram" aria-hidden="true">${escapeHtml(monogram(store.store_name))}</span>`}
+          <span class="home-store-details">
+            <strong>${escapeHtml(store.store_name)}</strong>
+            <span>${escapeHtml(store.category_name)}${store.address ? ` · ${escapeHtml(store.address)}` : ""}</span>
+            <small class="${store.is_open ? "is-open" : ""}">${store.is_open ? (currentLanguage === "ta" ? "திறந்துள்ளது" : "Open now") : (currentLanguage === "ta" ? "மூடப்பட்டுள்ளது" : "Closed")}</small>
+          </span>
+          <span class="home-store-arrow" aria-hidden="true">→</span>
+        </button>
+      `).join("");
+    }
+
+    document.getElementById("homeNearbyStores").addEventListener("click", (event) => {
+      const card = event.target.closest("[data-home-store-id]");
+      if (card) openStore(Number(card.dataset.homeStoreId), card.dataset.storeOpen === "1");
+    });
+
+    document.getElementById("nearbySeeAll").addEventListener("click", () => {
+      const grid = document.getElementById("categoryGrid");
+      grid.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     function categoryArt(name) {
       const key = String(name || "").toLowerCase();
@@ -1100,6 +1526,7 @@
     }
 
     document.getElementById("categoryGrid").addEventListener("click", handleCategoryGridClick);
+    document.getElementById("homeCategoryGroups").addEventListener("click", handleCategoryGridClick);
 
     document.getElementById("seeAllCategories").addEventListener("click", () => {
       const lastCategory = document.querySelector("#categoryGrid .cat-card:last-child");
@@ -1291,6 +1718,14 @@
 
     document.getElementById("productSearch").addEventListener("input", renderProducts);
 
+    function localizedProductName(product) {
+      return currentLanguage === "ta" && product.name_ta ? product.name_ta : product.name_en;
+    }
+
+    function secondaryProductName(product) {
+      return currentLanguage === "ta" ? product.name_en : product.name_ta;
+    }
+
     function renderProducts() {
       const q = (document.getElementById("productSearch").value || "").toLowerCase();
       const filtered = currentProducts.filter(p =>
@@ -1309,16 +1744,18 @@
       const inCart = currentStore && cart.store_id === currentStore.id
         ? cart.items.find(i => i.inventory_id === p.inventory_id)
         : null;
+        const productName = localizedProductName(p);
+        const secondaryName = secondaryProductName(p);
         const thumb = p.image_url
-          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="${escapeHtml(p.name_en)}" />`
-          : `<div class="prod-monogram">${escapeHtml(monogram(p.name_en))}</div>`;
+          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(productName))}" alt="${escapeHtml(productName)}" />`
+          : `<div class="prod-monogram">${escapeHtml(monogram(productName))}</div>`;
         return `
           <div class="prod-row" data-product-row="${p.inventory_id}">
             <div class="prod-left">
               ${thumb}
               <div class="prod-info">
-                <div class="en">${escapeHtml(p.name_en)}</div>
-                ${p.name_ta ? `<div class="ta">${escapeHtml(p.name_ta)}</div>` : ""}
+                <div class="en">${escapeHtml(productName)}</div>
+                ${secondaryName ? `<div class="ta">${escapeHtml(secondaryName)}</div>` : ""}
                 <div class="unit">${escapeHtml(p.unit)}</div>
               </div>
             </div>
@@ -1453,7 +1890,7 @@
           ${cart.items.map(i => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #F3F4F6; gap:8px;">
               <div style="min-width:0;">
-                <div style="font-size:14px; font-weight:700;">${escapeHtml(i.name_en)}</div>
+                <div style="font-size:14px; font-weight:700;">${escapeHtml(localizedProductName(i))}</div>
                 <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(i.unit)} • ₹${fmtRs(i.price)}</div>
               </div>
               <div style="display:flex; align-items:center; gap:9px; flex-shrink:0;">
@@ -1795,16 +2232,18 @@
       box.innerHTML = filtered.map(p => {
         const sel = addonSelection.get(p.inventory_id);
         const qty = sel ? sel.qty : 0;
+        const productName = localizedProductName(p);
+        const secondaryName = secondaryProductName(p);
         const thumb = p.image_url
-          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(p.name_en))}" alt="" style="width:44px; height:44px;" />`
-          : `<div class="prod-monogram" style="width:44px; height:44px; font-size:18px;">${escapeHtml(monogram(p.name_en))}</div>`;
+          ? `<img class="prod-thumb" src="${escapeHtml(p.image_url)}" loading="lazy" data-mono="${escapeHtml(monogram(productName))}" alt="" style="width:44px; height:44px;" />`
+          : `<div class="prod-monogram" style="width:44px; height:44px; font-size:18px;">${escapeHtml(monogram(productName))}</div>`;
         return `
           <div class="prod-row" style="padding:8px 9px; margin-bottom:7px;">
             <div class="prod-left">
               ${thumb}
               <div class="prod-info">
-                <div class="en" style="font-size:13.5px;">${escapeHtml(p.name_en)}</div>
-                ${p.name_ta ? `<div class="ta" style="font-size:11px;">${escapeHtml(p.name_ta)}</div>` : ""}
+                <div class="en" style="font-size:13.5px;">${escapeHtml(productName)}</div>
+                ${secondaryName ? `<div class="ta" style="font-size:11px;">${escapeHtml(secondaryName)}</div>` : ""}
                 <div class="unit">${escapeHtml(p.unit)} • <b>₹${fmtRs(p.price)}</b></div>
               </div>
             </div>
