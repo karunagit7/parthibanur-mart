@@ -1199,7 +1199,7 @@ header::after {
 .ad-banner-window {
   position: relative;
   width: 100%;
-  aspect-ratio: 2.08 / 1;
+  aspect-ratio: 16 / 7;
   overflow: hidden;
   border: 0;
   border-radius: 20px;
@@ -1218,7 +1218,8 @@ header::after {
 }
 
 #adSlider .slide img {
-  animation: adDrift 14s ease-in-out infinite alternate;
+  object-fit: contain;
+  animation: none;
 }
 
 #adSlider .ad-banner-window::after {
