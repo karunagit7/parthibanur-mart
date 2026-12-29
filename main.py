@@ -3,6 +3,7 @@ import binascii
 import hashlib
 import hmac
 import html
+import json
 import re
 import secrets
 import threading
@@ -14,6 +15,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 import requests
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +33,13 @@ from config import (
     BREVO_API_KEY,
     CANCEL_WINDOW_MINUTES,
     CITY_COOKIE_NAME,
+    CUSTOMER_COOKIE_NAME,
+    CUSTOMER_OTP_COOLDOWN_SECONDS,
+    CUSTOMER_OTP_DAILY_LIMIT,
+    CUSTOMER_OTP_EXPIRY_MINUTES,
+    CUSTOMER_OTP_MAX_ATTEMPTS,
+    CUSTOMER_SESSION_IDLE_MINUTES,
+    CUSTOMER_SESSION_MAX_HOURS,
     DATABASE_URL,
     MAX_AD_IMAGE_BYTES,
     MAX_CAT_IMAGE_BYTES,
@@ -190,6 +200,272 @@ def verify_secret(secret_text: str, stored_hash: str) -> bool:
         return hmac.compare_digest(dk.hex(), hex_hash)
     except Exception:
         return False
+
+
+_argon2_hasher = PasswordHasher()
+
+
+def hash_argon2(raw: str) -> str:
+    return _argon2_hasher.hash(raw)
+
+
+def verify_argon2(raw: str, stored_hash: str) -> bool:
+    if not stored_hash or not raw:
+        return False
+    try:
+        return _argon2_hasher.verify(stored_hash, raw)
+    except (VerifyMismatchError, InvalidHashError, Exception):
+        return False
+
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _normalize_email(raw: Optional[str]) -> str:
+    email = (raw or "").strip().lower()
+    if not email or len(email) > 254 or not _EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    return email
+
+
+def _validate_strong_password(password: str):
+    if not password or len(password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+    if not re.search(r"[A-Z]", password):
+        raise HTTPException(status_code=400, detail="Password must contain at least one uppercase letter.")
+    if not re.search(r"[a-z]", password):
+        raise HTTPException(status_code=400, detail="Password must contain at least one lowercase letter.")
+    if not re.search(r"\d", password):
+        raise HTTPException(status_code=400, detail="Password must contain at least one number.")
+
+
+def _extract_first_name(full_name: str) -> str:
+    parts = (full_name or "").strip().split()
+    return parts[0] if parts else "Customer"
+
+
+def _parse_saved_addresses(raw) -> List[str]:
+    if isinstance(raw, list):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                return [str(x).strip() for x in parsed if str(x).strip()]
+        except Exception:
+            pass
+    return []
+
+
+def _serialize_user(user: dict) -> dict:
+    return {
+        "id": user["id"],
+        "full_name": user["full_name"],
+        "first_name": _extract_first_name(user["full_name"]),
+        "mobile": user["mobile"],
+        "email": user["email"],
+        "email_verified": bool(user.get("email_verified", False)),
+        "saved_addresses": _parse_saved_addresses(user.get("saved_addresses")),
+    }
+
+
+def _append_saved_address(cur, user_id: int, address: str):
+    addr = (address or "").strip()
+    if len(addr) < 4:
+        return
+    cur.execute("SELECT saved_addresses FROM users WHERE id = %s;", (user_id,))
+    row = cur.fetchone()
+    if not row:
+        return
+    addrs = _parse_saved_addresses(row.get("saved_addresses"))
+    lowered = {a.lower() for a in addrs}
+    if addr.lower() not in lowered:
+        addrs.insert(0, addr)
+        addrs = addrs[:5]
+        cur.execute(
+            "UPDATE users SET saved_addresses = %s::jsonb, updated_at = NOW() WHERE id = %s;",
+            (json.dumps(addrs), user_id),
+        )
+
+
+def _create_customer_session(cur, user_id: int) -> str:
+    cur.execute("DELETE FROM user_sessions WHERE expires_at <= NOW();")
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = sha256_hex(raw_token)
+    expires_at = utcnow() + timedelta(hours=CUSTOMER_SESSION_MAX_HOURS)
+    cur.execute(
+        """
+        INSERT INTO user_sessions (token_hash, role, user_id, last_active_at, expires_at)
+        VALUES (%s, 'customer', %s, NOW(), %s);
+        """,
+        (token_hash, user_id, expires_at),
+    )
+    return raw_token
+
+
+def _set_customer_session_cookie(response: Response, request: Request, raw_token: str):
+    response.set_cookie(
+        key=CUSTOMER_COOKIE_NAME,
+        value=raw_token,
+        httponly=True,
+        secure=_is_https_request(request),
+        samesite="lax",
+        max_age=CUSTOMER_SESSION_MAX_HOURS * 3600,
+        path="/",
+    )
+
+
+def _get_optional_customer(request: Request, cur, conn=None) -> Optional[dict]:
+    raw_token = request.cookies.get(CUSTOMER_COOKIE_NAME, "").strip()
+    if not raw_token:
+        return None
+    token_hash = sha256_hex(raw_token)
+    cur.execute(
+        """
+        SELECT s.token_hash, s.user_id, s.expires_at,
+               EXTRACT(EPOCH FROM (NOW() - s.last_active_at)) AS idle_secs,
+               u.id, u.full_name, u.mobile, u.email, u.email_verified, u.saved_addresses
+        FROM user_sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = %s AND s.role = 'customer';
+        """,
+        (token_hash,),
+    )
+    row = cur.fetchone()
+    if not row:
+        return None
+    if row["expires_at"] <= utcnow() or float(row["idle_secs"] or 0) >= CUSTOMER_SESSION_IDLE_MINUTES * 60:
+        cur.execute("DELETE FROM user_sessions WHERE token_hash = %s;", (token_hash,))
+        if conn:
+            conn.commit()
+        return None
+    if float(row["idle_secs"] or 0) >= SESSION_TOUCH_INTERVAL_SECONDS:
+        cur.execute("UPDATE user_sessions SET last_active_at = NOW() WHERE token_hash = %s;", (token_hash,))
+        if conn:
+            conn.commit()
+    return row
+
+
+def _require_customer(request: Request, cur, conn=None) -> dict:
+    user = _get_optional_customer(request, cur, conn)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in to continue.")
+    return user
+
+
+def _create_customer_otp(
+    cur,
+    user_id: Optional[int],
+    email: str,
+    purpose: str,
+    pending_order_id: Optional[int] = None,
+) -> tuple:
+    # Enforce cooldown (30s)
+    cur.execute(
+        """
+        SELECT EXTRACT(EPOCH FROM (NOW() - created_at)) AS age_secs
+        FROM email_otps
+        WHERE LOWER(email) = %s AND purpose = %s
+        ORDER BY created_at DESC
+        LIMIT 1;
+        """,
+        (email, purpose),
+    )
+    latest = cur.fetchone()
+    if latest is not None:
+        age = float(latest["age_secs"] or 0)
+        if age < CUSTOMER_OTP_COOLDOWN_SECONDS:
+            wait = max(1, int(CUSTOMER_OTP_COOLDOWN_SECONDS - age))
+            raise HTTPException(
+                status_code=429,
+                detail=f"Please wait {wait}s before requesting another OTP.",
+            )
+
+    # Enforce 3-per-24h cap
+    cur.execute(
+        """
+        SELECT COUNT(*) AS cnt
+        FROM email_otps
+        WHERE LOWER(email) = %s AND purpose = %s
+          AND created_at > NOW() - INTERVAL '24 hours';
+        """,
+        (email, purpose),
+    )
+    if int(cur.fetchone()["cnt"] or 0) >= CUSTOMER_OTP_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Daily OTP limit reached (3 per 24 hours). Please try again later.",
+        )
+
+    # Expire prior unconsumed OTPs for this email & purpose
+    cur.execute(
+        """
+        UPDATE email_otps
+        SET consumed_at = NOW()
+        WHERE LOWER(email) = %s AND purpose = %s AND consumed_at IS NULL;
+        """,
+        (email, purpose),
+    )
+
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    expires_at = utcnow() + timedelta(minutes=CUSTOMER_OTP_EXPIRY_MINUTES)
+    cur.execute(
+        """
+        INSERT INTO email_otps (user_id, email, purpose, otp_hash, pending_order_id, attempts, expires_at)
+        VALUES (%s, %s, %s, %s, %s, 0, %s);
+        """,
+        (user_id, email, purpose, hash_argon2(otp), pending_order_id, expires_at),
+    )
+    return otp, expires_at
+
+
+def _send_customer_otp_email(email: str, otp: str, purpose: str, brand: str, order_id: Optional[int] = None) -> bool:
+    if purpose == "forgot_password":
+        subject = f"[{brand}] Password Reset OTP: {otp}"
+        heading = "Password Reset Verification"
+        desc = "Use this 6-digit code to reset your password."
+    else:
+        subject = f"[{brand}] Verify Your Account OTP: {otp}"
+        heading = "Verify Your Email Address"
+        desc = (
+            f"Your Order #{order_id} is placed! Enter this 6-digit code to verify your email and link Order #{order_id} to your account."
+            if order_id
+            else "Enter this 6-digit code to verify your email address."
+        )
+    html_body = (
+        f"<h2>{html.escape(brand)} — {html.escape(heading)}</h2>"
+        f"<p>{html.escape(desc)}</p>"
+        f"<p style='font-size:28px;font-weight:800;letter-spacing:6px;margin:16px 0;'>{otp}</p>"
+        f"<p style='color:#666;font-size:13px;'>This code expires in {CUSTOMER_OTP_EXPIRY_MINUTES} minutes. If you didn't request this, you can safely ignore this email.</p>"
+    )
+    return send_email(email, subject, html_body, sender_name=brand)
+
+
+def _link_single_order_if_valid(
+    cur,
+    user_id: int,
+    order_id: Optional[int],
+    order_token: Optional[str],
+    required_pending_order_id: Optional[int] = None,
+) -> Optional[int]:
+    if not order_id or not order_token:
+        return None
+    if required_pending_order_id is not None and int(order_id) != int(required_pending_order_id):
+        return None
+    cur.execute(
+        "SELECT id, user_id, order_token_hash, customer_address FROM orders WHERE id = %s;",
+        (int(order_id),),
+    )
+    ord_row = cur.fetchone()
+    if not ord_row or not ord_row["order_token_hash"]:
+        return None
+    if not hmac.compare_digest(sha256_hex(order_token.strip()), ord_row["order_token_hash"]):
+        return None
+    if ord_row["user_id"] is not None:
+        return int(ord_row["id"]) if int(ord_row["user_id"]) == int(user_id) else None
+    cur.execute("UPDATE orders SET user_id = %s WHERE id = %s AND user_id IS NULL;", (user_id, ord_row["id"]))
+    _append_saved_address(cur, user_id, ord_row.get("customer_address") or "")
+    return int(ord_row["id"])
 
 
 def create_db_session(cur, role: str, store_id: Optional[int] = None) -> str:
@@ -1379,6 +1655,10 @@ class OrderCreateIn(BaseModel):
     customer_mobile: str
     customer_address: str
     items: List[CartItemIn]
+    create_account: bool = False
+    email: Optional[str] = None
+    password: Optional[str] = None
+    confirm_password: Optional[str] = None
 
 
 class OrderLookupIn(BaseModel):
@@ -1411,6 +1691,31 @@ def create_order(payload: OrderCreateIn, request: Request):
     conn = get_db()
     cur = conn.cursor()
     try:
+        current_user = _get_optional_customer(request, cur, conn)
+        signup_mode = False
+        signup_email = ""
+        signup_password_hash = ""
+        existing_account_collision = False
+
+        if not current_user and payload.create_account:
+            signup_email = _normalize_email(payload.email)
+            pwd = payload.password or ""
+            confirm_pwd = payload.confirm_password or ""
+            if pwd != confirm_pwd:
+                raise HTTPException(status_code=400, detail="Passwords do not match.")
+            _validate_strong_password(pwd)
+            signup_password_hash = hash_argon2(pwd)
+
+            cur.execute(
+                "SELECT id FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s LIMIT 1;",
+                (signup_email, cust_mobile),
+            )
+            if cur.fetchone():
+                # Do NOT overwrite existing account; still place order as guest and prompt sign-in to link
+                existing_account_collision = True
+            else:
+                signup_mode = True
+
         # Always trust DB store + location + delivery_fee (never trust browser fee or city)
         cur.execute(
             """
@@ -1487,19 +1792,21 @@ def create_order(payload: OrderCreateIn, request: Request):
         total_amount = round(subtotal + delivery_fee - delivery_discount, 2)
         order_token = secrets.token_urlsafe(24)
         cancel_code = f"{secrets.randbelow(10000):04d}"
+        order_user_id = int(current_user["id"]) if current_user else None
 
         cur.execute(
             """
             INSERT INTO orders (
-                store_id, store_name_snapshot, location_id, location_name_snapshot,
+                user_id, store_id, store_name_snapshot, location_id, location_name_snapshot,
                 customer_name, customer_mobile, customer_address,
                 subtotal, delivery_fee, delivery_discount, total_amount, status,
                 order_token_hash, cancel_code_hash
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
             RETURNING id, created_at;
             """,
             (
+                order_user_id,
                 store["id"],
                 store["store_name"],
                 store["location_id"],
@@ -1517,6 +1824,9 @@ def create_order(payload: OrderCreateIn, request: Request):
         )
         new_order = cur.fetchone()
         order_id = new_order["id"]
+
+        if current_user:
+            _append_saved_address(cur, int(current_user["id"]), cust_addr)
 
         for vi in verified_items:
             cur.execute(
@@ -1539,7 +1849,42 @@ def create_order(payload: OrderCreateIn, request: Request):
                     vi["line_total"],
                 ),
             )
+
+        account_status = "logged_in" if current_user else "guest"
+        account_message = ""
+        otp_to_send = None
+        if signup_mode:
+            cur.execute(
+                """
+                INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
+                VALUES (%s, %s, %s, %s, FALSE, %s::jsonb)
+                RETURNING id;
+                """,
+                (cust_name, cust_mobile, signup_email, signup_password_hash, json.dumps([cust_addr])),
+            )
+            new_user_id = int(cur.fetchone()["id"])
+            try:
+                otp_to_send, _ = _create_customer_otp(
+                    cur,
+                    user_id=new_user_id,
+                    email=signup_email,
+                    purpose="signup",
+                    pending_order_id=order_id,
+                )
+                account_status = "pending_otp"
+                account_message = f"We sent a 6-digit verification code to {signup_email}. Verify to activate your account and link Order #{order_id}."
+            except HTTPException as otp_err:
+                account_status = "pending_otp_rate_limited"
+                account_message = otp_err.detail
+        elif existing_account_collision:
+            account_status = "exists"
+            account_message = "An account with this email or mobile already exists. Sign in to link this order."
+
         conn.commit()
+
+        brand = _brand_name(settings)
+        if otp_to_send:
+            _send_customer_otp_email(signup_email, otp_to_send, "signup", brand, order_id=order_id)
 
         order_obj = {
             "id": order_id,
@@ -1559,7 +1904,6 @@ def create_order(payload: OrderCreateIn, request: Request):
             "message": "Order placed successfully!",
             "order_id": order_id,
             "order_token": order_token,
-            "cancel_code": cancel_code,
             "store_id": store["id"],
             "store_name": store["store_name"],
             "location_id": store["location_id"],
@@ -1570,16 +1914,21 @@ def create_order(payload: OrderCreateIn, request: Request):
             "total_amount": total_amount,
             "cancel_window_minutes": cancel_mins,
             "addon_window_minutes": addon_mins,
+            "account_status": account_status,
+            "account_message": account_message,
+            "signup_email": signup_email if (signup_mode or existing_account_collision) else "",
+            "otp_expires_minutes": CUSTOMER_OTP_EXPIRY_MINUTES if signup_mode else 0,
+            "otp_cooldown_seconds": CUSTOMER_OTP_COOLDOWN_SECONDS if signup_mode else 0,
         }
     finally:
         cur.close()
         conn.close()
 
 
-def _verify_customer_order_access(cur, conn, payload: OrderLookupIn) -> dict:
+def _verify_customer_order_access(cur, conn, request: Request, payload: OrderLookupIn) -> tuple:
     cur.execute(
         """
-        SELECT o.id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
+        SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
                o.customer_name, o.customer_mobile, o.subtotal, o.delivery_fee, o.total_amount,
                o.status, o.order_token_hash, o.cancel_code_hash, o.lookup_attempts,
                o.lookup_locked, o.addon_count, o.created_at,
@@ -1593,34 +1942,70 @@ def _verify_customer_order_access(cur, conn, payload: OrderLookupIn) -> dict:
     if not order:
         raise HTTPException(status_code=404, detail="Order not found. Please check your Order ID.")
 
-    # Mode 1: Same-phone auto token from localStorage
+    current_user = _get_optional_customer(request, cur, conn)
+
+    # Mode 1: Authenticated account owner (works after login with zero token/code)
+    if current_user and order["user_id"] is not None and int(order["user_id"]) == int(current_user["id"]):
+        return order, current_user
+
+    # If signed in as a different user and the order belongs to someone else, deny explicitly
+    if current_user and order["user_id"] is not None and int(order["user_id"]) != int(current_user["id"]):
+        raise HTTPException(status_code=403, detail="This order belongs to a different account.")
+
+    # Mode 2: Same-phone silent order_token from single-slot localStorage hint
     if payload.order_token:
         if order["order_token_hash"] and hmac.compare_digest(sha256_hex(payload.order_token.strip()), order["order_token_hash"]):
-            return order
-        raise HTTPException(status_code=403, detail="Saved order session invalid. Enter Order ID, Mobile & Secret Code.")
+            if order["user_id"] is not None and (not current_user or int(current_user["id"]) != int(order["user_id"])):
+                raise HTTPException(status_code=403, detail="This order is linked to an account. Please sign in to view it.")
+            return order, current_user
+        raise HTTPException(status_code=403, detail="Saved order hint is invalid or expired.")
 
-    # Mode 2: Manual lookup (Mobile + Customer-Only Secret Code)
-    if order["lookup_locked"]:
-        raise HTTPException(status_code=403, detail="Too many wrong tries. Contact Admin for help with this order.")
+    # Mode 3: Legacy manual lookup fallback (not exposed in UI)
+    if payload.mobile and payload.cancel_code:
+        if order["lookup_locked"]:
+            raise HTTPException(status_code=403, detail="Too many wrong tries. Contact Admin for help with this order.")
+        mobile_in = _clean_mobile(payload.mobile, "mobile number")
+        code_in = payload.cancel_code.strip()
+        if mobile_in == order["customer_mobile"] and verify_secret(code_in, order["cancel_code_hash"]):
+            return order, current_user
+        attempts = (order["lookup_attempts"] or 0) + 1
+        locked = attempts >= MAX_LOOKUP_ATTEMPTS
+        cur.execute(
+            "UPDATE orders SET lookup_attempts = %s, lookup_locked = %s WHERE id = %s;",
+            (attempts, locked, order["id"]),
+        )
+        conn.commit()
+        if locked:
+            raise HTTPException(status_code=403, detail="Too many wrong tries. This order lookup is now locked — contact Admin.")
+        raise HTTPException(status_code=403, detail="Mobile number or Secret Code does not match this Order ID.")
 
-    mobile_in = _clean_mobile(payload.mobile or "", "mobile number") if payload.mobile else ""
-    code_in = (payload.cancel_code or "").strip()
-    if not mobile_in or not code_in:
-        raise HTTPException(status_code=400, detail="Enter Order ID, Mobile Number, and your Private Secret Code.")
+    raise HTTPException(status_code=403, detail="Sign in or use the device that placed this order.")
 
-    if mobile_in == order["customer_mobile"] and verify_secret(code_in, order["cancel_code_hash"]):
-        return order
 
-    attempts = (order["lookup_attempts"] or 0) + 1
-    locked = attempts >= MAX_LOOKUP_ATTEMPTS
-    cur.execute(
-        "UPDATE orders SET lookup_attempts = %s, lookup_locked = %s WHERE id = %s;",
-        (attempts, locked, order["id"]),
-    )
-    conn.commit()
-    if locked:
-        raise HTTPException(status_code=403, detail="Too many wrong tries. This order lookup is now locked — contact Admin.")
-    raise HTTPException(status_code=403, detail="Mobile number or Secret Code does not match this Order ID.")
+def _serialize_customer_order(order: dict, items_map: Dict[int, List[dict]], cancel_mins: int, addon_mins: int) -> dict:
+    elapsed = float(order["elapsed_secs"] or 0)
+    return {
+        "order_id": order["id"],
+        "user_id": order.get("user_id"),
+        "store_id": order["store_id"],
+        "store_name": order["store_name_snapshot"],
+        "location_id": order["location_id"],
+        "location_name": order["location_name_snapshot"],
+        "customer_name": order["customer_name"],
+        "status": order["status"],
+        "subtotal": float(order["subtotal"]),
+        "delivery_fee": float(order["delivery_fee"]),
+        "total_amount": float(order["total_amount"]),
+        "addon_count": order["addon_count"],
+        "created_at": order["created_at"].isoformat() if order["created_at"] else "",
+        "items": items_map.get(order["id"], []),
+        "cancel_window_minutes": cancel_mins,
+        "addon_window_minutes": addon_mins,
+        "can_cancel": order["status"] == "placed" and elapsed <= cancel_mins * 60,
+        "cancel_expired": order["status"] == "placed" and elapsed > cancel_mins * 60,
+        "can_addon": order["status"] == "placed" and elapsed <= addon_mins * 60,
+        "addon_expired": order["status"] == "placed" and elapsed > addon_mins * 60,
+    }
 
 
 @app.post("/api/public/orders/lookup")
@@ -1629,35 +2014,12 @@ def public_order_lookup(payload: OrderLookupIn, request: Request):
     conn = get_db()
     cur = conn.cursor()
     try:
-        order = _verify_customer_order_access(cur, conn, payload)
+        order, _ = _verify_customer_order_access(cur, conn, request, payload)
         settings = _get_settings(cur)
         cancel_mins = _int_setting(settings, "cancel_window_minutes", CANCEL_WINDOW_MINUTES, 1, 60)
         addon_mins = _int_setting(settings, "addon_window_minutes", ADDON_WINDOW_MINUTES, 1, 60)
-        elapsed = float(order["elapsed_secs"] or 0)
         items_map = _fetch_order_items_map(cur, [order["id"]])
-
-        # Privacy: street address is intentionally NOT returned on self-service lookup
-        return {
-            "order_id": order["id"],
-            "store_id": order["store_id"],
-            "store_name": order["store_name_snapshot"],
-            "location_id": order["location_id"],
-            "location_name": order["location_name_snapshot"],
-            "customer_name": order["customer_name"],
-            "status": order["status"],
-            "subtotal": float(order["subtotal"]),
-            "delivery_fee": float(order["delivery_fee"]),
-            "total_amount": float(order["total_amount"]),
-            "addon_count": order["addon_count"],
-            "created_at": order["created_at"].isoformat() if order["created_at"] else "",
-            "items": items_map.get(order["id"], []),
-            "cancel_window_minutes": cancel_mins,
-            "addon_window_minutes": addon_mins,
-            "can_cancel": order["status"] == "placed" and elapsed <= cancel_mins * 60,
-            "cancel_expired": order["status"] == "placed" and elapsed > cancel_mins * 60,
-            "can_addon": order["status"] == "placed" and elapsed <= addon_mins * 60,
-            "addon_expired": order["status"] == "placed" and elapsed > addon_mins * 60,
-        }
+        return _serialize_customer_order(order, items_map, cancel_mins, addon_mins)
     finally:
         cur.close()
         conn.close()
@@ -1670,7 +2032,7 @@ def public_order_cancel(order_id: int, payload: OrderCancelIn, request: Request)
     conn = get_db()
     cur = conn.cursor()
     try:
-        order = _verify_customer_order_access(cur, conn, payload)
+        order, _ = _verify_customer_order_access(cur, conn, request, payload)
         settings = _get_settings(cur)
         cancel_mins = _int_setting(settings, "cancel_window_minutes", CANCEL_WINDOW_MINUTES, 1, 60)
 
@@ -1709,7 +2071,7 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
     conn = get_db()
     cur = conn.cursor()
     try:
-        order = _verify_customer_order_access(cur, conn, payload)
+        order, _ = _verify_customer_order_access(cur, conn, request, payload)
         settings = _get_settings(cur)
         addon_mins = _int_setting(settings, "addon_window_minutes", ADDON_WINDOW_MINUTES, 1, 60)
 
@@ -1822,6 +2184,536 @@ def public_order_addon(order_id: int, payload: OrderAddonIn, request: Request):
             "new_total_amount": new_total,
             "batch_no": batch_no,
         }
+    finally:
+        cur.close()
+        conn.close()
+
+
+# ==========================================
+# CUSTOMER ACCOUNTS, OTP & AUTH ENDPOINTS
+# ==========================================
+class CustomerSignupIn(BaseModel):
+    full_name: str
+    mobile: str
+    email: str
+    password: str
+    confirm_password: str
+
+
+class CustomerVerifyOtpIn(BaseModel):
+    email: str
+    otp: str
+    order_id: Optional[int] = None
+    order_token: Optional[str] = None
+
+
+class CustomerResendOtpIn(BaseModel):
+    email: str
+    order_id: Optional[int] = None
+    order_token: Optional[str] = None
+
+
+class CustomerLoginIn(BaseModel):
+    identifier: str
+    password: str
+    link_order_id: Optional[int] = None
+    link_order_token: Optional[str] = None
+
+
+class CustomerForgotPasswordIn(BaseModel):
+    email: str
+
+
+class CustomerResetPasswordIn(BaseModel):
+    email: str
+    otp: str
+    new_password: str
+    confirm_password: str
+
+
+class CustomerLastOrderIn(BaseModel):
+    order_id: Optional[int] = None
+    order_token: Optional[str] = None
+
+
+@app.post("/api/auth/signup")
+def customer_signup(payload: CustomerSignupIn, request: Request):
+    check_rate_limit(request, "cust_signup", 12, 900)
+    full_name = (payload.full_name or "").strip()
+    if len(full_name) < 2:
+        raise HTTPException(status_code=400, detail="Please enter your full name.")
+    mobile = _clean_mobile(payload.mobile, "mobile number")
+    email = _normalize_email(payload.email)
+    if payload.password != payload.confirm_password:
+        raise HTTPException(status_code=400, detail="Passwords do not match.")
+    _validate_strong_password(payload.password)
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT id FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s LIMIT 1;",
+            (email, mobile),
+        )
+        if cur.fetchone():
+            raise HTTPException(
+                status_code=409,
+                detail="An account with this email or mobile already exists. Please sign in.",
+            )
+        cur.execute(
+            """
+            INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
+            VALUES (%s, %s, %s, %s, FALSE, '[]'::jsonb)
+            RETURNING id;
+            """,
+            (full_name, mobile, email, hash_argon2(payload.password)),
+        )
+        user_id = int(cur.fetchone()["id"])
+        otp, _ = _create_customer_otp(cur, user_id=user_id, email=email, purpose="signup")
+        settings = _get_settings(cur)
+        brand = _brand_name(settings)
+        conn.commit()
+        _send_customer_otp_email(email, otp, "signup", brand)
+        return {
+            "ok": True,
+            "email": email,
+            "otp_expires_minutes": CUSTOMER_OTP_EXPIRY_MINUTES,
+            "otp_cooldown_seconds": CUSTOMER_OTP_COOLDOWN_SECONDS,
+            "message": f"We sent a 6-digit verification code to {email}.",
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/auth/verify-otp")
+def customer_verify_otp(payload: CustomerVerifyOtpIn, request: Request, response: Response):
+    check_rate_limit(request, "cust_verify_otp", 20, 900)
+    email = _normalize_email(payload.email)
+    otp_in = (payload.otp or "").strip()
+    if not re.fullmatch(r"\d{6}", otp_in):
+        raise HTTPException(status_code=400, detail="Enter the 6-digit OTP code.")
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT id, user_id, otp_hash, pending_order_id, attempts, expires_at, consumed_at
+            FROM email_otps
+            WHERE LOWER(email) = %s AND purpose = 'signup' AND consumed_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT 1;
+            """,
+            (email,),
+        )
+        otp_row = cur.fetchone()
+        if not otp_row or otp_row["expires_at"] <= utcnow():
+            raise HTTPException(status_code=400, detail="OTP expired or not found. Please request a new code.")
+        if int(otp_row["attempts"] or 0) >= CUSTOMER_OTP_MAX_ATTEMPTS:
+            raise HTTPException(status_code=429, detail="Too many wrong OTP attempts. Please request a new code.")
+
+        if not verify_argon2(otp_in, otp_row["otp_hash"]):
+            cur.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE id = %s;", (otp_row["id"],))
+            conn.commit()
+            remaining = max(0, CUSTOMER_OTP_MAX_ATTEMPTS - (int(otp_row["attempts"] or 0) + 1))
+            if remaining == 0:
+                raise HTTPException(status_code=429, detail="Too many wrong OTP attempts. Please request a new code.")
+            raise HTTPException(status_code=400, detail=f"Invalid OTP code. {remaining} attempt(s) left.")
+
+        cur.execute("UPDATE email_otps SET consumed_at = NOW() WHERE id = %s;", (otp_row["id"],))
+
+        cur.execute(
+            """
+            UPDATE users
+            SET email_verified = TRUE, updated_at = NOW()
+            WHERE LOWER(TRIM(email)) = %s
+            RETURNING id, full_name, mobile, email, email_verified, saved_addresses;
+            """,
+            (email,),
+        )
+        user = cur.fetchone()
+        if not user:
+            raise HTTPException(status_code=404, detail="Account not found.")
+
+        # Strict SINGLE-ORDER linking: only the order placed during that checkout
+        linked_order_id = _link_single_order_if_valid(
+            cur,
+            user_id=int(user["id"]),
+            order_id=payload.order_id,
+            order_token=payload.order_token,
+            required_pending_order_id=otp_row["pending_order_id"],
+        )
+
+        raw_token = _create_customer_session(cur, int(user["id"]))
+        conn.commit()
+        _set_customer_session_cookie(response, request, raw_token)
+        return {
+            "ok": True,
+            "user": _serialize_user(user),
+            "linked_order_id": linked_order_id,
+            "message": (
+                f"Account verified! Order #{linked_order_id} is linked to your account."
+                if linked_order_id
+                else "Account verified and signed in!"
+            ),
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/auth/resend-otp")
+def customer_resend_otp(payload: CustomerResendOtpIn, request: Request):
+    check_rate_limit(request, "cust_resend_otp", 10, 900)
+    email = _normalize_email(payload.email)
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT id, email_verified FROM users WHERE LOWER(TRIM(email)) = %s LIMIT 1;",
+            (email,),
+        )
+        user = cur.fetchone()
+        generic_msg = "If your email is pending verification, a new 6-digit OTP has been sent."
+        if not user or user["email_verified"]:
+            return {"ok": True, "message": generic_msg}
+
+        pending_order_id = None
+        if payload.order_id and payload.order_token:
+            cur.execute(
+                "SELECT id, user_id, order_token_hash FROM orders WHERE id = %s;",
+                (int(payload.order_id),),
+            )
+            ord_row = cur.fetchone()
+            if (
+                ord_row
+                and ord_row["user_id"] is None
+                and ord_row["order_token_hash"]
+                and hmac.compare_digest(sha256_hex(payload.order_token.strip()), ord_row["order_token_hash"])
+            ):
+                pending_order_id = int(ord_row["id"])
+
+        otp, _ = _create_customer_otp(
+            cur,
+            user_id=int(user["id"]),
+            email=email,
+            purpose="signup",
+            pending_order_id=pending_order_id,
+        )
+        settings = _get_settings(cur)
+        brand = _brand_name(settings)
+        conn.commit()
+        _send_customer_otp_email(email, otp, "signup", brand, order_id=pending_order_id)
+        return {
+            "ok": True,
+            "otp_cooldown_seconds": CUSTOMER_OTP_COOLDOWN_SECONDS,
+            "otp_expires_minutes": CUSTOMER_OTP_EXPIRY_MINUTES,
+            "message": generic_msg,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/auth/login")
+def customer_login(payload: CustomerLoginIn, request: Request, response: Response):
+    check_rate_limit(request, "cust_login", 20, 300)
+    identifier = (payload.identifier or "").strip()
+    if not identifier or not payload.password:
+        raise HTTPException(status_code=400, detail="Enter your email or mobile number and password.")
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if "@" in identifier:
+            cur.execute(
+                "SELECT * FROM users WHERE LOWER(TRIM(email)) = %s LIMIT 1;",
+                (identifier.lower(),),
+            )
+        else:
+            mobile_digits = re.sub(r"\D+", "", identifier)
+            if len(mobile_digits) == 12 and mobile_digits.startswith("91"):
+                mobile_digits = mobile_digits[2:]
+            elif len(mobile_digits) == 11 and mobile_digits.startswith("0"):
+                mobile_digits = mobile_digits[1:]
+            cur.execute("SELECT * FROM users WHERE mobile = %s LIMIT 1;", (mobile_digits,))
+
+        user = cur.fetchone()
+        if not user or not verify_argon2(payload.password, user["password_hash"]):
+            raise HTTPException(status_code=401, detail="Invalid email/mobile or password.")
+
+        if not user["email_verified"]:
+            return Response(
+                content=json.dumps({
+                    "detail": "Please verify your email OTP before signing in.",
+                    "code": "email_unverified",
+                    "email": user["email"],
+                }),
+                status_code=403,
+                media_type="application/json",
+            )
+
+        linked_order_id = _link_single_order_if_valid(
+            cur,
+            user_id=int(user["id"]),
+            order_id=payload.link_order_id,
+            order_token=payload.link_order_token,
+        )
+
+        raw_token = _create_customer_session(cur, int(user["id"]))
+        conn.commit()
+        _set_customer_session_cookie(response, request, raw_token)
+        return {
+            "ok": True,
+            "user": _serialize_user(user),
+            "linked_order_id": linked_order_id,
+            "message": (
+                f"Signed in! Order #{linked_order_id} linked to your account."
+                if linked_order_id
+                else "Signed in successfully!"
+            ),
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/auth/logout")
+def customer_logout(request: Request, response: Response):
+    raw_token = request.cookies.get(CUSTOMER_COOKIE_NAME, "").strip()
+    if raw_token:
+        conn = get_db()
+        cur = conn.cursor()
+        try:
+            cur.execute("DELETE FROM user_sessions WHERE token_hash = %s;", (sha256_hex(raw_token),))
+            conn.commit()
+        finally:
+            cur.close()
+            conn.close()
+    _clear_session_cookie(response, request, CUSTOMER_COOKIE_NAME)
+    return {"ok": True}
+
+
+@app.post("/api/auth/forgot-password")
+def customer_forgot_password(payload: CustomerForgotPasswordIn, request: Request):
+    check_rate_limit(request, "cust_forgot_pwd", 10, 900)
+    email = _normalize_email(payload.email)
+    generic_msg = "If an account exists for that email, a 6-digit reset code has been sent."
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id FROM users WHERE LOWER(TRIM(email)) = %s LIMIT 1;", (email,))
+        user = cur.fetchone()
+        if not user:
+            return {"ok": True, "message": generic_msg}
+
+        try:
+            otp, _ = _create_customer_otp(cur, user_id=int(user["id"]), email=email, purpose="forgot_password")
+        except HTTPException:
+            # Always return generic response to prevent account enumeration
+            return {"ok": True, "message": generic_msg, "otp_cooldown_seconds": CUSTOMER_OTP_COOLDOWN_SECONDS}
+
+        settings = _get_settings(cur)
+        brand = _brand_name(settings)
+        conn.commit()
+        _send_customer_otp_email(email, otp, "forgot_password", brand)
+        return {
+            "ok": True,
+            "message": generic_msg,
+            "otp_cooldown_seconds": CUSTOMER_OTP_COOLDOWN_SECONDS,
+            "otp_expires_minutes": CUSTOMER_OTP_EXPIRY_MINUTES,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/auth/reset-password")
+def customer_reset_password(payload: CustomerResetPasswordIn, request: Request):
+    check_rate_limit(request, "cust_reset_pwd", 15, 900)
+    email = _normalize_email(payload.email)
+    otp_in = (payload.otp or "").strip()
+    if not re.fullmatch(r"\d{6}", otp_in):
+        raise HTTPException(status_code=400, detail="Enter the 6-digit OTP code.")
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(status_code=400, detail="Passwords do not match.")
+    _validate_strong_password(payload.new_password)
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT id, user_id, otp_hash, attempts, expires_at
+            FROM email_otps
+            WHERE LOWER(email) = %s AND purpose = 'forgot_password' AND consumed_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT 1;
+            """,
+            (email,),
+        )
+        otp_row = cur.fetchone()
+        if not otp_row or otp_row["expires_at"] <= utcnow():
+            raise HTTPException(status_code=400, detail="OTP expired or invalid. Please request a new code.")
+        if int(otp_row["attempts"] or 0) >= CUSTOMER_OTP_MAX_ATTEMPTS:
+            raise HTTPException(status_code=429, detail="Too many wrong OTP attempts. Please request a new code.")
+        if not verify_argon2(otp_in, otp_row["otp_hash"]):
+            cur.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE id = %s;", (otp_row["id"],))
+            conn.commit()
+            raise HTTPException(status_code=400, detail="Invalid OTP code.")
+
+        cur.execute("UPDATE email_otps SET consumed_at = NOW() WHERE id = %s;", (otp_row["id"],))
+        cur.execute(
+            """
+            UPDATE users
+            SET password_hash = %s, email_verified = TRUE, updated_at = NOW()
+            WHERE LOWER(TRIM(email)) = %s
+            RETURNING id;
+            """,
+            (hash_argon2(payload.new_password), email),
+        )
+        user_row = cur.fetchone()
+        if user_row:
+            cur.execute("DELETE FROM user_sessions WHERE user_id = %s;", (user_row["id"],))
+        conn.commit()
+        return {"ok": True, "message": "Password updated successfully! You can now sign in."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/me")
+def customer_me(request: Request):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        user = _require_customer(request, cur, conn)
+        settings = _get_settings(cur)
+        cancel_mins = _int_setting(settings, "cancel_window_minutes", CANCEL_WINDOW_MINUTES, 1, 60)
+        addon_mins = _int_setting(settings, "addon_window_minutes", ADDON_WINDOW_MINUTES, 1, 60)
+
+        cur.execute(
+            """
+            SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
+                   o.customer_name, o.customer_mobile, o.subtotal, o.delivery_fee, o.total_amount,
+                   o.status, o.addon_count, o.created_at,
+                   EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
+            FROM orders o
+            WHERE o.user_id = %s
+            ORDER BY o.created_at DESC
+            LIMIT 25;
+            """,
+            (user["id"],),
+        )
+        rows = cur.fetchall()
+        order_ids = [r["id"] for r in rows]
+        items_map = _fetch_order_items_map(cur, order_ids) if order_ids else {}
+        orders = [_serialize_customer_order(r, items_map, cancel_mins, addon_mins) for r in rows]
+        return {
+            "user": _serialize_user(user),
+            "orders": orders,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+def _resolve_last_order(cur, conn, request: Request, order_id: Optional[int], order_token: Optional[str]) -> dict:
+    current_user = _get_optional_customer(request, cur, conn)
+    settings = _get_settings(cur)
+    cancel_mins = _int_setting(settings, "cancel_window_minutes", CANCEL_WINDOW_MINUTES, 1, 60)
+    addon_mins = _int_setting(settings, "addon_window_minutes", ADDON_WINDOW_MINUTES, 1, 60)
+
+    if current_user:
+        if order_id:
+            cur.execute(
+                """
+                SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
+                       o.customer_name, o.subtotal, o.delivery_fee, o.total_amount,
+                       o.status, o.addon_count, o.created_at,
+                       EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
+                FROM orders o
+                WHERE o.id = %s;
+                """,
+                (int(order_id),),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Order not found.")
+            if row["user_id"] is None or int(row["user_id"]) != int(current_user["id"]):
+                raise HTTPException(status_code=403, detail="Saved order does not belong to the signed-in account.")
+        else:
+            cur.execute(
+                """
+                SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
+                       o.customer_name, o.subtotal, o.delivery_fee, o.total_amount,
+                       o.status, o.addon_count, o.created_at,
+                       EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
+                FROM orders o
+                WHERE o.user_id = %s
+                ORDER BY o.created_at DESC
+                LIMIT 1;
+                """,
+                (current_user["id"],),
+            )
+            row = cur.fetchone()
+            if not row:
+                return {"order": None}
+        items_map = _fetch_order_items_map(cur, [row["id"]])
+        return {"order": _serialize_customer_order(row, items_map, cancel_mins, addon_mins)}
+
+    # Guest path: strict order_id + silent order_token verification
+    if not order_id or not order_token:
+        raise HTTPException(status_code=401, detail="Sign in or provide a valid order token.")
+
+    cur.execute(
+        """
+        SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
+               o.customer_name, o.subtotal, o.delivery_fee, o.total_amount,
+               o.status, o.order_token_hash, o.addon_count, o.created_at,
+               EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
+        FROM orders o
+        WHERE o.id = %s;
+        """,
+        (int(order_id),),
+    )
+    row = cur.fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    if not row["order_token_hash"] or not hmac.compare_digest(sha256_hex(order_token.strip()), row["order_token_hash"]):
+        raise HTTPException(status_code=403, detail="Saved order hint is invalid or mismatched.")
+    if row["user_id"] is not None:
+        raise HTTPException(status_code=403, detail="This order belongs to an account. Please sign in.")
+    items_map = _fetch_order_items_map(cur, [row["id"]])
+    return {"order": _serialize_customer_order(row, items_map, cancel_mins, addon_mins)}
+
+
+@app.post("/api/orders/last")
+def post_last_order(payload: CustomerLastOrderIn, request: Request):
+    check_rate_limit(request, "orders_last", 40, 600)
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        return _resolve_last_order(cur, conn, request, payload.order_id, payload.order_token)
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/orders/last")
+def get_last_order(
+    request: Request,
+    order_id: Optional[int] = Query(default=None),
+    order_token: Optional[str] = Query(default=None),
+):
+    check_rate_limit(request, "orders_last", 40, 600)
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        return _resolve_last_order(cur, conn, request, order_id, order_token)
     finally:
         cur.close()
         conn.close()

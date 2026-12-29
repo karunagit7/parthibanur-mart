@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="/static/app-icon-192.png?v=2" />
 <link rel="manifest" href="/static/manifest.json?v=2" />
 <link rel="stylesheet" href="/static/theme.css?v=3" />
-<link rel="stylesheet" href="/static/customer.css?v=8" />
+<link rel="stylesheet" href="/static/customer.css?v=9" />
 </head>
 <body data-initial-slug="{{ initial_slug }}" data-is-root="{{ 'true' if is_root_route else 'false' }}">
 
@@ -32,7 +32,10 @@
           <h1 class="brand-title" id="brandTitle">{{ brand_name }}</h1>
           <img id="brandLogo" class="brand-logo{% if not brand_logo_url %} hidden{% endif %}" src="{{ brand_logo_url }}" alt="" />
         </div>
-        <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
+        <div class="header-sub-row">
+          <button type="button" id="accountGreetingBtn" class="greeting-btn">Hey Guest</button>
+          <button type="button" id="locPillBtn" class="loc-pill-btn">📍 Loading... ▾</button>
+        </div>
       </div>
       <div class="header-actions">
         <button type="button" id="notificationBell" class="notification-bell" aria-label="Notifications" aria-expanded="false">
@@ -116,39 +119,23 @@
       <div class="section-title">Your Cart</div>
       <div id="cartContent"></div>
 
-      <!-- Self-Service Order Lookup (always accessible, even when cart is empty) -->
+      <!-- My Orders / Last Order (silent token for guests, session cookie for signed-in users) -->
       <div class="card" id="lastOrderCard" style="margin-top:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-          <h3 style="font-size:15px;">📦 Your Last Order</h3>
-          <button type="button" class="link-btn" id="btnToggleManualLookup" style="font-size:12px;">Use another phone?</button>
+          <h3 style="font-size:15px;">📦 My Orders</h3>
+          <button type="button" class="link-btn" id="btnMyOrdersAuthLink" style="font-size:12px;">Sign In</button>
         </div>
         <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-          View status, cancel, or add missing products.
+          View status, cancel within the allowed window, or add missing products.
         </p>
+
+        <div id="pendingOtpOrderWrap" class="hidden" style="margin-bottom:10px;"></div>
 
         <div id="savedOrderQuickBtnWrap" class="hidden" style="margin-bottom:10px;">
           <button type="button" id="btnOpenSavedLastOrder" class="btn btn-outline btn-full" style="border-color:var(--primary); color:var(--primary-dark);">
-            View Saved Order
+            View Order
           </button>
         </div>
-
-        <form id="manualOrderLookupForm" class="hidden" style="margin-bottom:10px;">
-          <div class="form-grid" style="grid-template-columns:1fr 1fr;">
-            <div class="form-group">
-              <label for="lookupOrderId">Order ID *</label>
-              <input type="number" id="lookupOrderId" required placeholder="e.g. 45" />
-            </div>
-            <div class="form-group">
-              <label for="lookupCode">Private Secret Code *</label>
-              <input type="text" id="lookupCode" required maxlength="8" inputmode="numeric" placeholder="e.g. 4829" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="lookupMobile">Mobile Number *</label>
-            <input type="tel" id="lookupMobile" required placeholder="10-digit mobile used at checkout" />
-          </div>
-          <button type="submit" id="btnManualLookup" class="btn btn-primary btn-full">Check Order</button>
-        </form>
 
         <div id="lastOrderResult"></div>
       </div>
@@ -326,6 +313,139 @@
         <div class="modal-btns">
           <button type="button" class="btn btn-outline" data-close-modal="modalBloodReq">Cancel</button>
           <button type="submit" class="btn btn-danger">Post Urgent Alert</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT SHEET (LOGGED IN) ==================== -->
+  <div id="modalAccountSheet" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;" id="acctSheetTitle">My Account</h3>
+        <button type="button" class="btn btn-outline" data-close-modal="modalAccountSheet" style="padding:5px 10px;">Close</button>
+      </div>
+      <div id="acctSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GUEST SHEET (SIGNED OUT) ==================== -->
+  <div id="modalGuestSheet" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Hey Guest 👋</h3>
+        <button type="button" class="btn btn-outline" data-close-modal="modalGuestSheet" style="padding:5px 10px;">Close</button>
+      </div>
+      <div id="guestSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AUTH (SIGN IN / CREATE ACCOUNT / OTP / RESET) ==================== -->
+  <div id="modalAuth" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;" id="authModalTitle">Sign In</h3>
+        <button type="button" class="btn btn-outline" data-close-modal="modalAuth" style="padding:5px 10px;">Close</button>
+      </div>
+      <div id="authModalNotice" class="alert-box alert-success hidden" style="margin-bottom:10px;"></div>
+      <div id="authModalErr" class="alert-box alert-err hidden" style="margin-bottom:10px;"></div>
+
+      <!-- SIGN IN FORM -->
+      <form id="authLoginForm">
+        <div class="form-group">
+          <label for="loginIdentifier">Mobile Number or Email *</label>
+          <input type="text" id="loginIdentifier" required placeholder="Enter mobile or email" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password *</label>
+          <input type="password" id="loginPassword" required placeholder="Enter your password" />
+        </div>
+        <button type="submit" id="btnAuthLoginSubmit" class="btn btn-primary btn-full">Sign In</button>
+        <div style="display:flex; justify-content:space-between; margin-top:10px; font-size:12.5px;">
+          <button type="button" class="link-btn" id="btnGotoForgot">Forgot password?</button>
+          <button type="button" class="link-btn" id="btnGotoSignup">Create Account</button>
+        </div>
+      </form>
+
+      <!-- STANDALONE CREATE ACCOUNT FORM -->
+      <form id="authSignupForm" class="hidden">
+        <div class="form-group">
+          <label for="suName">Full Name *</label>
+          <input type="text" id="suName" required placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label for="suMobile">Mobile Number *</label>
+          <input type="tel" id="suMobile" required placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group">
+          <label for="suEmail">Email Address *</label>
+          <input type="email" id="suEmail" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="suPassword">Password *</label>
+          <input type="password" id="suPassword" required placeholder="Min 8 chars, A-Z, a-z, 0-9" />
+        </div>
+        <div class="form-group">
+          <label for="suConfirm">Confirm Password *</label>
+          <input type="password" id="suConfirm" required placeholder="Re-enter password" />
+        </div>
+        <button type="submit" id="btnAuthSignupSubmit" class="btn btn-primary btn-full">Create Account</button>
+        <div style="text-align:center; margin-top:10px; font-size:12.5px;">
+          <button type="button" class="link-btn" id="btnSignupToLogin">Already have an account? Sign In</button>
+        </div>
+      </form>
+
+      <!-- VERIFY OTP FORM -->
+      <form id="authVerifyOtpForm" class="hidden">
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">
+          Enter the 6-digit OTP sent to <b id="authOtpEmailLabel"></b>.
+        </p>
+        <div class="form-group">
+          <label for="authOtpInput">6-Digit OTP *</label>
+          <input type="text" id="authOtpInput" required maxlength="6" inputmode="numeric" pattern="\d{6}" placeholder="123456" style="letter-spacing:4px; font-weight:800; text-align:center;" />
+        </div>
+        <button type="submit" id="btnAuthVerifyOtpSubmit" class="btn btn-primary btn-full">Verify & Sign In</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px;">
+          <button type="button" class="link-btn" id="btnAuthResendOtp">Resend OTP</button>
+          <button type="button" class="link-btn" id="btnOtpBackToLogin">Back to Sign In</button>
+        </div>
+      </form>
+
+      <!-- FORGOT PASSWORD FORM -->
+      <form id="authForgotForm" class="hidden">
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">
+          Enter your account email. We'll send a 6-digit code to reset your password.
+        </p>
+        <div class="form-group">
+          <label for="forgotEmail">Email Address *</label>
+          <input type="email" id="forgotEmail" required placeholder="you@example.com" />
+        </div>
+        <button type="submit" id="btnAuthForgotSubmit" class="btn btn-primary btn-full">Send Reset Code</button>
+        <div style="text-align:center; margin-top:10px; font-size:12.5px;">
+          <button type="button" class="link-btn" id="btnForgotBackToLogin">Back to Sign In</button>
+        </div>
+      </form>
+
+      <!-- RESET PASSWORD FORM -->
+      <form id="authResetForm" class="hidden">
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">
+          Enter the 6-digit code sent to <b id="resetEmailLabel"></b> and choose a new password.
+        </p>
+        <div class="form-group">
+          <label for="resetOtp">6-Digit OTP *</label>
+          <input type="text" id="resetOtp" required maxlength="6" inputmode="numeric" pattern="\d{6}" placeholder="123456" style="letter-spacing:4px; font-weight:800; text-align:center;" />
+        </div>
+        <div class="form-group">
+          <label for="resetNewPwd">New Password *</label>
+          <input type="password" id="resetNewPwd" required placeholder="Min 8 chars, A-Z, a-z, 0-9" />
+        </div>
+        <div class="form-group">
+          <label for="resetConfirmPwd">Confirm New Password *</label>
+          <input type="password" id="resetConfirmPwd" required placeholder="Re-enter new password" />
+        </div>
+        <button type="submit" id="btnAuthResetSubmit" class="btn btn-primary btn-full">Update Password</button>
+        <div style="text-align:center; margin-top:10px; font-size:12.5px;">
+          <button type="button" class="link-btn" id="btnResetBackToLogin">Back to Sign In</button>
         </div>
       </form>
     </div>
@@ -531,6 +651,474 @@
     let addonStoreProducts = [];
     let addonSelection = new Map();
 
+    // Customer Auth State (PostgreSQL + HttpOnly cookie is source of truth)
+    let currentUser = null;
+    let accountOrders = [];
+    let pendingOtpContext = null; // { email, order_id, order_token, cooldownUntil }
+    let pendingLinkOrder = null;  // { order_id, order_token, email }
+    let authOtpCooldownTimer = null;
+    let inlineOtpCooldownTimer = null;
+
+    function _validateStrongPwdClient(pwd) {
+      if (!pwd || pwd.length < 8) return "Password must be at least 8 characters.";
+      if (!/[A-Z]/.test(pwd)) return "Password must include at least one uppercase letter.";
+      if (!/[a-z]/.test(pwd)) return "Password must include at least one lowercase letter.";
+      if (!/\d/.test(pwd)) return "Password must include at least one number.";
+      return "";
+    }
+
+    function _clearLocalOrderHint() {
+      try { localStorage.removeItem(LAST_ORDER_KEY); } catch (_) {}
+      activeOrderAuth = null;
+      activeOrderData = null;
+    }
+
+    function _setSingleSlotLastOrder(slot) {
+      if (!slot || !slot.order_id) return;
+      // Single-slot overwrite only; never store auth/session tokens or cancel_code
+      const clean = {
+        order_id: Number(slot.order_id),
+        store_name: slot.store_name || "",
+        location_name: slot.location_name || "",
+        total_amount: Number(slot.total_amount || 0),
+      };
+      if (slot.order_token) clean.order_token = String(slot.order_token);
+      localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(clean));
+    }
+
+    function renderAccountHeader() {
+      const btn = document.getElementById("accountGreetingBtn");
+      const myOrdersLink = document.getElementById("btnMyOrdersAuthLink");
+      if (currentUser && currentUser.first_name) {
+        btn.textContent = `Hey ${currentUser.first_name}`;
+        btn.setAttribute("aria-label", `Account: ${currentUser.full_name}`);
+        if (myOrdersLink) {
+          myOrdersLink.textContent = "Account";
+          myOrdersLink.dataset.mode = "account";
+        }
+      } else {
+        btn.textContent = "Hey Guest";
+        btn.setAttribute("aria-label", "Guest account options");
+        if (myOrdersLink) {
+          myOrdersLink.textContent = "Sign In";
+          myOrdersLink.dataset.mode = "signin";
+        }
+      }
+    }
+
+    async function syncAuthAndOrders({ clearStaleHint = false } = {}) {
+      if (clearStaleHint) _clearLocalOrderHint();
+      try {
+        const meRes = await fetch("/api/me", { credentials: "same-origin" });
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          currentUser = meData.user || null;
+          accountOrders = meData.orders || [];
+          pendingOtpContext = null;
+          pendingLinkOrder = null;
+          // If localStorage hint belongs to someone else or doesn't match, clear it
+          const saved = _getSavedLastOrder();
+          if (saved && saved.order_id) {
+            const belongs = accountOrders.some(o => Number(o.order_id) === Number(saved.order_id));
+            if (!belongs) _clearLocalOrderHint();
+          }
+          renderAccountHeader();
+          refreshSavedOrderHint();
+          // Sync latest order from server (/api/orders/last)
+          const lastRes = await fetch("/api/orders/last", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          if (lastRes.ok) {
+            const lastData = await lastRes.json().catch(() => ({}));
+            if (lastData.order) {
+              activeOrderAuth = { mode: "session", order_id: lastData.order.order_id };
+              activeOrderData = lastData.order;
+              renderLastOrderCard(lastData.order);
+            } else {
+              document.getElementById("lastOrderResult").innerHTML = `<div class="empty" style="padding:10px;">No orders yet.</div>`;
+            }
+          }
+          return;
+        }
+      } catch (_) {}
+
+      // Not authenticated (401/network)
+      currentUser = null;
+      accountOrders = [];
+      renderAccountHeader();
+
+      const saved = _getSavedLastOrder();
+      if (saved && saved.order_id && saved.order_token) {
+        try {
+          const lastRes = await fetch("/api/orders/last", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order_id: saved.order_id, order_token: saved.order_token }),
+          });
+          if (lastRes.status === 401 || lastRes.status === 403 || lastRes.status === 404) {
+            _clearLocalOrderHint();
+            document.getElementById("lastOrderResult").innerHTML = "";
+          } else if (lastRes.ok) {
+            const lastData = await lastRes.json().catch(() => ({}));
+            if (lastData.order) {
+              activeOrderAuth = { mode: "token", order_id: saved.order_id, order_token: saved.order_token };
+              activeOrderData = lastData.order;
+              renderLastOrderCard(lastData.order);
+            }
+          }
+        } catch (_) {}
+      } else {
+        document.getElementById("lastOrderResult").innerHTML = "";
+      }
+      refreshSavedOrderHint();
+    }
+
+    function _setAuthView(viewName, { notice = "", error = "", email = "" } = {}) {
+      const titles = {
+        login: "Sign In",
+        signup: "Create Account",
+        otp: "Verify Email OTP",
+        forgot: "Forgot Password",
+        reset: "Reset Password",
+      };
+      document.getElementById("authModalTitle").textContent = titles[viewName] || "Account";
+      ["authLoginForm", "authSignupForm", "authVerifyOtpForm", "authForgotForm", "authResetForm"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      const formMap = {
+        login: "authLoginForm",
+        signup: "authSignupForm",
+        otp: "authVerifyOtpForm",
+        forgot: "authForgotForm",
+        reset: "authResetForm",
+      };
+      document.getElementById(formMap[viewName] || "authLoginForm").classList.remove("hidden");
+
+      const nBox = document.getElementById("authModalNotice");
+      const eBox = document.getElementById("authModalErr");
+      if (notice) { nBox.textContent = notice; nBox.classList.remove("hidden"); } else { nBox.classList.add("hidden"); }
+      if (error) { eBox.textContent = error; eBox.classList.remove("hidden"); } else { eBox.classList.add("hidden"); }
+
+      if (viewName === "login" && email) {
+        document.getElementById("loginIdentifier").value = email;
+      }
+      if (viewName === "otp" && email) {
+        document.getElementById("authOtpEmailLabel").textContent = email;
+        document.getElementById("authOtpInput").value = "";
+      }
+      if (viewName === "reset" && email) {
+        document.getElementById("resetEmailLabel").textContent = email;
+      }
+    }
+
+    function _startResendCooldown(btnEl, seconds, timerKey) {
+      if (timerKey === "auth" && authOtpCooldownTimer) clearInterval(authOtpCooldownTimer);
+      if (timerKey === "inline" && inlineOtpCooldownTimer) clearInterval(inlineOtpCooldownTimer);
+      let left = Math.max(0, Number(seconds || 30));
+      const update = () => {
+        if (!btnEl) return;
+        if (left > 0) {
+          btnEl.disabled = true;
+          btnEl.textContent = `Resend OTP (${left}s)`;
+          left -= 1;
+        } else {
+          btnEl.disabled = false;
+          btnEl.textContent = "Resend OTP";
+          if (timerKey === "auth" && authOtpCooldownTimer) clearInterval(authOtpCooldownTimer);
+          if (timerKey === "inline" && inlineOtpCooldownTimer) clearInterval(inlineOtpCooldownTimer);
+        }
+      };
+      update();
+      const handle = setInterval(update, 1000);
+      if (timerKey === "auth") authOtpCooldownTimer = handle;
+      else inlineOtpCooldownTimer = handle;
+    }
+
+    function openAccountSheet() {
+      if (!currentUser) {
+        openGuestSheet();
+        return;
+      }
+      document.getElementById("acctSheetTitle").textContent = `Hey ${currentUser.first_name}`;
+      const addrs = (currentUser.saved_addresses || []).length
+        ? currentUser.saved_addresses.map(a => `<div class="account-addr-chip">📍 ${escapeHtml(a)}</div>`).join("")
+        : `<div style="font-size:12.5px; color:var(--muted);">No saved addresses yet.</div>`;
+
+      const ordersHtml = accountOrders.length
+        ? accountOrders.map(o => {
+            const bCls = o.status === "delivered" ? "badge-delivered" : o.status === "canceled" ? "badge-canceled" : "badge-placed";
+            return `
+              <div class="account-order-item" data-acct-order-id="${o.order_id}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <strong>Order #${o.order_id} • ${escapeHtml(o.store_name)}</strong>
+                  <span class="badge ${bCls}">${escapeHtml(o.status.toUpperCase())}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin-top:3px;">
+                  ${escapeHtml(o.location_name)} • ₹${fmtRs(o.total_amount)}
+                </div>
+              </div>`;
+          }).join("")
+        : `<div style="font-size:12.5px; color:var(--muted);">No orders linked to this account yet.</div>`;
+
+      document.getElementById("acctSheetBody").innerHTML = `
+        <div class="account-info-row"><span class="account-info-label">Name</span><span class="account-info-val">${escapeHtml(currentUser.full_name)}</span></div>
+        <div class="account-info-row"><span class="account-info-label">Mobile</span><span class="account-info-val">${escapeHtml(currentUser.mobile)}</span></div>
+        <div class="account-info-row"><span class="account-info-label">Email</span><span class="account-info-val">${escapeHtml(currentUser.email)}</span></div>
+
+        <h4 style="font-size:13.5px; margin:14px 0 6px;">Saved Addresses</h4>
+        ${addrs}
+
+        <h4 style="font-size:13.5px; margin:14px 0 6px;">My Orders (${accountOrders.length})</h4>
+        <div style="max-height:190px; overflow-y:auto;">${ordersHtml}</div>
+
+        <button type="button" id="btnAcctSignOut" class="btn btn-danger btn-full" style="margin-top:14px;">Sign Out</button>
+      `;
+
+      document.querySelectorAll("[data-acct-order-id]").forEach(el => {
+        el.addEventListener("click", async () => {
+          const oid = Number(el.dataset.acctOrderId);
+          closeModal("modalAccountSheet");
+          showTab("cart");
+          activeOrderAuth = { mode: "session", order_id: oid };
+          await fetchAndRenderLastOrder(activeOrderAuth);
+        });
+      });
+
+      document.getElementById("btnAcctSignOut").addEventListener("click", async () => {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+        closeModal("modalAccountSheet");
+        _clearLocalOrderHint();
+        pendingOtpContext = null;
+        pendingLinkOrder = null;
+        await syncAuthAndOrders({ clearStaleHint: true });
+        renderCartView();
+        await uiAlert("Signed out successfully.", "success");
+      });
+
+      openModal("modalAccountSheet");
+    }
+
+    function openGuestSheet() {
+      let savedProfile = {};
+      try { savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch (_) {}
+      const localHtml = (savedProfile.name || savedProfile.address)
+        ? `<div class="account-addr-chip" style="margin-bottom:12px;">
+             ${savedProfile.name ? `<div><b>${escapeHtml(savedProfile.name)}</b>${savedProfile.mobile ? ` • ${escapeHtml(savedProfile.mobile)}` : ""}</div>` : ""}
+             ${savedProfile.address ? `<div style="color:var(--muted); font-size:12px; margin-top:2px;">📍 ${escapeHtml(savedProfile.address)}</div>` : ""}
+           </div>`
+        : `<p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Sign in or create an account to save your addresses and view your orders anytime.</p>`;
+
+      document.getElementById("guestSheetBody").innerHTML = `
+        ${localHtml}
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="btnGuestSignIn" class="btn btn-primary btn-full">Sign In</button>
+          <button type="button" id="btnGuestCreateAcct" class="btn btn-outline btn-full">Create Account</button>
+        </div>
+      `;
+      document.getElementById("btnGuestSignIn").addEventListener("click", () => {
+        closeModal("modalGuestSheet");
+        _setAuthView("login");
+        openModal("modalAuth");
+      });
+      document.getElementById("btnGuestCreateAcct").addEventListener("click", () => {
+        closeModal("modalGuestSheet");
+        _setAuthView("signup");
+        openModal("modalAuth");
+      });
+      openModal("modalGuestSheet");
+    }
+
+    document.getElementById("accountGreetingBtn").addEventListener("click", () => {
+      if (currentUser) openAccountSheet();
+      else openGuestSheet();
+    });
+    document.getElementById("btnMyOrdersAuthLink").addEventListener("click", () => {
+      if (currentUser) openAccountSheet();
+      else {
+        _setAuthView("login");
+        openModal("modalAuth");
+      }
+    });
+    document.getElementById("btnGotoForgot").addEventListener("click", () => _setAuthView("forgot"));
+    document.getElementById("btnGotoSignup").addEventListener("click", () => _setAuthView("signup"));
+    document.getElementById("btnSignupToLogin").addEventListener("click", () => _setAuthView("login"));
+    document.getElementById("btnOtpBackToLogin").addEventListener("click", () => _setAuthView("login"));
+    document.getElementById("btnForgotBackToLogin").addEventListener("click", () => _setAuthView("login"));
+    document.getElementById("btnResetBackToLogin").addEventListener("click", () => _setAuthView("login"));
+
+    document.getElementById("authLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnAuthLoginSubmit");
+      btn.disabled = true; btn.textContent = "Signing in...";
+      try {
+        const body = {
+          identifier: document.getElementById("loginIdentifier").value.trim(),
+          password: document.getElementById("loginPassword").value,
+        };
+        if (pendingLinkOrder && pendingLinkOrder.order_id && pendingLinkOrder.order_token) {
+          body.link_order_id = pendingLinkOrder.order_id;
+          body.link_order_token = pendingLinkOrder.order_token;
+        }
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 403 && data.code === "email_unverified") {
+          pendingOtpContext = {
+            email: data.email,
+            order_id: pendingLinkOrder ? pendingLinkOrder.order_id : null,
+            order_token: pendingLinkOrder ? pendingLinkOrder.order_token : null,
+          };
+          _setAuthView("otp", { email: data.email, error: data.detail });
+          return;
+        }
+        if (!res.ok) {
+          _setAuthView("login", { error: data.detail || "Sign in failed." });
+          return;
+        }
+        closeModal("modalAuth");
+        await syncAuthAndOrders({ clearStaleHint: true });
+        renderCartView();
+        await uiAlert(data.message || "Signed in!", "success");
+      } finally {
+        btn.disabled = false; btn.textContent = "Sign In";
+      }
+    });
+
+    document.getElementById("authSignupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById("suPassword").value;
+      const confirm = document.getElementById("suConfirm").value;
+      if (pwd !== confirm) return _setAuthView("signup", { error: "Passwords do not match." });
+      const pwdErr = _validateStrongPwdClient(pwd);
+      if (pwdErr) return _setAuthView("signup", { error: pwdErr });
+
+      const btn = document.getElementById("btnAuthSignupSubmit");
+      btn.disabled = true; btn.textContent = "Creating...";
+      try {
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: document.getElementById("suName").value.trim(),
+            mobile: document.getElementById("suMobile").value.trim(),
+            email: document.getElementById("suEmail").value.trim(),
+            password: pwd,
+            confirm_password: confirm,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return _setAuthView("signup", { error: data.detail || "Signup failed." });
+        pendingOtpContext = { email: data.email, order_id: null, order_token: null };
+        _setAuthView("otp", { email: data.email, notice: data.message });
+        _startResendCooldown(document.getElementById("btnAuthResendOtp"), data.otp_cooldown_seconds || 30, "auth");
+      } finally {
+        btn.disabled = false; btn.textContent = "Create Account";
+      }
+    });
+
+    document.getElementById("authVerifyOtpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!pendingOtpContext || !pendingOtpContext.email) return;
+      const btn = document.getElementById("btnAuthVerifyOtpSubmit");
+      btn.disabled = true; btn.textContent = "Verifying...";
+      try {
+        const res = await fetch("/api/auth/verify-otp", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: pendingOtpContext.email,
+            otp: document.getElementById("authOtpInput").value.trim(),
+            order_id: pendingOtpContext.order_id || null,
+            order_token: pendingOtpContext.order_token || null,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return _setAuthView("otp", { email: pendingOtpContext.email, error: data.detail || "Invalid OTP." });
+        closeModal("modalAuth");
+        await syncAuthAndOrders({ clearStaleHint: true });
+        renderCartView();
+        await uiAlert(data.message || "Email verified!", "success");
+      } finally {
+        btn.disabled = false; btn.textContent = "Verify & Sign In";
+      }
+    });
+
+    document.getElementById("btnAuthResendOtp").addEventListener("click", async () => {
+      if (!pendingOtpContext || !pendingOtpContext.email) return;
+      const btn = document.getElementById("btnAuthResendOtp");
+      const res = await fetch("/api/auth/resend-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: pendingOtpContext.email,
+          order_id: pendingOtpContext.order_id || null,
+          order_token: pendingOtpContext.order_token || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return _setAuthView("otp", { email: pendingOtpContext.email, error: data.detail || "Please wait before retrying." });
+      _setAuthView("otp", { email: pendingOtpContext.email, notice: data.message });
+      _startResendCooldown(btn, data.otp_cooldown_seconds || 30, "auth");
+    });
+
+    document.getElementById("authForgotForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("forgotEmail").value.trim();
+      const btn = document.getElementById("btnAuthForgotSubmit");
+      btn.disabled = true; btn.textContent = "Sending...";
+      try {
+        const res = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return _setAuthView("forgot", { error: data.detail || "Could not send code." });
+        _setAuthView("reset", { email, notice: data.message });
+      } finally {
+        btn.disabled = false; btn.textContent = "Send Reset Code";
+      }
+    });
+
+    document.getElementById("authResetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById("resetNewPwd").value;
+      const confirm = document.getElementById("resetConfirmPwd").value;
+      const email = document.getElementById("resetEmailLabel").textContent.trim();
+      if (pwd !== confirm) return _setAuthView("reset", { email, error: "Passwords do not match." });
+      const pwdErr = _validateStrongPwdClient(pwd);
+      if (pwdErr) return _setAuthView("reset", { email, error: pwdErr });
+
+      const btn = document.getElementById("btnAuthResetSubmit");
+      btn.disabled = true; btn.textContent = "Updating...";
+      try {
+        const res = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            otp: document.getElementById("resetOtp").value.trim(),
+            new_password: pwd,
+            confirm_password: confirm,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return _setAuthView("reset", { email, error: data.detail || "Reset failed." });
+        _setAuthView("login", { email, notice: data.message });
+      } finally {
+        btn.disabled = false; btn.textContent = "Update Password";
+      }
+    });
+
     // ==========================================
     // PER-CITY CART STORAGE
     // ==========================================
@@ -616,7 +1204,7 @@
         renderSosSlider();
         renderEmergencyNumbers();
         updateCartBars();
-        refreshSavedOrderHint();
+        await syncAuthAndOrders();
         if (isRoot && !savedSlug && locations.length > 1) {
   document.getElementById("locPillBtn").click();
 }
@@ -1439,6 +2027,43 @@
 
       let savedProfile = {};
       try { savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch (_) {}
+      const prefillName = (currentUser && currentUser.full_name) || savedProfile.name || "";
+      const prefillMobile = (currentUser && currentUser.mobile) || savedProfile.mobile || "";
+      const prefillAddr = ((currentUser && currentUser.saved_addresses && currentUser.saved_addresses[0]) || savedProfile.address || "");
+
+      const checkoutModeHtml = currentUser
+        ? `<div class="alert-box alert-success" style="margin-bottom:10px;">
+             Ordering as <b>${escapeHtml(currentUser.full_name)}</b> — this order will be linked to your account automatically.
+           </div>`
+        : `
+          <div class="checkout-mode-group">
+            <label class="checkout-mode-option selected" id="optGuestCheckout">
+              <input type="checkbox" id="chkGuestCheckout" checked />
+              <span>Guest checkout</span>
+            </label>
+            <label class="checkout-mode-option" id="optCreateAccount">
+              <input type="checkbox" id="chkCreateAccount" />
+              <span>Create account</span>
+            </label>
+          </div>
+          <div id="checkoutSignupFields" class="signup-fields-wrap hidden">
+            <div style="font-size:12px; color:var(--primary-dark); font-weight:700; margin-bottom:8px;">
+              Reuses your mobile number & address above. Verify email OTP right after placing your order.
+            </div>
+            <div class="form-group">
+              <label for="custEmail">Email Address *</label>
+              <input type="email" id="custEmail" placeholder="you@example.com" />
+            </div>
+            <div class="form-group">
+              <label for="custPassword">Password *</label>
+              <input type="password" id="custPassword" placeholder="Min 8 chars, A-Z, a-z, 0-9" />
+              <div class="pwd-hint">Must include uppercase, lowercase, and a number.</div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="custConfirmPassword">Confirm Password *</label>
+              <input type="password" id="custConfirmPassword" placeholder="Re-enter password" />
+            </div>
+          </div>`;
 
       const nudgeHtml = (freeAbove > 0 && remaining > 0 && remaining <= FREE_DELIVERY_NUDGE_RANGE)
         ? `<div class="alert-box alert-success" style="margin-bottom:10px;">🎉 Add <b>₹${fmtRs(remaining)}</b> more to get <b>FREE delivery</b>!</div>`
@@ -1475,7 +2100,7 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:15px; margin-bottom:10px;">Delivery Details (No Account Needed)</h3>
+          <h3 style="font-size:15px; margin-bottom:10px;">Delivery Details</h3>
           <form id="checkoutForm">
             <div class="form-group">
               <label>Delivery Town (Locked to Selected Store)</label>
@@ -1486,16 +2111,17 @@
             </div>
             <div class="form-group">
               <label for="custName">Your Name *</label>
-              <input type="text" id="custName" required value="${escapeHtml(savedProfile.name || "")}" placeholder="Enter your name" />
+              <input type="text" id="custName" required value="${escapeHtml(prefillName)}" placeholder="Enter your name" />
             </div>
             <div class="form-group">
               <label for="custMobile">Mobile Number *</label>
-              <input type="tel" id="custMobile" required value="${escapeHtml(savedProfile.mobile || "")}" placeholder="10-digit mobile number" />
+              <input type="tel" id="custMobile" required value="${escapeHtml(prefillMobile)}" placeholder="10-digit mobile number" />
             </div>
             <div class="form-group">
               <label for="custAddress">Full Delivery Address *</label>
-              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark">${escapeHtml(savedProfile.address || "")}</textarea>
+              <textarea id="custAddress" rows="2" required placeholder="Street name, landmark">${escapeHtml(prefillAddr)}</textarea>
             </div>
+            ${checkoutModeHtml}
             <button type="submit" class="btn btn-primary btn-full">Order Now • ₹${fmtRs(grandTotal)}</button>
           </form>
           ${settings.customer_cart_caption ? `<div class="ticker-wrap"><div class="ticker-text">${escapeHtml(settings.customer_cart_caption)}</div></div>` : ""}
@@ -1511,10 +2137,111 @@
           "Delivery Town Locked"
         );
       });
+
+      const chkGuest = document.getElementById("chkGuestCheckout");
+      const chkCreate = document.getElementById("chkCreateAccount");
+      if (chkGuest && chkCreate) {
+        const optGuest = document.getElementById("optGuestCheckout");
+        const optCreate = document.getElementById("optCreateAccount");
+        const fieldsWrap = document.getElementById("checkoutSignupFields");
+        const emailIn = document.getElementById("custEmail");
+        const pwdIn = document.getElementById("custPassword");
+        const confirmIn = document.getElementById("custConfirmPassword");
+
+        const syncModeUI = (createSelected) => {
+          chkGuest.checked = !createSelected;
+          chkCreate.checked = createSelected;
+          optGuest.classList.toggle("selected", !createSelected);
+          optCreate.classList.toggle("selected", createSelected);
+          fieldsWrap.classList.toggle("hidden", !createSelected);
+          emailIn.required = createSelected;
+          pwdIn.required = createSelected;
+          confirmIn.required = createSelected;
+        };
+        chkGuest.addEventListener("change", () => syncModeUI(false));
+        chkCreate.addEventListener("change", () => syncModeUI(chkCreate.checked));
+      }
+
       document.getElementById("checkoutForm").addEventListener("submit", (e) => {
         e.preventDefault();
+        if (chkCreate && chkCreate.checked) {
+          const email = document.getElementById("custEmail").value.trim();
+          const pwd = document.getElementById("custPassword").value;
+          const confirm = document.getElementById("custConfirmPassword").value;
+          if (!email || !email.includes("@")) return uiAlert("Please enter a valid email address.", "warning");
+          const pwdErr = _validateStrongPwdClient(pwd);
+          if (pwdErr) return uiAlert(pwdErr, "warning", "Weak Password");
+          if (pwd !== confirm) return uiAlert("Passwords do not match.", "warning");
+        }
         document.getElementById("confirmTotalAmt").textContent = fmtRs(grandTotal);
         openModal("modalConfirmOrder");
+      });
+    }
+
+    function _renderInlineOtpWidget(containerEl, email, orderId, orderToken, cooldownSec = 30) {
+      if (!containerEl) return;
+      containerEl.classList.remove("hidden");
+      containerEl.innerHTML = `
+        <div class="otp-verify-box">
+          <h4>Verify your email to activate account</h4>
+          <p style="font-size:12px; color:var(--muted); margin:0;">
+            Your order is already placed! Enter the 6-digit OTP sent to <b>${escapeHtml(email)}</b> to verify and link Order #${orderId} only.
+          </p>
+          <div id="inlineOtpMsg" style="font-size:12px; margin-top:6px;"></div>
+          <div class="otp-verify-row">
+            <input type="text" id="inlineOtpInput" maxlength="6" inputmode="numeric" placeholder="000000" />
+            <button type="button" class="btn btn-primary" id="btnInlineVerifyOtp">Verify</button>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px;">
+            <button type="button" class="link-btn" id="btnInlineResendOtp">Resend OTP</button>
+            <span style="color:var(--muted);">Expires in 10 min</span>
+          </div>
+        </div>`;
+
+      const resendBtn = containerEl.querySelector("#btnInlineResendOtp");
+      const msgEl = containerEl.querySelector("#inlineOtpMsg");
+      _startResendCooldown(resendBtn, cooldownSec, "inline");
+
+      containerEl.querySelector("#btnInlineVerifyOtp").addEventListener("click", async () => {
+        const otpVal = containerEl.querySelector("#inlineOtpInput").value.trim();
+        const vBtn = containerEl.querySelector("#btnInlineVerifyOtp");
+        if (!/^\d{6}$/.test(otpVal)) {
+          msgEl.innerHTML = `<span style="color:#B91C1C; font-weight:700;">Enter the 6-digit OTP code.</span>`;
+          return;
+        }
+        vBtn.disabled = true; vBtn.textContent = "...";
+        try {
+          const res = await fetch("/api/auth/verify-otp", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp: otpVal, order_id: orderId, order_token: orderToken }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            msgEl.innerHTML = `<span style="color:#B91C1C; font-weight:700;">${escapeHtml(data.detail || "Invalid OTP.")}</span>`;
+            return;
+          }
+          containerEl.innerHTML = `<div class="alert-box alert-success" style="margin-top:10px;">✅ ${escapeHtml(data.message || "Email verified and signed in!")}</div>`;
+          await syncAuthAndOrders({ clearStaleHint: true });
+        } finally {
+          vBtn.disabled = false; vBtn.textContent = "Verify";
+        }
+      });
+
+      resendBtn.addEventListener("click", async () => {
+        const res = await fetch("/api/auth/resend-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, order_id: orderId, order_token: orderToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          msgEl.innerHTML = `<span style="color:#B91C1C; font-weight:700;">${escapeHtml(data.detail || "Please wait.")}</span>`;
+          return;
+        }
+        msgEl.innerHTML = `<span style="color:var(--primary-dark); font-weight:700;">${escapeHtml(data.message || "OTP resent.")}</span>`;
+        _startResendCooldown(resendBtn, data.otp_cooldown_seconds || 30, "inline");
       });
     }
 
@@ -1526,36 +2253,68 @@
         const custName = document.getElementById("custName").value.trim();
         const custMobile = document.getElementById("custMobile").value.trim();
         const custAddress = document.getElementById("custAddress").value.trim();
+        const chkCreate = document.getElementById("chkCreateAccount");
+        const wantsAccount = Boolean(!currentUser && chkCreate && chkCreate.checked);
+
+        const reqPayload = {
+          store_id: cart.store_id,
+          customer_name: custName,
+          customer_mobile: custMobile,
+          customer_address: custAddress,
+          items: cart.items.map(i => ({ inventory_id: i.inventory_id, qty: i.qty })),
+          create_account: wantsAccount,
+        };
+        if (wantsAccount) {
+          reqPayload.email = document.getElementById("custEmail").value.trim();
+          reqPayload.password = document.getElementById("custPassword").value;
+          reqPayload.confirm_password = document.getElementById("custConfirmPassword").value;
+        }
 
         const res = await fetch("/api/public/orders", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            store_id: cart.store_id,
-            customer_name: custName,
-            customer_mobile: custMobile,
-            customer_address: custAddress,
-            items: cart.items.map(i => ({ inventory_id: i.inventory_id, qty: i.qty })),
-          }),
+          body: JSON.stringify(reqPayload),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || "Order failed");
 
         closeModal("modalConfirmOrder");
         localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: custName, mobile: custMobile, address: custAddress }));
-        localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({
+
+        // Single-slot overwrite of last_order hint (no cancel_code, no auth token)
+        _setSingleSlotLastOrder({
           order_id: data.order_id,
           order_token: data.order_token,
-          cancel_code: data.cancel_code,
           store_name: data.store_name,
           location_name: data.location_name,
           total_amount: data.total_amount,
-        }));
+        });
         setCart({ store_id: null, store_name: "", items: [] });
 
-        const brand = settings.brand_name || "Ullurmart-Rmd";
-        const selfWaText = `My ${brand} Order #${data.order_id} (${data.location_name}) | Private Code: ${data.cancel_code}`;
-        const selfWaHref = "https://wa.me/?text=" + encodeURIComponent(selfWaText);
+        let postOrderExtraHtml = "";
+        if (data.account_status === "pending_otp") {
+          pendingOtpContext = {
+            email: data.signup_email,
+            order_id: data.order_id,
+            order_token: data.order_token,
+          };
+          postOrderExtraHtml = `<div id="placedOtpWrap"></div>`;
+        } else if (data.account_status === "exists") {
+          pendingLinkOrder = {
+            order_id: data.order_id,
+            order_token: data.order_token,
+            email: data.signup_email,
+          };
+          postOrderExtraHtml = `
+            <div class="collision-box">
+              <div style="font-size:13px; font-weight:800; color:var(--warn-text); margin-bottom:4px;">Account already exists</div>
+              <p style="font-size:12.5px; color:var(--text); margin:0 0 8px;">${escapeHtml(data.account_message)}</p>
+              <button type="button" class="btn btn-primary btn-full" id="btnSignInToLinkOrder">Sign In to link Order #${data.order_id}</button>
+            </div>`;
+        } else if (data.account_status === "pending_otp_rate_limited") {
+          postOrderExtraHtml = `<div class="alert-box alert-err" style="margin-top:10px;">${escapeHtml(data.account_message)}</div>`;
+        }
 
         document.getElementById("cartContent").innerHTML = `
           <div class="card" style="text-align:center; padding:22px 15px;">
@@ -1564,33 +2323,56 @@
             <p style="font-size:13px; color:var(--muted);">
               ${escapeHtml(data.store_name)} (${escapeHtml(data.location_name)}) • Cash on Delivery: <b>₹${fmtRs(data.total_amount)}</b>
             </p>
-            <div class="secret-code-box">
-              <div style="font-size:11.5px; font-weight:800; color:var(--warn-text);">YOUR PRIVATE SECRET CODE (CUSTOMER ONLY)</div>
-              <div class="secret-code-val" id="placedCodeVal">${escapeHtml(data.cancel_code)}</div>
-              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:6px;">
-                <button type="button" class="btn btn-warn" id="btnCopyCode">Copy Code</button>
-                <a class="btn-wa" href="${selfWaHref}" target="_blank" rel="noopener">Save to My WhatsApp</a>
-              </div>
-              <div style="font-size:11px; color:var(--warn-text);">
-                If you may need to cancel or modify this order within the allowed time using another phone, please remember this code.
-              </div>
-            </div>
-            <div class="modal-btns">
-              <button type="button" class="btn btn-outline" id="btnPlacedViewLast">View Last Order</button>
+            <p style="font-size:12px; color:var(--muted); margin-top:6px;">
+              You can cancel within <b>${data.cancel_window_minutes} min</b> or add missing items within <b>${data.addon_window_minutes} min</b> in <b>My Orders</b> below.
+            </p>
+            ${postOrderExtraHtml}
+            <div class="modal-btns" style="margin-top:12px;">
+              <button type="button" class="btn btn-outline" id="btnPlacedViewLast">View My Order</button>
               <button type="button" class="btn btn-primary" id="btnPlacedHome">Back to Home</button>
             </div>
           </div>`;
 
-        document.getElementById("btnCopyCode").addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(data.cancel_code); uiAlert(`Copied Secret Code: ${data.cancel_code}`, "success"); }
-          catch (_) { uiAlert(`Your Secret Code is ${data.cancel_code}`, "info"); }
-        });
+        if (data.account_status === "pending_otp") {
+          _renderInlineOtpWidget(
+            document.getElementById("placedOtpWrap"),
+            data.signup_email,
+            data.order_id,
+            data.order_token,
+            data.otp_cooldown_seconds || 30
+          );
+          // Also expose OTP box on My Orders card
+          _renderInlineOtpWidget(
+            document.getElementById("pendingOtpOrderWrap"),
+            data.signup_email,
+            data.order_id,
+            data.order_token,
+            data.otp_cooldown_seconds || 30
+          );
+        } else {
+          document.getElementById("pendingOtpOrderWrap").classList.add("hidden");
+        }
+
+        const linkBtn = document.getElementById("btnSignInToLinkOrder");
+        if (linkBtn) {
+          linkBtn.addEventListener("click", () => {
+            _setAuthView("login", {
+              email: data.signup_email || "",
+              notice: `Sign in to link Order #${data.order_id} to your existing account.`,
+            });
+            openModal("modalAuth");
+          });
+        }
+
         document.getElementById("btnPlacedHome").addEventListener("click", () => showTab("home"));
         document.getElementById("btnPlacedViewLast").addEventListener("click", () => {
           refreshSavedOrderHint();
           openSavedLastOrder();
         });
         refreshSavedOrderHint();
+        if (currentUser) {
+          await syncAuthAndOrders();
+        }
       } catch (err) {
         await uiAlert(err.message, "error", "Order Failed");
       } finally {
@@ -1599,7 +2381,7 @@
     });
 
     // ==========================================
-    // YOUR LAST ORDER (7-MIN CANCEL & 10-MIN ADD-ON)
+    // MY ORDERS (7-MIN CANCEL & 10-MIN ADD-ON)
     // ==========================================
     function _getSavedLastOrder() {
       try { return JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || "null"); }
@@ -1610,43 +2392,40 @@
       const saved = _getSavedLastOrder();
       const wrap = document.getElementById("savedOrderQuickBtnWrap");
       const btn = document.getElementById("btnOpenSavedLastOrder");
-      if (saved && saved.order_id && saved.order_token) {
+      if (currentUser && accountOrders.length) {
+        const latest = accountOrders[0];
+        btn.textContent = `Open Order #${latest.order_id} (${latest.store_name || ""} • ₹${fmtRs(latest.total_amount)})`;
+        wrap.classList.remove("hidden");
+      } else if (saved && saved.order_id && saved.order_token) {
         btn.textContent = `Open Order #${saved.order_id} (${saved.store_name || ""} • ₹${fmtRs(saved.total_amount)})`;
         wrap.classList.remove("hidden");
       } else {
         wrap.classList.add("hidden");
-        document.getElementById("manualOrderLookupForm").classList.remove("hidden");
+      }
+      if (!pendingOtpContext) {
+        document.getElementById("pendingOtpOrderWrap").classList.add("hidden");
       }
     }
-
-    document.getElementById("btnToggleManualLookup").addEventListener("click", () => {
-      document.getElementById("manualOrderLookupForm").classList.toggle("hidden");
-    });
 
     document.getElementById("btnOpenSavedLastOrder").addEventListener("click", openSavedLastOrder);
 
     async function openSavedLastOrder() {
+      if (currentUser && accountOrders.length) {
+        activeOrderAuth = { mode: "session", order_id: accountOrders[0].order_id };
+        await fetchAndRenderLastOrder(activeOrderAuth);
+        return;
+      }
       const saved = _getSavedLastOrder();
       if (!saved) return;
       activeOrderAuth = { mode: "token", order_id: saved.order_id, order_token: saved.order_token };
       await fetchAndRenderLastOrder(activeOrderAuth);
     }
 
-    document.getElementById("manualOrderLookupForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      activeOrderAuth = {
-        mode: "manual",
-        order_id: Number(document.getElementById("lookupOrderId").value),
-        mobile: document.getElementById("lookupMobile").value.trim(),
-        cancel_code: document.getElementById("lookupCode").value.trim(),
-      };
-      await fetchAndRenderLastOrder(activeOrderAuth);
-    });
-
     function _authBody(auth) {
+      if (!auth) return {};
       return auth.mode === "token"
         ? { order_id: auth.order_id, order_token: auth.order_token }
-        : { order_id: auth.order_id, mobile: auth.mobile, cancel_code: auth.cancel_code };
+        : { order_id: auth.order_id };
     }
 
     async function fetchAndRenderLastOrder(auth) {
@@ -1655,10 +2434,17 @@
       try {
         const res = await fetch("/api/public/orders/lookup", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(_authBody(auth)),
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403) {
+          _clearLocalOrderHint();
+          refreshSavedOrderHint();
+          box.innerHTML = `<div class="alert-box alert-err" style="margin-bottom:0;">${escapeHtml(data.detail || "Order access expired. Please sign in.")}</div>`;
+          return;
+        }
         if (!res.ok) {
           box.innerHTML = `<div class="alert-box alert-err" style="margin-bottom:0;">${escapeHtml(data.detail || "Order lookup failed.")}</div>`;
           return;
@@ -1671,8 +2457,6 @@
     }
 
     function renderLastOrderCard(o) {
-      const saved = _getSavedLastOrder();
-      const showLocalCode = saved && Number(saved.order_id) === Number(o.order_id) && saved.cancel_code;
       const badgeCls = o.status === "delivered" ? "badge-delivered" : o.status === "canceled" ? "badge-canceled" : "badge-placed";
 
       const groups = new Map();
@@ -1698,7 +2482,6 @@
           </div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
             ${escapeHtml(o.location_name)} • Total Payable: <b style="color:var(--primary);">₹${fmtRs(o.total_amount)}</b>
-            ${showLocalCode ? ` • Private Code: <b style="color:var(--warn-text);">${escapeHtml(saved.cancel_code)}</b>` : ""}
           </div>
           <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px;">
             ${itemsHtml}
@@ -1741,6 +2524,7 @@
 
       const res = await fetch(`/api/public/orders/${o.order_id}/cancel`, {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(_authBody(activeOrderAuth)),
       });
@@ -1851,6 +2635,7 @@
         addonSelection.forEach(v => items.push({ inventory_id: v.product.inventory_id, qty: v.qty }));
         const res = await fetch(`/api/public/orders/${activeOrderData.order_id}/addon`, {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ..._authBody(activeOrderAuth), items }),
         });

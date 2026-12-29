@@ -117,13 +117,39 @@ def init_db():
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
 
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                mobile TEXT NOT NULL,
+                email TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+                saved_addresses JSONB NOT NULL DEFAULT '[]'::jsonb,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+
             CREATE TABLE IF NOT EXISTS user_sessions (
                 token_hash TEXT PRIMARY KEY,
                 role TEXT NOT NULL,
                 store_id INTEGER REFERENCES stores(id) ON DELETE CASCADE,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 last_active_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 expires_at TIMESTAMPTZ NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS email_otps (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                email TEXT NOT NULL,
+                purpose TEXT NOT NULL,
+                otp_hash TEXT NOT NULL,
+                pending_order_id INTEGER,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                expires_at TIMESTAMPTZ NOT NULL,
+                consumed_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
 
             CREATE TABLE IF NOT EXISTS otp_codes (
@@ -167,6 +193,7 @@ def init_db():
 
             CREATE TABLE IF NOT EXISTS orders (
                 id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                 store_id INTEGER REFERENCES stores(id) ON DELETE SET NULL,
                 store_name_snapshot TEXT NOT NULL DEFAULT '',
                 location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
@@ -324,6 +351,12 @@ def init_db():
             "ALTER TABLE blood_donors ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();",
             "ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL;",
             "ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS hospital_city_text TEXT DEFAULT '';",
+            "ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;",
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS saved_addresses JSONB NOT NULL DEFAULT '[]'::jsonb;",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();",
+            "ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS pending_order_id INTEGER;",
+            "ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ;",
         ]
         for stmt in migrations:
             cur.execute(stmt)
@@ -351,6 +384,11 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_inv_store ON store_inventory (store_id);
             CREATE INDEX IF NOT EXISTS idx_blood_req_active ON blood_requests (is_active, expires_at);
             CREATE INDEX IF NOT EXISTS idx_notifications_active ON notifications (is_active, location_id, created_at DESC);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(TRIM(email)));
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_mobile_unique ON users (mobile);
+            CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose_created ON email_otps (LOWER(email), purpose, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_orders_user_created ON orders (user_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON user_sessions (user_id);
             """
         )
 

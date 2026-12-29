@@ -62,8 +62,38 @@ header::after {
   cursor: pointer;
 }
 
-.loc-pill-btn {
+.header-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
   margin-top: 3px;
+}
+
+.greeting-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(241, 210, 123, 0.16);
+  color: #FDE68A;
+  border: 1px solid rgba(241, 210, 123, 0.42);
+  border-radius: 99px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.greeting-btn:hover {
+  background: rgba(241, 210, 123, 0.28);
+}
+
+.loc-pill-btn {
+  margin-top: 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1675,4 +1705,139 @@ nav.bottom-nav {
   #view-home.has-home-ad .cat-card {
     height: clamp(118px, 10vw, 140px);
   }
+}
+
+
+/* =========================================================
+   TWO-CHECKBOX CHECKOUT, OTP BOX & ACCOUNT SHEETS
+========================================================= */
+.checkout-mode-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.checkout-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.checkout-mode-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.checkout-mode-option.selected {
+  border-color: var(--primary);
+  background: #ECFDF5;
+  color: var(--primary-dark);
+}
+
+.signup-fields-wrap {
+  border: 1px solid #A7F3D0;
+  background: #F0FDF4;
+  border-radius: 10px;
+  padding: 11px;
+  margin-bottom: 12px;
+}
+
+.pwd-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.otp-verify-box {
+  margin-top: 12px;
+  border: 1.5px solid #A7F3D0;
+  background: #F0FDF4;
+  border-radius: 12px;
+  padding: 13px;
+  text-align: left;
+}
+
+.otp-verify-box h4 {
+  font-size: 14px;
+  color: var(--primary-dark);
+  margin: 0 0 4px;
+}
+
+.otp-verify-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.otp-verify-row input {
+  flex: 1;
+  letter-spacing: 4px;
+  font-weight: 800;
+  font-size: 16px;
+  text-align: center;
+}
+
+.collision-box {
+  margin-top: 12px;
+  border: 1.5px solid #F59E0B;
+  background: #FFFBEB;
+  border-radius: 12px;
+  padding: 13px;
+  text-align: left;
+}
+
+.account-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #F3F4F6;
+  font-size: 13px;
+}
+
+.account-info-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.account-info-val {
+  color: var(--text);
+  font-weight: 700;
+  text-align: right;
+  word-break: break-word;
+}
+
+.account-addr-chip {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.account-order-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.account-order-item:hover {
+  border-color: var(--primary);
 }

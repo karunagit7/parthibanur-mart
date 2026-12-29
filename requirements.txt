@@ -3,3 +3,4 @@ uvicorn
 jinja2
 psycopg2-binary
 requests
+argon2-cffi
