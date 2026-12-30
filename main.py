@@ -1693,6 +1693,7 @@ def create_order(payload: OrderCreateIn, request: Request):
         signup_email = ""
         signup_password_hash = ""
         existing_account_collision = False
+        unverified_user_ids = []
 
         if not current_user and payload.create_account:
             signup_email = _normalize_email(payload.email)
@@ -1704,13 +1705,16 @@ def create_order(payload: OrderCreateIn, request: Request):
             signup_password_hash = hash_argon2(pwd)
 
             cur.execute(
-                "SELECT id FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s LIMIT 1;",
+                "SELECT id, email_verified FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s;",
                 (signup_email, cust_mobile),
             )
-            if cur.fetchone():
-                # Do NOT overwrite existing account; still place order as guest and prompt sign-in to link
+            matching_users = cur.fetchall()
+            if any(u["email_verified"] for u in matching_users):
+                # Do NOT overwrite a verified account; still place order as guest and prompt sign-in to link
                 existing_account_collision = True
             else:
+                # Never block users who started signup earlier without completing OTP verification
+                unverified_user_ids = [int(u["id"]) for u in matching_users]
                 signup_mode = True
 
         # Always trust DB store + location + delivery_fee (never trust browser fee or city)
@@ -1849,15 +1853,29 @@ def create_order(payload: OrderCreateIn, request: Request):
         account_message = ""
         otp_to_send = None
         if signup_mode:
-            cur.execute(
-                """
-                INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
-                VALUES (%s, %s, %s, %s, FALSE, %s::jsonb)
-                RETURNING id;
-                """,
-                (cust_name, cust_mobile, signup_email, signup_password_hash, json.dumps([cust_addr])),
-            )
-            new_user_id = int(cur.fetchone()["id"])
+            if unverified_user_ids:
+                new_user_id = unverified_user_ids[0]
+                if len(unverified_user_ids) > 1:
+                    cur.execute("DELETE FROM users WHERE id = ANY(%s) AND email_verified = FALSE;", (unverified_user_ids[1:],))
+                cur.execute(
+                    """
+                    UPDATE users
+                    SET full_name = %s, mobile = %s, email = %s, password_hash = %s,
+                        saved_addresses = %s::jsonb, updated_at = NOW()
+                    WHERE id = %s AND email_verified = FALSE;
+                    """,
+                    (cust_name, cust_mobile, signup_email, signup_password_hash, json.dumps([cust_addr]), new_user_id),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
+                    VALUES (%s, %s, %s, %s, FALSE, %s::jsonb)
+                    RETURNING id;
+                    """,
+                    (cust_name, cust_mobile, signup_email, signup_password_hash, json.dumps([cust_addr])),
+                )
+                new_user_id = int(cur.fetchone()["id"])
             try:
                 otp_to_send, _ = _create_customer_otp(
                     cur,
@@ -2227,23 +2245,39 @@ def customer_signup(payload: CustomerSignupIn, request: Request):
     cur = conn.cursor()
     try:
         cur.execute(
-            "SELECT id FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s LIMIT 1;",
+            "SELECT id, email_verified FROM users WHERE LOWER(TRIM(email)) = %s OR mobile = %s;",
             (email, mobile),
         )
-        if cur.fetchone():
+        matching_users = cur.fetchall()
+        if any(u["email_verified"] for u in matching_users):
             raise HTTPException(
                 status_code=409,
                 detail="An account with this email or mobile already exists. Please sign in.",
             )
-        cur.execute(
-            """
-            INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
-            VALUES (%s, %s, %s, %s, FALSE, '[]'::jsonb)
-            RETURNING id;
-            """,
-            (full_name, mobile, email, hash_argon2(payload.password)),
-        )
-        user_id = int(cur.fetchone()["id"])
+        if matching_users:
+            # Allow user who never verified OTP to retry signup with a fresh password & OTP
+            user_id = int(matching_users[0]["id"])
+            if len(matching_users) > 1:
+                extra_ids = [int(u["id"]) for u in matching_users[1:]]
+                cur.execute("DELETE FROM users WHERE id = ANY(%s) AND email_verified = FALSE;", (extra_ids,))
+            cur.execute(
+                """
+                UPDATE users
+                SET full_name = %s, mobile = %s, email = %s, password_hash = %s, updated_at = NOW()
+                WHERE id = %s AND email_verified = FALSE;
+                """,
+                (full_name, mobile, email, hash_argon2(payload.password), user_id),
+            )
+        else:
+            cur.execute(
+                """
+                INSERT INTO users (full_name, mobile, email, password_hash, email_verified, saved_addresses)
+                VALUES (%s, %s, %s, %s, FALSE, '[]'::jsonb)
+                RETURNING id;
+                """,
+                (full_name, mobile, email, hash_argon2(payload.password)),
+            )
+            user_id = int(cur.fetchone()["id"])
         otp, _ = _create_customer_otp(cur, user_id=user_id, email=email, purpose="signup")
         settings = _get_settings(cur)
         brand = _brand_name(settings)
