@@ -207,9 +207,6 @@ def init_db():
                 total_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'placed',
                 order_token_hash TEXT NOT NULL DEFAULT '',
-                cancel_code_hash TEXT NOT NULL DEFAULT '',
-                lookup_attempts INTEGER NOT NULL DEFAULT 0,
-                lookup_locked BOOLEAN NOT NULL DEFAULT FALSE,
                 addon_count INTEGER NOT NULL DEFAULT 0,
                 canceled_by TEXT DEFAULT '',
                 canceled_at TIMESTAMPTZ,
@@ -333,9 +330,6 @@ def init_db():
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS location_name_snapshot TEXT NOT NULL DEFAULT '';",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_discount NUMERIC(10, 2) NOT NULL DEFAULT 0;",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_token_hash TEXT NOT NULL DEFAULT '';",
-            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_code_hash TEXT NOT NULL DEFAULT '';",
-            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS lookup_attempts INTEGER NOT NULL DEFAULT 0;",
-            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS lookup_locked BOOLEAN NOT NULL DEFAULT FALSE;",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS addon_count INTEGER NOT NULL DEFAULT 0;",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS canceled_by TEXT DEFAULT '';",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS canceled_at TIMESTAMPTZ;",
@@ -361,9 +355,18 @@ def init_db():
         for stmt in migrations:
             cur.execute(stmt)
 
-        _drop_not_null_if_exists(cur, "otp_codes", "otp")
-        _drop_not_null_if_exists(cur, "orders", "confirm_token")
-        _drop_not_null_if_exists(cur, "orders", "items_json")
+        # Drop obsolete secret-code & V1 legacy columns if present
+        obsolete_columns = [
+            "ALTER TABLE orders DROP COLUMN IF EXISTS cancel_code_hash;",
+            "ALTER TABLE orders DROP COLUMN IF EXISTS lookup_attempts;",
+            "ALTER TABLE orders DROP COLUMN IF EXISTS lookup_locked;",
+            "ALTER TABLE orders DROP COLUMN IF EXISTS confirm_token;",
+            "ALTER TABLE orders DROP COLUMN IF EXISTS items_json;",
+            "ALTER TABLE otp_codes DROP COLUMN IF EXISTS otp;",
+        ]
+        for stmt in obsolete_columns:
+            cur.execute(stmt)
+
         _drop_not_null_if_exists(cur, "orders", "store_id")
         _drop_not_null_if_exists(cur, "ads", "image_url")
 

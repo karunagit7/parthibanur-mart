@@ -43,7 +43,6 @@ from config import (
     DATABASE_URL,
     MAX_AD_IMAGE_BYTES,
     MAX_CAT_IMAGE_BYTES,
-    MAX_LOOKUP_ATTEMPTS,
     MAX_OTP_ATTEMPTS,
     MAX_PRODUCT_IMAGE_BYTES,
     MAX_STORE_IMAGE_BYTES,
@@ -1664,8 +1663,6 @@ class OrderCreateIn(BaseModel):
 class OrderLookupIn(BaseModel):
     order_id: int
     order_token: Optional[str] = None
-    mobile: Optional[str] = None
-    cancel_code: Optional[str] = None
 
 
 class OrderCancelIn(OrderLookupIn):
@@ -1791,7 +1788,6 @@ def create_order(payload: OrderCreateIn, request: Request):
         delivery_discount = delivery_fee if (free_above > 0 and subtotal >= free_above) else 0.0
         total_amount = round(subtotal + delivery_fee - delivery_discount, 2)
         order_token = secrets.token_urlsafe(24)
-        cancel_code = f"{secrets.randbelow(10000):04d}"
         order_user_id = int(current_user["id"]) if current_user else None
 
         cur.execute(
@@ -1800,9 +1796,9 @@ def create_order(payload: OrderCreateIn, request: Request):
                 user_id, store_id, store_name_snapshot, location_id, location_name_snapshot,
                 customer_name, customer_mobile, customer_address,
                 subtotal, delivery_fee, delivery_discount, total_amount, status,
-                order_token_hash, cancel_code_hash
+                order_token_hash
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'placed', %s)
             RETURNING id, created_at;
             """,
             (
@@ -1819,7 +1815,6 @@ def create_order(payload: OrderCreateIn, request: Request):
                 delivery_discount,
                 total_amount,
                 sha256_hex(order_token),
-                hash_secret(cancel_code),
             ),
         )
         new_order = cur.fetchone()
@@ -1930,8 +1925,7 @@ def _verify_customer_order_access(cur, conn, request: Request, payload: OrderLoo
         """
         SELECT o.id, o.user_id, o.store_id, o.store_name_snapshot, o.location_id, o.location_name_snapshot,
                o.customer_name, o.customer_mobile, o.subtotal, o.delivery_fee, o.total_amount,
-               o.status, o.order_token_hash, o.cancel_code_hash, o.lookup_attempts,
-               o.lookup_locked, o.addon_count, o.created_at,
+               o.status, o.order_token_hash, o.addon_count, o.created_at,
                EXTRACT(EPOCH FROM (NOW() - o.created_at)) AS elapsed_secs
         FROM orders o
         WHERE o.id = %s;
@@ -1959,25 +1953,6 @@ def _verify_customer_order_access(cur, conn, request: Request, payload: OrderLoo
                 raise HTTPException(status_code=403, detail="This order is linked to an account. Please sign in to view it.")
             return order, current_user
         raise HTTPException(status_code=403, detail="Saved order hint is invalid or expired.")
-
-    # Mode 3: Legacy manual lookup fallback (not exposed in UI)
-    if payload.mobile and payload.cancel_code:
-        if order["lookup_locked"]:
-            raise HTTPException(status_code=403, detail="Too many wrong tries. Contact Admin for help with this order.")
-        mobile_in = _clean_mobile(payload.mobile, "mobile number")
-        code_in = payload.cancel_code.strip()
-        if mobile_in == order["customer_mobile"] and verify_secret(code_in, order["cancel_code_hash"]):
-            return order, current_user
-        attempts = (order["lookup_attempts"] or 0) + 1
-        locked = attempts >= MAX_LOOKUP_ATTEMPTS
-        cur.execute(
-            "UPDATE orders SET lookup_attempts = %s, lookup_locked = %s WHERE id = %s;",
-            (attempts, locked, order["id"]),
-        )
-        conn.commit()
-        if locked:
-            raise HTTPException(status_code=403, detail="Too many wrong tries. This order lookup is now locked — contact Admin.")
-        raise HTTPException(status_code=403, detail="Mobile number or Secret Code does not match this Order ID.")
 
     raise HTTPException(status_code=403, detail="Sign in or use the device that placed this order.")
 
@@ -3401,7 +3376,7 @@ def owner_orders(store_id: int = Depends(require_owner)):
     conn = get_db()
     cur = conn.cursor()
     try:
-        # Explicitly exclude order_token_hash, cancel_code_hash, lookup_attempts, lookup_locked
+        # Explicitly exclude order_token_hash
         cur.execute(
             """
             SELECT id, store_name_snapshot, location_name_snapshot,
