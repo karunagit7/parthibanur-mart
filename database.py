@@ -69,14 +69,6 @@ def init_db():
                 value TEXT NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS site_media (
-                key TEXT PRIMARY KEY,
-                image_data BYTEA,
-                image_mime TEXT,
-                image_version INTEGER NOT NULL DEFAULT 1,
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            );
-
             CREATE TABLE IF NOT EXISTS locations (
                 id SERIAL PRIMARY KEY,
                 name_en TEXT NOT NULL,
@@ -244,10 +236,6 @@ def init_db():
                 image_data BYTEA,
                 image_mime TEXT,
                 image_version INTEGER NOT NULL DEFAULT 1,
-                redirect_store_id INTEGER REFERENCES stores(id) ON DELETE SET NULL,
-                promo_headline TEXT DEFAULT '',
-                promo_subtext TEXT DEFAULT '',
-                cta_label TEXT DEFAULT '',
                 all_locations BOOLEAN NOT NULL DEFAULT FALSE,
                 is_active BOOLEAN NOT NULL DEFAULT TRUE,
                 display_order INTEGER NOT NULL DEFAULT 0,
@@ -258,22 +246,6 @@ def init_db():
                 ad_id INTEGER NOT NULL REFERENCES ads(id) ON DELETE CASCADE,
                 location_id INTEGER NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
                 PRIMARY KEY (ad_id, location_id)
-            );
-
-            CREATE TABLE IF NOT EXISTS greeting_quotes (
-                id SERIAL PRIMARY KEY,
-                quote_text TEXT NOT NULL,
-                text_style TEXT NOT NULL DEFAULT '#FDE68A',
-                all_locations BOOLEAN NOT NULL DEFAULT TRUE,
-                is_active BOOLEAN NOT NULL DEFAULT TRUE,
-                display_order INTEGER NOT NULL DEFAULT 0,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            );
-
-            CREATE TABLE IF NOT EXISTS greeting_quote_locations (
-                quote_id INTEGER NOT NULL REFERENCES greeting_quotes(id) ON DELETE CASCADE,
-                location_id INTEGER NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
-                PRIMARY KEY (quote_id, location_id)
             );
 
             CREATE TABLE IF NOT EXISTS notifications (
@@ -365,10 +337,6 @@ def init_db():
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS image_data BYTEA;",
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS image_mime TEXT;",
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS image_version INTEGER NOT NULL DEFAULT 1;",
-            "ALTER TABLE ads ADD COLUMN IF NOT EXISTS redirect_store_id INTEGER REFERENCES stores(id) ON DELETE SET NULL;",
-            "ALTER TABLE ads ADD COLUMN IF NOT EXISTS promo_headline TEXT DEFAULT '';",
-            "ALTER TABLE ads ADD COLUMN IF NOT EXISTS promo_subtext TEXT DEFAULT '';",
-            "ALTER TABLE ads ADD COLUMN IF NOT EXISTS cta_label TEXT DEFAULT '';",
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS all_locations BOOLEAN NOT NULL DEFAULT FALSE;",
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;",
             "ALTER TABLE ads ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();",
@@ -395,9 +363,21 @@ def init_db():
             "ALTER TABLE orders DROP COLUMN IF EXISTS confirm_token;",
             "ALTER TABLE orders DROP COLUMN IF EXISTS items_json;",
             "ALTER TABLE otp_codes DROP COLUMN IF EXISTS otp;",
+            # Drop reverted hero/quote columns added earlier on 2026-12-31
+            "ALTER TABLE ads DROP COLUMN IF EXISTS redirect_store_id;",
+            "ALTER TABLE ads DROP COLUMN IF EXISTS promo_headline;",
+            "ALTER TABLE ads DROP COLUMN IF EXISTS promo_subtext;",
+            "ALTER TABLE ads DROP COLUMN IF EXISTS cta_label;",
         ]
         for stmt in obsolete_columns:
             cur.execute(stmt)
+
+        # Drop reverted hero/quote tables, index, and settings keys if present
+        cur.execute("DROP TABLE IF EXISTS greeting_quote_locations;")
+        cur.execute("DROP TABLE IF EXISTS greeting_quotes;")
+        cur.execute("DROP INDEX IF EXISTS idx_greeting_quotes_active;")
+        cur.execute("DROP TABLE IF EXISTS site_media;")
+        cur.execute("DELETE FROM site_settings WHERE key IN ('hero_bg_style', 'hero_bg_image_url');")
 
         _drop_not_null_if_exists(cur, "orders", "store_id")
         _drop_not_null_if_exists(cur, "ads", "image_url")
@@ -419,7 +399,6 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_inv_store ON store_inventory (store_id);
             CREATE INDEX IF NOT EXISTS idx_blood_req_active ON blood_requests (is_active, expires_at);
             CREATE INDEX IF NOT EXISTS idx_notifications_active ON notifications (is_active, location_id, created_at DESC);
-            CREATE INDEX IF NOT EXISTS idx_greeting_quotes_active ON greeting_quotes (is_active, display_order ASC, id DESC);
             CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(TRIM(email)));
             CREATE UNIQUE INDEX IF NOT EXISTS idx_users_mobile_unique ON users (mobile);
             CREATE INDEX IF NOT EXISTS idx_email_otps_email_purpose_created ON email_otps (LOWER(email), purpose, created_at DESC);
@@ -463,8 +442,6 @@ def init_db():
         default_settings = {
             "brand_name": BRAND_NAME,
             "brand_logo_url": "",
-            "hero_bg_style": "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)",
-            "hero_bg_image_url": "",
             "support_email": "ullurmartrmd@gmail.com",
             "support_mobile": "9876543210",
             "show_support_mobile": "true",
@@ -585,19 +562,6 @@ def init_db():
                     """,
                     (en, ta, phone, icon, all_loc, order),
                 )
-
-        # ------------------------------------------
-        # 9. SEED DEFAULT GREETING QUOTE (IF EMPTY)
-        # ------------------------------------------
-        cur.execute("SELECT COUNT(*) AS c FROM greeting_quotes;")
-        if cur.fetchone()["c"] == 0:
-            cur.execute(
-                """
-                INSERT INTO greeting_quotes (quote_text, text_style, all_locations, is_active, display_order)
-                VALUES (%s, %s, TRUE, TRUE, 0);
-                """,
-                ("Don't Wait, Order Your Food! 🍔", "#FDE68A"),
-            )
 
         conn.commit()
     finally:
