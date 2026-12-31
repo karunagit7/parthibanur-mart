@@ -69,6 +69,14 @@ def init_db():
                 value TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS site_media (
+                key TEXT PRIMARY KEY,
+                image_data BYTEA,
+                image_mime TEXT,
+                image_version INTEGER NOT NULL DEFAULT 1,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+
             CREATE TABLE IF NOT EXISTS locations (
                 id SERIAL PRIMARY KEY,
                 name_en TEXT NOT NULL,
@@ -456,6 +464,7 @@ def init_db():
             "brand_name": BRAND_NAME,
             "brand_logo_url": "",
             "hero_bg_style": "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)",
+            "hero_bg_image_url": "",
             "support_email": "ullurmartrmd@gmail.com",
             "support_mobile": "9876543210",
             "show_support_mobile": "true",

@@ -80,6 +80,7 @@ EDITABLE_SETTINGS_KEYS = {
     "brand_name",
     "brand_logo_url",
     "hero_bg_style",
+    "hero_bg_image_url",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -677,6 +678,51 @@ def _clean_color_or_gradient(raw: Optional[str], default: str = "#FDE68A", label
     raise HTTPException(status_code=400, detail=f"{label} must be a hex color (e.g. #FDE68A), rgb/rgba, or linear-gradient(...).")
 
 
+MAX_HERO_BG_BYTES = 500 * 1024
+
+
+def _decode_media_with_gif(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
+    raw_input = (image_base64 or "").strip()
+    mime = (image_mime or "").strip().lower()
+    if raw_input.startswith("data:") and ";base64," in raw_input:
+        header, b64_part = raw_input.split(";base64,", 1)
+        mime = header[5:].split(";", 1)[0].strip().lower()
+    else:
+        b64_part = raw_input
+
+    allowed = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    if mime not in allowed:
+        raise HTTPException(status_code=400, detail=f"{label}: only JPEG, PNG, WebP, or GIF images are allowed.")
+    if len(b64_part) > int(max_bytes * 1.45) + 1000:
+        raise HTTPException(status_code=400, detail=f"{label} is too large (max {max_bytes // 1024} KB).")
+    try:
+        img_bytes = base64.b64decode(b64_part, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail=f"{label}: invalid image data.")
+    if not img_bytes or len(img_bytes) > max_bytes:
+        raise HTTPException(status_code=400, detail=f"{label} must be under {max_bytes // 1024} KB.")
+
+    valid_sig = (
+        (mime == "image/jpeg" and img_bytes.startswith(b"\xff\xd8\xff"))
+        or (mime == "image/png" and img_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (mime == "image/webp" and len(img_bytes) >= 12 and img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP")
+        or (mime == "image/gif" and img_bytes.startswith((b"GIF87a", b"GIF89a")))
+    )
+    if not valid_sig:
+        raise HTTPException(status_code=400, detail=f"{label}: file does not match a valid JPEG, PNG, WebP, or GIF image.")
+    return img_bytes, mime
+
+
+def _resolve_hero_bg_info(cur, settings: Dict[str, str]):
+    cur.execute(
+        "SELECT (image_data IS NOT NULL) AS has_image, image_version FROM site_media WHERE key = 'hero_bg' LIMIT 1;"
+    )
+    row = cur.fetchone()
+    if row and row["has_image"]:
+        return f"/api/public/media/hero_bg?v={row['image_version'] or 1}", True
+    return (settings.get("hero_bg_image_url") or "").strip(), False
+
+
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
     raw_input = (image_base64 or "").strip()
     mime = (image_mime or "").strip().lower()
@@ -721,12 +767,13 @@ def _brand_name(settings: Dict[str, str]) -> str:
     return (settings.get("brand_name") or BRAND_NAME).strip() or BRAND_NAME
 
 
-def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
+def _public_settings(settings: Dict[str, str], hero_bg_image_url: str = "") -> Dict[str, str]:
     show_mob = str(settings.get("show_support_mobile", "true")).lower() == "true"
     return {
         "brand_name": _brand_name(settings),
         "brand_logo_url": settings.get("brand_logo_url", ""),
         "hero_bg_style": settings.get("hero_bg_style", DEFAULT_HERO_BG_STYLE) or DEFAULT_HERO_BG_STYLE,
+        "hero_bg_image_url": hero_bg_image_url,
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -1233,6 +1280,7 @@ def page_customer_home(request: Request):
         brand = _brand_name(settings)
         logo_url = (settings.get("brand_logo_url") or "").strip()
         hero_bg_style = (settings.get("hero_bg_style") or DEFAULT_HERO_BG_STYLE).strip()
+        hero_bg_image_url, _ = _resolve_hero_bg_info(cur, settings)
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -1243,6 +1291,7 @@ def page_customer_home(request: Request):
                 "brand_name": brand,
                 "brand_logo_url": logo_url,
                 "hero_bg_style": hero_bg_style,
+                "hero_bg_image_url": hero_bg_image_url,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
@@ -1300,6 +1349,32 @@ def public_category_image(cat_id: int, request: Request):
 @app.get("/api/public/products/{prod_id}/image")
 def public_product_image(prod_id: int, request: Request):
     return _serve_blob("master_products", prod_id, request)
+
+
+@app.get("/api/public/media/{media_key}")
+def public_site_media(media_key: str, request: Request):
+    if media_key not in ("hero_bg",):
+        raise HTTPException(status_code=404, detail="Media not found.")
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT image_data, image_mime FROM site_media WHERE key = %s;", (media_key,))
+        row = cur.fetchone()
+        if not row or not row["image_data"]:
+            raise HTTPException(status_code=404, detail="Image not found.")
+        cache_hdr = (
+            "public, max-age=31536000, immutable"
+            if request.query_params.get("v")
+            else "public, max-age=3600"
+        )
+        return Response(
+            content=bytes(row["image_data"]),
+            media_type=row["image_mime"] or "image/jpeg",
+            headers={"Cache-Control": cache_hdr},
+        )
+    finally:
+        cur.close()
+        conn.close()
 
 
 # ==========================================
@@ -1517,8 +1592,9 @@ def public_bootstrap(
             r["city_display"] = (r["hospital_city_text"] or r["location_name"] or "").strip()
             blood_requests.append(r)
 
+        hero_bg_image_url, _ = _resolve_hero_bg_info(cur, settings)
         return {
-            "settings": _public_settings(settings),
+            "settings": _public_settings(settings, hero_bg_image_url=hero_bg_image_url),
             "locations": locations,
             "current_location": current_loc,
             "total_stores_in_city": total_stores_in_city,
@@ -3686,6 +3762,10 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
                 value = _clean_brand_logo(v)
             elif k == "hero_bg_style":
                 value = _clean_color_or_gradient(v, DEFAULT_HERO_BG_STYLE, "Hero fallback background")
+            elif k == "hero_bg_image_url":
+                value = _clean_optional_url(v)
+                if value:
+                    cur.execute("DELETE FROM site_media WHERE key = 'hero_bg';")
             else:
                 value = str(v).strip()
             cur.execute(
@@ -3697,6 +3777,94 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
             )
         conn.commit()
         return {"message": "Settings updated."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+class HeroBgMediaIn(BaseModel):
+    image_base64: Optional[str] = None
+    image_mime: Optional[str] = None
+    image_url: Optional[str] = ""
+
+
+@app.get("/api/admin/hero-bg")
+def admin_get_hero_bg(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        settings = _get_settings(cur)
+        url, is_uploaded = _resolve_hero_bg_info(cur, settings)
+        return {"image_url": url, "is_uploaded": is_uploaded}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/admin/hero-bg")
+def admin_set_hero_bg(payload: HeroBgMediaIn, _: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if payload.image_base64:
+            img_bytes, img_mime = _decode_media_with_gif(
+                payload.image_base64, payload.image_mime, MAX_HERO_BG_BYTES, "Hero background image"
+            )
+            cur.execute(
+                """
+                INSERT INTO site_media (key, image_data, image_mime, image_version, updated_at)
+                VALUES ('hero_bg', %s, %s, 1, NOW())
+                ON CONFLICT (key) DO UPDATE
+                SET image_data = EXCLUDED.image_data,
+                    image_mime = EXCLUDED.image_mime,
+                    image_version = site_media.image_version + 1,
+                    updated_at = NOW();
+                """,
+                (img_bytes, img_mime),
+            )
+            cur.execute(
+                """
+                INSERT INTO site_settings (key, value) VALUES ('hero_bg_image_url', '')
+                ON CONFLICT (key) DO UPDATE SET value = '';
+                """
+            )
+            conn.commit()
+            settings = _get_settings(cur)
+            url, is_uploaded = _resolve_hero_bg_info(cur, settings)
+            return {"message": "Hero background image uploaded.", "image_url": url, "is_uploaded": is_uploaded}
+
+        clean_url = _clean_optional_url(payload.image_url)
+        if not clean_url:
+            raise HTTPException(status_code=400, detail="Attach an image file or enter a valid image URL.")
+        cur.execute("DELETE FROM site_media WHERE key = 'hero_bg';")
+        cur.execute(
+            """
+            INSERT INTO site_settings (key, value) VALUES ('hero_bg_image_url', %s)
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+            """,
+            (clean_url,),
+        )
+        conn.commit()
+        return {"message": "Hero background image URL saved.", "image_url": clean_url, "is_uploaded": False}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/api/admin/hero-bg")
+def admin_clear_hero_bg(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM site_media WHERE key = 'hero_bg';")
+        cur.execute(
+            """
+            INSERT INTO site_settings (key, value) VALUES ('hero_bg_image_url', '')
+            ON CONFLICT (key) DO UPDATE SET value = '';
+            """
+        )
+        conn.commit()
+        return {"message": "Hero background image cleared. Showing color/gradient instead.", "image_url": "", "is_uploaded": False}
     finally:
         cur.close()
         conn.close()
@@ -5069,6 +5237,7 @@ def page_city(city_slug: str, request: Request):
         brand = _brand_name(settings)
         logo_url = (settings.get("brand_logo_url") or "").strip()
         hero_bg_style = (settings.get("hero_bg_style") or DEFAULT_HERO_BG_STYLE).strip()
+        hero_bg_image_url, _ = _resolve_hero_bg_info(cur, settings)
         resp = templates.TemplateResponse(
             request=request,
             name="index.html",
@@ -5076,6 +5245,7 @@ def page_city(city_slug: str, request: Request):
                 "brand_name": brand,
                 "brand_logo_url": logo_url,
                 "hero_bg_style": hero_bg_style,
+                "hero_bg_image_url": hero_bg_image_url,
                 "initial_slug": loc["slug"],
                 "page_title": f"{brand} — {loc['name_en']}",
                 "is_root_route": False,

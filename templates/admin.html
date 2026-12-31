@@ -562,8 +562,23 @@
               </div>
             </div>
             <div class="form-group">
-              <label for="setHeroBgStyle">Hero Fallback Background (Color or Linear Gradient, shown when no ads are active)</label>
+              <label for="setHeroBgStyle">Hero Wave Background Color / Gradient (used when no Header Background Image is set)</label>
               <input type="text" id="setHeroBgStyle" placeholder="linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)" />
+            </div>
+            <div class="form-group">
+              <label for="setHeroBgFile">Hero Wave Background Image (Optional — replaces color/gradient above)</label>
+              <input type="text" id="setHeroBgUrl" placeholder="Image URL (https://...)" />
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:7px;">
+                <input type="file" id="setHeroBgFile" accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1; min-width:200px;" />
+                <button type="button" class="btn btn-primary" id="saveHeroBgBtn">Save Image</button>
+                <button type="button" class="btn btn-outline" id="clearHeroBgBtn">Clear Image</button>
+              </div>
+              <small style="display:block; color:var(--muted); margin-top:4px;">Supports JPG, PNG, WebP, or GIF under 500 KB (GIF animation preserved). When empty, the color/gradient above is shown behind the wave header.</small>
+              <div id="heroBgPreviewWrap" class="hidden" style="margin-top:8px; position:relative; max-width:340px; height:86px; border-radius:12px; overflow:hidden; border:1px solid var(--border);">
+                <img id="heroBgPreviewImg" alt="Header background preview" style="width:100%; height:100%; object-fit:cover; display:block;" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.18)); pointer-events:none;"></div>
+                <span style="position:absolute; left:10px; top:10px; color:#fff; font-weight:800; font-size:12px; text-shadow:0 1px 3px rgba(0,0,0,0.5);">Header Preview</span>
+              </div>
             </div>
             <div class="form-group">
               <label for="setCartCaption">Customer Cart Running Caption</label>
@@ -1204,6 +1219,7 @@
       document.getElementById("setCancelMins").value = s.cancel_window_minutes || "7";
       document.getElementById("setAddonMins").value = s.addon_window_minutes || "10";
       document.getElementById("setHeroBgStyle").value = s.hero_bg_style || "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)";
+      await loadHeroBgAdminState();
       document.getElementById("setCartCaption").value = s.customer_cart_caption || "";
       document.getElementById("setOwnerCaption").value = s.shopkeeper_caption || "";
       document.getElementById("setSupportText").value = s.admin_support_text || "";
@@ -2265,7 +2281,7 @@
                 </div>
               </div>`;
           }).join("")
-        : `<div class="empty">No ads yet. Home hero uses its fallback gradient until you upload one.</div>`;
+        : `<div class="empty">No ads yet. Ad banner slider stays hidden until you upload one.</div>`;
     }
 
     document.getElementById("adminAdList").addEventListener("click", async (e) => {
@@ -2693,6 +2709,107 @@
     // ==========================================
     let pendingBrandLogoData = "";
     let savedBrandLogoData = "";
+    let pendingHeroBgData = "";
+    let pendingHeroBgMime = "";
+    let heroBgCleared = false;
+
+    function _renderHeroBgPreview(src) {
+      const wrap = document.getElementById("heroBgPreviewWrap");
+      const img = document.getElementById("heroBgPreviewImg");
+      if (src) {
+        img.src = src;
+        wrap.classList.remove("hidden");
+      } else {
+        img.removeAttribute("src");
+        wrap.classList.add("hidden");
+      }
+    }
+
+    async function loadHeroBgAdminState() {
+      try {
+        const res = await apiFetch("/api/admin/hero-bg");
+        if (!res.ok) return;
+        const data = await res.json();
+        pendingHeroBgData = "";
+        pendingHeroBgMime = "";
+        heroBgCleared = false;
+        document.getElementById("setHeroBgFile").value = "";
+        document.getElementById("setHeroBgUrl").value = data.is_uploaded ? "" : (data.image_url || "");
+        _renderHeroBgPreview(data.image_url || "");
+      } catch (_) {}
+    }
+
+    document.getElementById("setHeroBgFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      pendingHeroBgData = "";
+      pendingHeroBgMime = "";
+      const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!supportedTypes.includes(file.type) || file.size > 500 * 1024) {
+        e.target.value = "";
+        return uiAlert("Choose a JPEG, PNG, WebP, or GIF image under 500 KB.", "warning");
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") return uiAlert("Could not read the selected image.", "error");
+        pendingHeroBgData = reader.result;
+        pendingHeroBgMime = file.type;
+        heroBgCleared = false;
+        _renderHeroBgPreview(reader.result);
+      };
+      reader.onerror = () => uiAlert("Could not read the selected image.", "error");
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("setHeroBgUrl").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      if (val) {
+        pendingHeroBgData = "";
+        pendingHeroBgMime = "";
+        heroBgCleared = false;
+        _renderHeroBgPreview(val);
+      } else if (!pendingHeroBgData) {
+        _renderHeroBgPreview("");
+      }
+    });
+
+    document.getElementById("saveHeroBgBtn").addEventListener("click", async () => {
+      const urlVal = document.getElementById("setHeroBgUrl").value.trim();
+      if (!pendingHeroBgData && !urlVal) {
+        return uiAlert("Attach an image file or paste an image URL first.", "warning");
+      }
+      const btn = document.getElementById("saveHeroBgBtn");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/hero-bg", {
+          method: "POST",
+          body: JSON.stringify(
+            pendingHeroBgData
+              ? { image_base64: pendingHeroBgData, image_mime: pendingHeroBgMime }
+              : { image_url: urlVal }
+          ),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(data.detail || "Could not save header background image.", "error");
+        await loadHeroBgAdminState();
+        uiAlert(data.message || "Header background image saved!", "success");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("clearHeroBgBtn").addEventListener("click", async () => {
+      const res = await apiFetch("/api/admin/hero-bg", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Could not clear header background image.", "error");
+      pendingHeroBgData = "";
+      pendingHeroBgMime = "";
+      heroBgCleared = true;
+      document.getElementById("setHeroBgFile").value = "";
+      document.getElementById("setHeroBgUrl").value = "";
+      _renderHeroBgPreview("");
+      uiAlert(data.message || "Header image cleared. Showing color/gradient instead.", "success");
+    });
 
     document.getElementById("setBrandLogoFile").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2728,6 +2845,24 @@
 
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (pendingHeroBgData) {
+        const bgRes = await apiFetch("/api/admin/hero-bg", {
+          method: "POST",
+          body: JSON.stringify({ image_base64: pendingHeroBgData, image_mime: pendingHeroBgMime }),
+        });
+        const bgData = await bgRes.json().catch(() => ({}));
+        if (!bgRes.ok) return uiAlert(bgData.detail || "Could not save header background image.", "error");
+      } else {
+        const urlVal = document.getElementById("setHeroBgUrl").value.trim();
+        if (urlVal) {
+          const bgRes = await apiFetch("/api/admin/hero-bg", {
+            method: "POST",
+            body: JSON.stringify({ image_url: urlVal }),
+          });
+          const bgData = await bgRes.json().catch(() => ({}));
+          if (!bgRes.ok) return uiAlert(bgData.detail || "Could not save header background URL.", "error");
+        }
+      }
       const res = await apiFetch("/api/admin/settings", {
         method: "PUT",
         body: JSON.stringify({
