@@ -328,6 +328,30 @@
               <input type="url" id="adImg" placeholder="https://..." />
             </div>
 
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="adRedirectStore">Tap Banner Redirect Store (Optional)</label>
+                <select id="adRedirectStore">
+                  <option value="">— None (no click redirect) —</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="adCtaLabel">Overlay CTA Button Label (Optional)</label>
+                <input type="text" id="adCtaLabel" maxlength="32" placeholder="e.g. Order Now" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="adPromoHeadline">Overlay Headline (Optional — leave blank if image already has text)</label>
+                <input type="text" id="adPromoHeadline" maxlength="80" placeholder="e.g. Burgers with 10% Discount!" />
+              </div>
+              <div class="form-group">
+                <label for="adPromoSubtext">Overlay Subtitle (Optional)</label>
+                <input type="text" id="adPromoSubtext" maxlength="140" placeholder="e.g. Enjoy delicious food at lower prices." />
+              </div>
+            </div>
+
             <button type="submit" id="btnPublishAd" class="btn btn-primary">Publish Ad Banner</button>
           </form>
         </div>
@@ -335,6 +359,56 @@
         <div class="card">
           <h2>Manage Ad Banners (Hide & Delete)</h2>
           <div id="adminAdList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Hero Greeting Quotes (Live Above Categories)</h2>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Shows beneath <b>Hi {customer_name} 👋</b> inside the storefront hero. Use <code>{customer_name}</code> to insert the customer's first name (or "Guest").
+          </p>
+          <form id="addQuoteForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="quoteText">Quote Text *</label>
+                <input type="text" id="quoteText" maxlength="180" required placeholder="e.g. Don't Wait, Order Your Food! 🍔" />
+              </div>
+              <div class="form-group">
+                <label for="quoteOrder">Display Order (0 = Top)</label>
+                <input type="number" id="quoteOrder" value="0" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Show This Quote In Cities *</label>
+              <div class="check-grid" id="quoteCityChecks"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="quoteStyle">Text Color or CSS Linear Gradient</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="color" id="quoteColorPicker" value="#FDE68A" style="width:44px; height:38px; padding:2px; border:1px solid var(--border); border-radius:8px; cursor:pointer;" aria-label="Pick quote color" />
+                <input type="text" id="quoteStyle" value="#FDE68A" style="flex:1; min-width:220px;" placeholder="#FDE68A or linear-gradient(90deg, #FDE68A, #FDBA74)" />
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">
+                <button type="button" class="btn btn-outline" data-quote-preset="#FDE68A">Warm Gold</button>
+                <button type="button" class="btn btn-outline" data-quote-preset="#FFFFFF">Pure White</button>
+                <button type="button" class="btn btn-outline" data-quote-preset="linear-gradient(90deg, #FDE68A, #FDBA74)">Sunrise Grad</button>
+                <button type="button" class="btn btn-outline" data-quote-preset="linear-gradient(90deg, #FFFFFF, #FDE68A)">Cream Gold Grad</button>
+                <button type="button" class="btn btn-outline" data-quote-preset="linear-gradient(90deg, #FCA5A5, #FDE68A)">Coral Gold Grad</button>
+              </div>
+              <div style="margin-top:8px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, #3B0714, #7F1D1D); color:#fff;">
+                <div style="font-size:12px; opacity:0.9;">Hi Guest 👋</div>
+                <div id="quoteLivePreview" style="font-size:14.5px; font-weight:800; margin-top:2px; color:#FDE68A;">“Don't Wait, Order Your Food! 🍔”</div>
+              </div>
+            </div>
+
+            <button type="submit" id="btnPublishQuote" class="btn btn-primary">Publish Quote</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Manage Greeting Quotes</h2>
+          <div id="adminQuoteList"></div>
         </div>
       </div>
 
@@ -486,6 +560,10 @@
                 <label for="setAddonMins">Add Missing Items Window (Minutes)</label>
                 <input type="number" id="setAddonMins" min="1" max="60" required />
               </div>
+            </div>
+            <div class="form-group">
+              <label for="setHeroBgStyle">Hero Fallback Background (Color or Linear Gradient, shown when no ads are active)</label>
+              <input type="text" id="setHeroBgStyle" placeholder="linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)" />
             </div>
             <div class="form-group">
               <label for="setCartCaption">Customer Cart Running Caption</label>
@@ -656,9 +734,73 @@
           <label>Show In Cities *</label>
           <div class="check-grid" id="editAdCityChecks"></div>
         </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editAdRedirectStore">Tap Banner Redirect Store</label>
+            <select id="editAdRedirectStore">
+              <option value="">— None (no click redirect) —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editAdCtaLabel">Overlay CTA Button Label</label>
+            <input type="text" id="editAdCtaLabel" maxlength="32" />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editAdPromoHeadline">Overlay Headline (Optional)</label>
+            <input type="text" id="editAdPromoHeadline" maxlength="80" />
+          </div>
+          <div class="form-group">
+            <label for="editAdPromoSubtext">Overlay Subtitle (Optional)</label>
+            <input type="text" id="editAdPromoSubtext" maxlength="140" />
+          </div>
+        </div>
         <div class="modal-btns">
           <button type="button" class="btn btn-outline" data-close-modal="modalEditAd">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Ad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT GREETING QUOTE ==================== -->
+  <div id="modalEditQuote" class="modal-backdrop">
+    <div class="modal">
+      <h3>Edit Greeting Quote</h3>
+      <form id="editQuoteForm">
+        <input type="hidden" id="editQuoteId" />
+        <div class="form-group">
+          <label for="editQuoteText">Quote Text *</label>
+          <input type="text" id="editQuoteText" maxlength="180" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editQuoteOrder">Display Order</label>
+            <input type="number" id="editQuoteOrder" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="editQuoteActive">Status</label>
+            <select id="editQuoteActive">
+              <option value="true">Active</option>
+              <option value="false">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editQuoteStyle">Color or CSS Linear Gradient</label>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="color" id="editQuoteColorPicker" value="#FDE68A" style="width:44px; height:38px; padding:2px; border:1px solid var(--border); border-radius:8px; cursor:pointer;" aria-label="Pick quote color" />
+            <input type="text" id="editQuoteStyle" style="flex:1; min-width:200px;" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Show In Cities *</label>
+          <div class="check-grid" id="editQuoteCityChecks"></div>
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn btn-outline" data-close-modal="modalEditQuote">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Quote</button>
         </div>
       </form>
     </div>
@@ -905,6 +1047,8 @@
     let allStores = [];
     let allProducts = [];
     let allAds = [];
+    let allQuotes = [];
+    let allStoresForAds = [];
     let allEmergency = [];
     let selectedStoreCityId = "all";
     let prodPhotoFilter = "all";
@@ -1059,6 +1203,7 @@
       document.getElementById("setSliderSec").value = s.ad_slider_interval_sec || "6";
       document.getElementById("setCancelMins").value = s.cancel_window_minutes || "7";
       document.getElementById("setAddonMins").value = s.addon_window_minutes || "10";
+      document.getElementById("setHeroBgStyle").value = s.hero_bg_style || "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)";
       document.getElementById("setCartCaption").value = s.customer_cart_caption || "";
       document.getElementById("setOwnerCaption").value = s.shopkeeper_caption || "";
       document.getElementById("setSupportText").value = s.admin_support_text || "";
@@ -1081,7 +1226,7 @@
       if (tab === "locations") loadLocations();
       if (tab === "categories") loadCategories();
       if (tab === "catalog") { loadCategories().then(loadMasterProducts); }
-      if (tab === "ads") { loadLocations().then(loadAds); }
+      if (tab === "ads") { loadLocations().then(() => Promise.all([loadAdRedirectStores(), loadAds(), loadQuotes()])); }
       if (tab === "emergency") { loadLocations().then(() => { loadEmergencyNumbers(); loadBlood(); }); }
       if (tab === "notifications") { loadLocations().then(loadNotifications); }
     }
@@ -1108,6 +1253,9 @@
       document.getElementById("notificationScope").innerHTML = scopeHtml;
 
       renderAdCityCheckboxes("adCityChecks", "adCity", true, []);
+      if (document.getElementById("quoteCityChecks")) {
+        renderAdCityCheckboxes("quoteCityChecks", "quoteCity", true, []);
+      }
     }
 
     function renderAdCityCheckboxes(containerId, prefix, allChecked, selectedIds) {
@@ -2048,6 +2196,7 @@
       const btn = document.getElementById("btnPublishAd");
       btn.disabled = true;
       try {
+        const redirectVal = document.getElementById("adRedirectStore").value;
         const res = await apiFetch("/api/admin/ads", {
           method: "POST",
           body: JSON.stringify({
@@ -2056,6 +2205,10 @@
             image_url: pendingAdImg ? "" : imageUrl,
             image_base64: pendingAdImg ? pendingAdImg.dataUrl : null,
             image_mime: pendingAdImg ? pendingAdImg.mime : null,
+            redirect_store_id: redirectVal ? Number(redirectVal) : null,
+            promo_headline: document.getElementById("adPromoHeadline").value.trim(),
+            promo_subtext: document.getElementById("adPromoSubtext").value.trim(),
+            cta_label: document.getElementById("adCtaLabel").value.trim(),
             is_active: true,
             ...target,
           }),
@@ -2070,6 +2223,17 @@
       } finally { btn.disabled = false; }
     });
 
+    async function loadAdRedirectStores() {
+      const res = await apiFetch("/api/admin/stores");
+      if (!res.ok) return;
+      const data = await res.json();
+      allStoresForAds = (data.stores || []).filter(s => s.status === "approved" && !s.is_hidden);
+      const opts = `<option value="">— None (no click redirect) —</option>` +
+        allStoresForAds.map(s => `<option value="${s.id}">${escapeHtml(s.store_name)}${s.location_name ? ` (${escapeHtml(s.location_name)})` : ""}</option>`).join("");
+      document.getElementById("adRedirectStore").innerHTML = opts;
+      document.getElementById("editAdRedirectStore").innerHTML = opts;
+    }
+
     async function loadAds() {
       const res = await apiFetch("/api/admin/ads");
       const data = await res.json();
@@ -2080,6 +2244,8 @@
             const tags = a.all_locations
               ? `<span class="badge badge-green">All Cities</span>`
               : (a.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
+            const redir = a.redirect_store_name ? ` · Redirects → <b>${escapeHtml(a.redirect_store_name)}</b>` : "";
+            const promo = a.promo_headline ? `<div style="font-size:11.5px; color:var(--text); margin:2px 0;">Overlay: ${escapeHtml(a.promo_headline)}</div>` : "";
             return `
               <div class="row-card row-flex" style="align-items:center;">
                 <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -2087,18 +2253,19 @@
                   <div>
                     <strong>${escapeHtml(a.title || 'Ad Banner')}</strong>
                     <span class="badge ${a.is_active ? 'badge-green' : 'badge-gray'}" style="margin-left:5px;">${a.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
-                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order}</div>
+                    <div style="font-size:12px; color:var(--muted); margin:3px 0;">Order: ${a.display_order}${redir}</div>
+                    ${promo}
                     <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags}</div>
                   </div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit Cities</button>
+                  <button type="button" class="btn btn-blue" data-ad-edit="${a.id}">Edit</button>
                   <button type="button" class="btn btn-outline" data-ad-toggle="${a.id}">${a.is_active ? 'Hide' : 'Show'}</button>
                   <button type="button" class="btn btn-danger" data-ad-delete="${a.id}">Delete</button>
                 </div>
               </div>`;
           }).join("")
-        : `<div class="empty">No ads yet. Home Ad Slider stays hidden until you upload one.</div>`;
+        : `<div class="empty">No ads yet. Home hero uses its fallback gradient until you upload one.</div>`;
     }
 
     document.getElementById("adminAdList").addEventListener("click", async (e) => {
@@ -2112,6 +2279,10 @@
         document.getElementById("editAdTitle").value = a.title || "";
         document.getElementById("editAdOrder").value = a.display_order || 0;
         document.getElementById("editAdActive").value = a.is_active ? "true" : "false";
+        document.getElementById("editAdRedirectStore").value = a.redirect_store_id ? String(a.redirect_store_id) : "";
+        document.getElementById("editAdPromoHeadline").value = a.promo_headline || "";
+        document.getElementById("editAdPromoSubtext").value = a.promo_subtext || "";
+        document.getElementById("editAdCtaLabel").value = a.cta_label || "";
         renderAdCityCheckboxes("editAdCityChecks", "editAdCity", a.all_locations, a.location_ids);
         openModal("modalEditAd");
       } else if (togBtn) {
@@ -2132,16 +2303,171 @@
       const target = readAdCities("editAdCityChecks");
       if (!target.all_locations && !target.location_ids.length) return uiAlert("Select at least one city or All Cities.", "warning");
       const id = document.getElementById("editAdId").value;
+      const redirectVal = document.getElementById("editAdRedirectStore").value;
       const res = await apiFetch(`/api/admin/ads/${id}`, {
         method: "PUT",
         body: JSON.stringify({
           title: document.getElementById("editAdTitle").value,
           display_order: parseInt(document.getElementById("editAdOrder").value || "0"),
           is_active: document.getElementById("editAdActive").value === "true",
+          redirect_store_id: redirectVal ? Number(redirectVal) : null,
+          clear_redirect_store: !redirectVal,
+          promo_headline: document.getElementById("editAdPromoHeadline").value.trim(),
+          promo_subtext: document.getElementById("editAdPromoSubtext").value.trim(),
+          cta_label: document.getElementById("editAdCtaLabel").value.trim(),
           ...target,
         }),
       });
       if (res.ok) { closeModal("modalEditAd"); loadAds(); }
+    });
+
+    // --- Hero Greeting Quotes ---
+    function updateQuotePreview() {
+      const text = (document.getElementById("quoteText").value || "Don't Wait, Order Your Food! 🍔").trim().replace(/\{customer_name\}/gi, "Guest");
+      const styleVal = (document.getElementById("quoteStyle").value || "#FDE68A").trim();
+      const pv = document.getElementById("quoteLivePreview");
+      pv.textContent = (text.startsWith("“") && text.endsWith("”")) ? text : `“${text}”`;
+      if (styleVal.toLowerCase().startsWith("linear-gradient(")) {
+        pv.style.backgroundImage = styleVal;
+        pv.style.webkitBackgroundClip = "text";
+        pv.style.backgroundClip = "text";
+        pv.style.color = "transparent";
+      } else {
+        pv.style.backgroundImage = "";
+        pv.style.webkitBackgroundClip = "";
+        pv.style.backgroundClip = "";
+        pv.style.color = styleVal || "#FDE68A";
+      }
+    }
+
+    document.getElementById("quoteText").addEventListener("input", updateQuotePreview);
+    document.getElementById("quoteStyle").addEventListener("input", updateQuotePreview);
+    document.getElementById("quoteColorPicker").addEventListener("input", (e) => {
+      document.getElementById("quoteStyle").value = e.target.value;
+      updateQuotePreview();
+    });
+    document.getElementById("editQuoteColorPicker").addEventListener("input", (e) => {
+      document.getElementById("editQuoteStyle").value = e.target.value;
+    });
+    document.querySelectorAll("[data-quote-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.quotePreset;
+        document.getElementById("quoteStyle").value = val;
+        if (val.startsWith("#") && val.length === 7) document.getElementById("quoteColorPicker").value = val;
+        updateQuotePreview();
+      });
+    });
+
+    document.getElementById("addQuoteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const target = readAdCities("quoteCityChecks");
+      if (!target.all_locations && !target.location_ids.length) {
+        return uiAlert("Pick at least one city or check 'All Cities'.", "warning");
+      }
+      const btn = document.getElementById("btnPublishQuote");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/quotes", {
+          method: "POST",
+          body: JSON.stringify({
+            quote_text: document.getElementById("quoteText").value.trim(),
+            text_style: document.getElementById("quoteStyle").value.trim() || "#FDE68A",
+            display_order: parseInt(document.getElementById("quoteOrder").value || "0"),
+            is_active: true,
+            ...target,
+          }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(d.detail || "Could not publish quote.", "error");
+        e.target.reset();
+        document.getElementById("quoteStyle").value = "#FDE68A";
+        document.getElementById("quoteColorPicker").value = "#FDE68A";
+        renderAdCityCheckboxes("quoteCityChecks", "quoteCity", true, []);
+        updateQuotePreview();
+        await loadQuotes();
+        uiAlert("Greeting quote published live!", "success");
+      } finally { btn.disabled = false; }
+    });
+
+    async function loadQuotes() {
+      const res = await apiFetch("/api/admin/quotes");
+      const data = await res.json();
+      allQuotes = data.quotes || [];
+      const locNameMap = new Map(allLocations.map(l => [l.id, l.name_en]));
+      document.getElementById("adminQuoteList").innerHTML = allQuotes.length
+        ? allQuotes.map(q => {
+            const tags = q.all_locations
+              ? `<span class="badge badge-green">All Cities</span>`
+              : (q.location_ids || []).map(id => `<span class="badge badge-blue">${escapeHtml(locNameMap.get(id) || "City")}</span>`).join(" ");
+            return `
+              <div class="row-card row-flex" style="align-items:center;">
+                <div style="min-width:0;">
+                  <div style="font-size:14px; font-weight:800;">“${escapeHtml(q.quote_text)}”</div>
+                  <div style="font-size:11.5px; color:var(--muted); margin:4px 0;">
+                    <span class="badge ${q.is_active ? 'badge-green' : 'badge-gray'}">${q.is_active ? 'ACTIVE' : 'HIDDEN'}</span>
+                    · Order: ${q.display_order} · Style: <code>${escapeHtml(q.text_style)}</code>
+                  </div>
+                  <div style="display:flex; gap:4px; flex-wrap:wrap;">${tags}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-blue" data-quote-edit="${q.id}">Edit</button>
+                  <button type="button" class="btn btn-outline" data-quote-toggle="${q.id}">${q.is_active ? 'Hide' : 'Show'}</button>
+                  <button type="button" class="btn btn-danger" data-quote-delete="${q.id}">Delete</button>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty">No greeting quotes yet.</div>`;
+    }
+
+    document.getElementById("adminQuoteList").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-quote-edit]");
+      const togBtn = e.target.closest("[data-quote-toggle]");
+      const delBtn = e.target.closest("[data-quote-delete]");
+      if (editBtn) {
+        const q = allQuotes.find(x => x.id === Number(editBtn.dataset.quoteEdit));
+        if (!q) return;
+        document.getElementById("editQuoteId").value = q.id;
+        document.getElementById("editQuoteText").value = q.quote_text || "";
+        document.getElementById("editQuoteOrder").value = q.display_order || 0;
+        document.getElementById("editQuoteActive").value = q.is_active ? "true" : "false";
+        document.getElementById("editQuoteStyle").value = q.text_style || "#FDE68A";
+        if ((q.text_style || "").startsWith("#") && q.text_style.length === 7) {
+          document.getElementById("editQuoteColorPicker").value = q.text_style;
+        }
+        renderAdCityCheckboxes("editQuoteCityChecks", "editQuoteCity", q.all_locations, q.location_ids);
+        openModal("modalEditQuote");
+      } else if (togBtn) {
+        const q = allQuotes.find(x => x.id === Number(togBtn.dataset.quoteToggle));
+        if (!q) return;
+        await apiFetch(`/api/admin/quotes/${q.id}`, { method: "PUT", body: JSON.stringify({ is_active: !q.is_active }) });
+        loadQuotes();
+      } else if (delBtn) {
+        const ok = await uiConfirm("Delete this greeting quote?", "Delete Quote", "Yes, Delete");
+        if (!ok) return;
+        await apiFetch(`/api/admin/quotes/${delBtn.dataset.quoteDelete}`, { method: "DELETE" });
+        loadQuotes();
+      }
+    });
+
+    document.getElementById("editQuoteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const target = readAdCities("editQuoteCityChecks");
+      if (!target.all_locations && !target.location_ids.length) return uiAlert("Select at least one city or All Cities.", "warning");
+      const id = document.getElementById("editQuoteId").value;
+      const res = await apiFetch(`/api/admin/quotes/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          quote_text: document.getElementById("editQuoteText").value.trim(),
+          text_style: document.getElementById("editQuoteStyle").value.trim() || "#FDE68A",
+          display_order: parseInt(document.getElementById("editQuoteOrder").value || "0"),
+          is_active: document.getElementById("editQuoteActive").value === "true",
+          ...target,
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Could not update quote.", "error");
+      closeModal("modalEditQuote");
+      loadQuotes();
     });
 
     // ==========================================
@@ -2416,6 +2742,7 @@
           ad_slider_interval_sec: document.getElementById("setSliderSec").value,
           cancel_window_minutes: document.getElementById("setCancelMins").value,
           addon_window_minutes: document.getElementById("setAddonMins").value,
+          hero_bg_style: document.getElementById("setHeroBgStyle").value.trim(),
           customer_cart_caption: document.getElementById("setCartCaption").value,
           shopkeeper_caption: document.getElementById("setOwnerCaption").value,
           admin_support_text: document.getElementById("setSupportText").value,

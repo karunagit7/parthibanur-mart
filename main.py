@@ -79,6 +79,7 @@ VALID_BLOOD_GROUPS = {"O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
     "brand_logo_url",
+    "hero_bg_style",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -92,6 +93,8 @@ EDITABLE_SETTINGS_KEYS = {
     "shopkeeper_caption",
     "admin_support_text",
 }
+
+DEFAULT_HERO_BG_STYLE = "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)"
 
 # Lightweight in-memory rate limiter (pruned automatically)
 _rate_buckets: Dict[str, deque] = defaultdict(deque)
@@ -644,6 +647,36 @@ def _clean_brand_logo(raw: Optional[str]) -> str:
     return value
 
 
+def _clean_color_or_gradient(raw: Optional[str], default: str = "#FDE68A", label: str = "Color / gradient") -> str:
+    value = (raw or "").strip()
+    if not value:
+        return default
+    if len(value) > 240:
+        raise HTTPException(status_code=400, detail=f"{label} is too long.")
+    if re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value):
+        return value
+    if re.fullmatch(r"rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)", value, re.I):
+        return value
+    lower = value.lower()
+    if lower.startswith("linear-gradient(") and value.endswith(")"):
+        if any(bad in lower for bad in ("url(", "expression(", "javascript:", ";", "{", "}", "<", ">", '"', "'", "\\")):
+            raise HTTPException(status_code=400, detail=f"{label} contains unsupported syntax.")
+        if not re.fullmatch(r"[a-zA-Z0-9\s,#%.()\-+]+", value):
+            raise HTTPException(status_code=400, detail=f"{label} must be a valid hex color, rgb/rgba, or CSS linear-gradient.")
+        depth = 0
+        for ch in value:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth < 0:
+                    raise HTTPException(status_code=400, detail=f"{label} has invalid parentheses.")
+        if depth != 0:
+            raise HTTPException(status_code=400, detail=f"{label} has invalid parentheses.")
+        return value
+    raise HTTPException(status_code=400, detail=f"{label} must be a hex color (e.g. #FDE68A), rgb/rgba, or linear-gradient(...).")
+
+
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
     raw_input = (image_base64 or "").strip()
     mime = (image_mime or "").strip().lower()
@@ -693,6 +726,7 @@ def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     return {
         "brand_name": _brand_name(settings),
         "brand_logo_url": settings.get("brand_logo_url", ""),
+        "hero_bg_style": settings.get("hero_bg_style", DEFAULT_HERO_BG_STYLE) or DEFAULT_HERO_BG_STYLE,
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -1198,6 +1232,7 @@ def page_customer_home(request: Request):
         settings = _get_settings(cur)
         brand = _brand_name(settings)
         logo_url = (settings.get("brand_logo_url") or "").strip()
+        hero_bg_style = (settings.get("hero_bg_style") or DEFAULT_HERO_BG_STYLE).strip()
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -1207,6 +1242,7 @@ def page_customer_home(request: Request):
             context={
                 "brand_name": brand,
                 "brand_logo_url": logo_url,
+                "hero_bg_style": hero_bg_style,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
@@ -1289,6 +1325,30 @@ def _public_notifications(cur, location_id: int):
     return notifications
 
 
+def _public_quotes(cur, location_id: int):
+    cur.execute(
+        """
+        SELECT DISTINCT q.id, q.quote_text, q.text_style, q.display_order
+        FROM greeting_quotes q
+        LEFT JOIN greeting_quote_locations ql ON ql.quote_id = q.id
+        WHERE q.is_active = TRUE
+          AND (q.all_locations = TRUE OR ql.location_id = %s)
+        ORDER BY q.display_order ASC, q.id DESC
+        LIMIT 10;
+        """,
+        (location_id,),
+    )
+    return [
+        {
+            "id": r["id"],
+            "quote_text": r["quote_text"],
+            "text_style": r["text_style"] or "#FDE68A",
+            "display_order": r["display_order"],
+        }
+        for r in cur.fetchall()
+    ]
+
+
 @app.get("/api/public/bootstrap")
 def public_bootstrap(
     request: Request,
@@ -1338,6 +1398,7 @@ def public_bootstrap(
         ads = []
         emergency_numbers = []
         notifications = []
+        greeting_quotes = []
 
         if current_loc:
             cid = current_loc["id"]
@@ -1386,19 +1447,41 @@ def public_bootstrap(
                 """
                 SELECT DISTINCT a.id, a.title, a.image_url,
                        (a.image_data IS NOT NULL) AS has_image, a.image_version,
-                       a.display_order
+                       a.display_order,
+                       COALESCE(a.promo_headline, '') AS promo_headline,
+                       COALESCE(a.promo_subtext, '') AS promo_subtext,
+                       COALESCE(a.cta_label, '') AS cta_label,
+                       rs.id AS redirect_store_id,
+                       COALESCE(rs.is_open, FALSE) AS redirect_store_open
                 FROM ads a
                 LEFT JOIN ad_locations al ON al.ad_id = a.id
+                LEFT JOIN stores rs
+                    ON rs.id = a.redirect_store_id
+                   AND rs.location_id = %s
+                   AND rs.status = 'approved'
+                   AND rs.is_hidden = FALSE
                 WHERE a.is_active = TRUE
                   AND (a.all_locations = TRUE OR al.location_id = %s)
                 ORDER BY a.display_order ASC, a.id DESC;
                 """,
-                (cid,),
+                (cid, cid),
             )
             for a in cur.fetchall():
                 img = _img_ver_url("ads", a["id"], a["image_version"]) if a["has_image"] else (a["image_url"] or "")
                 if img:
-                    ads.append({"id": a["id"], "title": a["title"] or "", "image_url": img, "display_order": a["display_order"]})
+                    ads.append(
+                        {
+                            "id": a["id"],
+                            "title": a["title"] or "",
+                            "image_url": img,
+                            "display_order": a["display_order"],
+                            "redirect_store_id": a["redirect_store_id"],
+                            "redirect_store_open": bool(a["redirect_store_open"]),
+                            "promo_headline": a["promo_headline"] or "",
+                            "promo_subtext": a["promo_subtext"] or "",
+                            "cta_label": a["cta_label"] or "",
+                        }
+                    )
 
             # Emergency Numbers (All Towns + selected city)
             cur.execute(
@@ -1414,6 +1497,7 @@ def public_bootstrap(
             emergency_numbers = cur.fetchall()
 
             notifications = _public_notifications(cur, cid)
+            greeting_quotes = _public_quotes(cur, cid)
 
         # Active blood requests remain available across the SOS view.
         cur.execute(
@@ -1443,6 +1527,8 @@ def public_bootstrap(
             "emergency_numbers": emergency_numbers,
             "blood_requests": blood_requests,
             "notifications": notifications,
+            "greeting_quotes": greeting_quotes,
+            "greeting_quote": greeting_quotes[0] if greeting_quotes else None,
         }
     finally:
         cur.close()
@@ -1462,6 +1548,28 @@ def public_notifications(response: Response, location_id: int = Query(..., gt=0)
         if not cur.fetchone():
             raise HTTPException(status_code=404, detail="Location not found.")
         return {"notifications": _public_notifications(cur, location_id)}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/api/public/quotes")
+def public_quotes(response: Response, location_id: int = Query(..., gt=0)):
+    response.headers["Cache-Control"] = "no-store"
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT id FROM locations WHERE id = %s AND is_active = TRUE;",
+            (location_id,),
+        )
+        if not cur.fetchone():
+            raise HTTPException(status_code=404, detail="Location not found.")
+        quotes = _public_quotes(cur, location_id)
+        return {
+            "greeting_quotes": quotes,
+            "greeting_quote": quotes[0] if quotes else None,
+        }
     finally:
         cur.close()
         conn.close()
@@ -3574,7 +3682,12 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         for k, v in payload.items():
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
-            value = _clean_brand_logo(v) if k == "brand_logo_url" else str(v).strip()
+            if k == "brand_logo_url":
+                value = _clean_brand_logo(v)
+            elif k == "hero_bg_style":
+                value = _clean_color_or_gradient(v, DEFAULT_HERO_BG_STYLE, "Hero fallback background")
+            else:
+                value = str(v).strip()
             cur.execute(
                 """
                 INSERT INTO site_settings (key, value) VALUES (%s, %s)
@@ -4173,6 +4286,10 @@ class AdIn(BaseModel):
     image_url: Optional[str] = ""
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
+    redirect_store_id: Optional[int] = None
+    promo_headline: Optional[str] = ""
+    promo_subtext: Optional[str] = ""
+    cta_label: Optional[str] = ""
     display_order: int = 0
     is_active: bool = True
     all_locations: bool = False
@@ -4181,6 +4298,11 @@ class AdIn(BaseModel):
 
 class AdUpdateIn(BaseModel):
     title: Optional[str] = None
+    redirect_store_id: Optional[int] = None
+    clear_redirect_store: Optional[bool] = False
+    promo_headline: Optional[str] = None
+    promo_subtext: Optional[str] = None
+    cta_label: Optional[str] = None
     display_order: Optional[int] = None
     is_active: Optional[bool] = None
     all_locations: Optional[bool] = None
@@ -4194,10 +4316,15 @@ def admin_list_ads(_: bool = Depends(require_admin)):
     try:
         cur.execute(
             """
-            SELECT id, title, image_url, (image_data IS NOT NULL) AS has_image,
-                   image_version, all_locations, is_active, display_order
-            FROM ads
-            ORDER BY display_order ASC, id DESC;
+            SELECT a.id, a.title, a.image_url, (a.image_data IS NOT NULL) AS has_image,
+                   a.image_version, a.redirect_store_id, s.store_name AS redirect_store_name,
+                   COALESCE(a.promo_headline, '') AS promo_headline,
+                   COALESCE(a.promo_subtext, '') AS promo_subtext,
+                   COALESCE(a.cta_label, '') AS cta_label,
+                   a.all_locations, a.is_active, a.display_order
+            FROM ads a
+            LEFT JOIN stores s ON s.id = a.redirect_store_id
+            ORDER BY a.display_order ASC, a.id DESC;
             """
         )
         ads = cur.fetchall()
@@ -4216,6 +4343,11 @@ def admin_list_ads(_: bool = Depends(require_admin)):
                     "id": a["id"],
                     "title": a["title"] or "",
                     "image_url": img,
+                    "redirect_store_id": a["redirect_store_id"],
+                    "redirect_store_name": a["redirect_store_name"] or "",
+                    "promo_headline": a["promo_headline"] or "",
+                    "promo_subtext": a["promo_subtext"] or "",
+                    "cta_label": a["cta_label"] or "",
                     "all_locations": a["all_locations"],
                     "location_ids": loc_map.get(a["id"], []),
                     "is_active": a["is_active"],
@@ -4245,16 +4377,31 @@ def admin_add_ad(payload: AdIn, _: bool = Depends(require_admin)):
     conn = get_db()
     cur = conn.cursor()
     try:
+        redirect_id = None
+        if payload.redirect_store_id:
+            cur.execute("SELECT id FROM stores WHERE id = %s;", (payload.redirect_store_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=400, detail="Selected redirect store was not found.")
+            redirect_id = payload.redirect_store_id
+
         cur.execute(
             """
-            INSERT INTO ads (title, image_url, image_data, image_mime, all_locations, is_active, display_order)
-            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id;
+            INSERT INTO ads (
+                title, image_url, image_data, image_mime,
+                redirect_store_id, promo_headline, promo_subtext, cta_label,
+                all_locations, is_active, display_order
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id;
             """,
             (
                 (payload.title or "").strip(),
                 image_url,
                 img_bytes,
                 img_mime,
+                redirect_id,
+                (payload.promo_headline or "").strip()[:80],
+                (payload.promo_subtext or "").strip()[:140],
+                (payload.cta_label or "").strip()[:32],
                 payload.all_locations,
                 payload.is_active,
                 payload.display_order,
@@ -4279,19 +4426,47 @@ def admin_update_ad(ad_id: int, payload: AdUpdateIn, _: bool = Depends(require_a
     conn = get_db()
     cur = conn.cursor()
     try:
-        cur.execute("SELECT id, title, display_order, is_active, all_locations FROM ads WHERE id = %s;", (ad_id,))
+        cur.execute(
+            """
+            SELECT id, title, redirect_store_id,
+                   COALESCE(promo_headline, '') AS promo_headline,
+                   COALESCE(promo_subtext, '') AS promo_subtext,
+                   COALESCE(cta_label, '') AS cta_label,
+                   display_order, is_active, all_locations
+            FROM ads WHERE id = %s;
+            """,
+            (ad_id,),
+        )
         ad = cur.fetchone()
         if not ad:
             raise HTTPException(status_code=404, detail="Ad not found.")
 
+        new_redirect = ad["redirect_store_id"]
+        if payload.clear_redirect_store:
+            new_redirect = None
+        elif payload.redirect_store_id is not None:
+            if payload.redirect_store_id <= 0:
+                new_redirect = None
+            else:
+                cur.execute("SELECT id FROM stores WHERE id = %s;", (payload.redirect_store_id,))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=400, detail="Selected redirect store was not found.")
+                new_redirect = payload.redirect_store_id
+
         new_all = payload.all_locations if payload.all_locations is not None else ad["all_locations"]
         cur.execute(
             """
-            UPDATE ads SET title=%s, display_order=%s, is_active=%s, all_locations=%s
+            UPDATE ads
+            SET title=%s, redirect_store_id=%s, promo_headline=%s, promo_subtext=%s, cta_label=%s,
+                display_order=%s, is_active=%s, all_locations=%s
             WHERE id=%s;
             """,
             (
                 payload.title.strip() if payload.title is not None else ad["title"],
+                new_redirect,
+                payload.promo_headline.strip()[:80] if payload.promo_headline is not None else ad["promo_headline"],
+                payload.promo_subtext.strip()[:140] if payload.promo_subtext is not None else ad["promo_subtext"],
+                payload.cta_label.strip()[:32] if payload.cta_label is not None else ad["cta_label"],
                 payload.display_order if payload.display_order is not None else ad["display_order"],
                 payload.is_active if payload.is_active is not None else ad["is_active"],
                 new_all,
@@ -4324,6 +4499,167 @@ def admin_delete_ad(ad_id: int, _: bool = Depends(require_admin)):
         cur.execute("DELETE FROM ads WHERE id = %s;", (ad_id,))
         conn.commit()
         return {"message": "Ad deleted."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+# --- Admin: Hero Greeting Quotes (Multi-City + Color/Gradient) ---
+class GreetingQuoteIn(BaseModel):
+    quote_text: str
+    text_style: Optional[str] = "#FDE68A"
+    all_locations: bool = True
+    location_ids: List[int] = []
+    is_active: bool = True
+    display_order: int = 0
+
+
+class GreetingQuoteUpdateIn(BaseModel):
+    quote_text: Optional[str] = None
+    text_style: Optional[str] = None
+    all_locations: Optional[bool] = None
+    location_ids: Optional[List[int]] = None
+    is_active: Optional[bool] = None
+    display_order: Optional[int] = None
+
+
+@app.get("/api/admin/quotes")
+def admin_list_quotes(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT id, quote_text, text_style, all_locations, is_active, display_order, created_at
+            FROM greeting_quotes
+            ORDER BY display_order ASC, id DESC;
+            """
+        )
+        quotes = cur.fetchall()
+        q_ids = [q["id"] for q in quotes]
+        loc_map: Dict[int, List[int]] = defaultdict(list)
+        if q_ids:
+            cur.execute("SELECT quote_id, location_id FROM greeting_quote_locations WHERE quote_id = ANY(%s);", (q_ids,))
+            for r in cur.fetchall():
+                loc_map[r["quote_id"]].append(r["location_id"])
+        return {
+            "quotes": [
+                {
+                    "id": q["id"],
+                    "quote_text": q["quote_text"],
+                    "text_style": q["text_style"] or "#FDE68A",
+                    "all_locations": bool(q["all_locations"]),
+                    "location_ids": loc_map.get(q["id"], []),
+                    "is_active": bool(q["is_active"]),
+                    "display_order": q["display_order"],
+                }
+                for q in quotes
+            ]
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/admin/quotes")
+def admin_add_quote(payload: GreetingQuoteIn, _: bool = Depends(require_admin)):
+    text = (payload.quote_text or "").strip()
+    if not text or len(text) > 180:
+        raise HTTPException(status_code=400, detail="Enter a quote up to 180 characters.")
+    if not payload.all_locations and not payload.location_ids:
+        raise HTTPException(status_code=400, detail="Select at least one city or check 'All Cities'.")
+    text_style = _clean_color_or_gradient(payload.text_style, "#FDE68A", "Quote color / gradient")
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            INSERT INTO greeting_quotes (quote_text, text_style, all_locations, is_active, display_order)
+            VALUES (%s, %s, %s, %s, %s) RETURNING id;
+            """,
+            (text, text_style, payload.all_locations, payload.is_active, payload.display_order),
+        )
+        quote_id = cur.fetchone()["id"]
+        if not payload.all_locations:
+            for lid in set(payload.location_ids):
+                cur.execute(
+                    "INSERT INTO greeting_quote_locations (quote_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                    (quote_id, lid),
+                )
+        conn.commit()
+        return {"message": "Greeting quote published.", "id": quote_id}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.put("/api/admin/quotes/{quote_id}")
+def admin_update_quote(quote_id: int, payload: GreetingQuoteUpdateIn, _: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT id, quote_text, text_style, all_locations, is_active, display_order FROM greeting_quotes WHERE id = %s;",
+            (quote_id,),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Quote not found.")
+
+        new_text = row["quote_text"]
+        if payload.quote_text is not None:
+            new_text = payload.quote_text.strip()
+            if not new_text or len(new_text) > 180:
+                raise HTTPException(status_code=400, detail="Enter a quote up to 180 characters.")
+
+        new_style = (
+            _clean_color_or_gradient(payload.text_style, "#FDE68A", "Quote color / gradient")
+            if payload.text_style is not None
+            else row["text_style"]
+        )
+        new_all = payload.all_locations if payload.all_locations is not None else row["all_locations"]
+        cur.execute(
+            """
+            UPDATE greeting_quotes
+            SET quote_text=%s, text_style=%s, all_locations=%s, is_active=%s, display_order=%s
+            WHERE id=%s;
+            """,
+            (
+                new_text,
+                new_style,
+                new_all,
+                payload.is_active if payload.is_active is not None else row["is_active"],
+                payload.display_order if payload.display_order is not None else row["display_order"],
+                quote_id,
+            ),
+        )
+        if payload.location_ids is not None or payload.all_locations is not None:
+            cur.execute("DELETE FROM greeting_quote_locations WHERE quote_id = %s;", (quote_id,))
+            if not new_all:
+                ids_to_set = payload.location_ids or []
+                if not ids_to_set:
+                    raise HTTPException(status_code=400, detail="Select at least one city or check 'All Cities'.")
+                for lid in set(ids_to_set):
+                    cur.execute(
+                        "INSERT INTO greeting_quote_locations (quote_id, location_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                        (quote_id, lid),
+                    )
+        conn.commit()
+        return {"message": "Greeting quote updated."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/api/admin/quotes/{quote_id}")
+def admin_delete_quote(quote_id: int, _: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM greeting_quotes WHERE id = %s;", (quote_id,))
+        conn.commit()
+        return {"message": "Greeting quote deleted."}
     finally:
         cur.close()
         conn.close()
@@ -4731,11 +5067,15 @@ def page_city(city_slug: str, request: Request):
             )
         settings = _get_settings(cur)
         brand = _brand_name(settings)
+        logo_url = (settings.get("brand_logo_url") or "").strip()
+        hero_bg_style = (settings.get("hero_bg_style") or DEFAULT_HERO_BG_STYLE).strip()
         resp = templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "brand_name": brand,
+                "brand_logo_url": logo_url,
+                "hero_bg_style": hero_bg_style,
                 "initial_slug": loc["slug"],
                 "page_title": f"{brand} — {loc['name_en']}",
                 "is_root_route": False,
