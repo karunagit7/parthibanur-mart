@@ -1351,7 +1351,7 @@ body:not(.is-home-view) .hero-wave {
   height: 40px;
   flex: 0 0 40px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.30);
   background: rgba(0, 0, 0, 0.28);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -1360,10 +1360,16 @@ body:not(.is-home-view) .hero-wave {
   overflow: hidden;
 }
 
+.hero-bike-badge:has(#brandLogo:not(.hidden)) {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
 .brand-logo {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
   opacity: 1;
   -webkit-mask-image: none;
@@ -1811,25 +1817,26 @@ nav.bottom-nav {
 }
 
 .notification-toast {
-  position: absolute;
-  z-index: 80;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(190px, calc(100vw - 28px));
-  padding: 6px 10px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 7px 12px;
   border: 1px solid #E7D59D;
   border-radius: 12px;
   background: #FFF9E8;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
   color: #173F2B;
   text-align: left;
-  transform: none;
   cursor: pointer;
 }
 
 .notification-toast-label,
 .notification-toast-title {
-  display: block;
+  display: inline-block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1837,14 +1844,17 @@ nav.bottom-nav {
 
 .notification-toast-label {
   color: #8A641D;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 800;
+  flex: 0 0 auto;
 }
 
 .notification-toast-title {
-  margin-top: 2px;
-  font-size: 11px;
+  margin-top: 0;
+  font-size: 12px;
   font-weight: 800;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .category-store-search-toggle {
