@@ -442,6 +442,10 @@ def init_db():
         default_settings = {
             "brand_name": BRAND_NAME,
             "brand_logo_url": "",
+            "header_quote_text": "Don't Wait, Order Your Food! 🍔",
+            "header_quote_color": "#7C0A28",
+            "header_bg_style": "linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)",
+            "header_bg_image_url": "",
             "support_email": "ullurmartrmd@gmail.com",
             "support_mobile": "9876543210",
             "show_support_mobile": "true",

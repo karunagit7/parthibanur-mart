@@ -79,6 +79,10 @@ VALID_BLOOD_GROUPS = {"O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"}
 EDITABLE_SETTINGS_KEYS = {
     "brand_name",
     "brand_logo_url",
+    "header_quote_text",
+    "header_quote_color",
+    "header_bg_style",
+    "header_bg_image_url",
     "support_email",
     "support_mobile",
     "show_support_mobile",
@@ -92,6 +96,11 @@ EDITABLE_SETTINGS_KEYS = {
     "shopkeeper_caption",
     "admin_support_text",
 }
+
+DEFAULT_HEADER_BG_STYLE = "linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)"
+DEFAULT_HEADER_QUOTE_TEXT = "Don't Wait, Order Your Food! 🍔"
+DEFAULT_HEADER_QUOTE_COLOR = "#7C0A28"
+MAX_HEADER_BG_BYTES = 500 * 1024
 
 # Lightweight in-memory rate limiter (pruned automatically)
 _rate_buckets: Dict[str, deque] = defaultdict(deque)
@@ -644,6 +653,43 @@ def _clean_brand_logo(raw: Optional[str]) -> str:
     return value
 
 
+def _clean_color_or_gradient(raw: Optional[str], default: str, label: str = "Color / gradient") -> str:
+    value = (raw or "").strip()
+    if not value:
+        return default
+    if len(value) > 240:
+        raise HTTPException(status_code=400, detail=f"{label} is too long.")
+    if re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value):
+        return value
+    if re.fullmatch(r"rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)", value, re.I):
+        return value
+    lower = value.lower()
+    if lower.startswith("linear-gradient(") and value.endswith(")"):
+        if any(bad in lower for bad in ("url(", "expression(", "javascript:", ";", "{", "}", "<", ">", '"', "'", "\\")):
+            raise HTTPException(status_code=400, detail=f"{label} contains unsupported syntax.")
+        if not re.fullmatch(r"[a-zA-Z0-9\s,#%.()\-+]+", value):
+            raise HTTPException(status_code=400, detail=f"{label} must be a valid hex color, rgb/rgba, or CSS linear-gradient.")
+        depth = 0
+        for ch in value:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth < 0:
+                    raise HTTPException(status_code=400, detail=f"{label} has invalid parentheses.")
+        if depth != 0:
+            raise HTTPException(status_code=400, detail=f"{label} has invalid parentheses.")
+        return value
+    raise HTTPException(status_code=400, detail=f"{label} must be a hex color (e.g. #FFF1DB), rgb/rgba, or linear-gradient(...).")
+
+
+def _resolve_header_bg_url(settings: Dict[str, str]) -> str:
+    if (settings.get("header_bg_image_data") or "").strip():
+        ver = (settings.get("header_bg_image_ver") or "1").strip()
+        return f"/api/public/header-bg/image?v={urllib.parse.quote(ver)}"
+    return (settings.get("header_bg_image_url") or "").strip()
+
+
 def _decode_image(image_base64: str, image_mime: Optional[str], max_bytes: int, label: str):
     raw_input = (image_base64 or "").strip()
     mime = (image_mime or "").strip().lower()
@@ -693,6 +739,10 @@ def _public_settings(settings: Dict[str, str]) -> Dict[str, str]:
     return {
         "brand_name": _brand_name(settings),
         "brand_logo_url": settings.get("brand_logo_url", ""),
+        "header_quote_text": settings.get("header_quote_text", DEFAULT_HEADER_QUOTE_TEXT),
+        "header_quote_color": settings.get("header_quote_color", DEFAULT_HEADER_QUOTE_COLOR) or DEFAULT_HEADER_QUOTE_COLOR,
+        "header_bg_style": settings.get("header_bg_style", DEFAULT_HEADER_BG_STYLE) or DEFAULT_HEADER_BG_STYLE,
+        "header_bg_image_url": _resolve_header_bg_url(settings),
         "support_email": settings.get("support_email", ""),
         "support_mobile": settings.get("support_mobile", "") if show_mob else "",
         "show_support_mobile": "true" if show_mob else "false",
@@ -1198,6 +1248,10 @@ def page_customer_home(request: Request):
         settings = _get_settings(cur)
         brand = _brand_name(settings)
         logo_url = (settings.get("brand_logo_url") or "").strip()
+        header_bg_style = (settings.get("header_bg_style") or DEFAULT_HEADER_BG_STYLE).strip()
+        header_bg_image_url = _resolve_header_bg_url(settings)
+        header_quote_text = settings.get("header_quote_text", DEFAULT_HEADER_QUOTE_TEXT)
+        header_quote_color = (settings.get("header_quote_color") or DEFAULT_HEADER_QUOTE_COLOR).strip()
         loc = _resolve_active_location(cur, slug=cookie_slug) if cookie_slug else None
         if not loc:
             loc = _resolve_active_location(cur)
@@ -1207,6 +1261,10 @@ def page_customer_home(request: Request):
             context={
                 "brand_name": brand,
                 "brand_logo_url": logo_url,
+                "header_bg_style": header_bg_style,
+                "header_bg_image_url": header_bg_image_url,
+                "header_quote_text": header_quote_text,
+                "header_quote_color": header_quote_color,
                 "initial_slug": loc["slug"] if loc else "",
                 "page_title": f"{brand} — {loc['name_en']}" if loc else brand,
                 "is_root_route": True,
@@ -1264,6 +1322,35 @@ def public_category_image(cat_id: int, request: Request):
 @app.get("/api/public/products/{prod_id}/image")
 def public_product_image(prod_id: int, request: Request):
     return _serve_blob("master_products", prod_id, request)
+
+
+@app.get("/api/public/header-bg/image")
+def public_header_bg_image(request: Request):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT key, value FROM site_settings WHERE key IN ('header_bg_image_data', 'header_bg_image_mime');")
+        rows = {r["key"]: r["value"] for r in cur.fetchall()}
+        b64_data = (rows.get("header_bg_image_data") or "").strip()
+        if not b64_data:
+            raise HTTPException(status_code=404, detail="Header background image not found.")
+        try:
+            img_bytes = base64.b64decode(b64_data, validate=True)
+        except (ValueError, binascii.Error):
+            raise HTTPException(status_code=404, detail="Header background image is invalid.")
+        cache_hdr = (
+            "public, max-age=31536000, immutable"
+            if request.query_params.get("v")
+            else "public, max-age=3600"
+        )
+        return Response(
+            content=img_bytes,
+            media_type=(rows.get("header_bg_image_mime") or "image/jpeg").strip(),
+            headers={"Cache-Control": cache_hdr},
+        )
+    finally:
+        cur.close()
+        conn.close()
 
 
 # ==========================================
@@ -3574,7 +3661,20 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
         for k, v in payload.items():
             if k not in EDITABLE_SETTINGS_KEYS:
                 continue
-            value = _clean_brand_logo(v) if k == "brand_logo_url" else str(v).strip()
+            if k == "brand_logo_url":
+                value = _clean_brand_logo(v)
+            elif k == "header_quote_text":
+                value = str(v).strip()[:180]
+            elif k == "header_quote_color":
+                value = _clean_color_or_gradient(v, DEFAULT_HEADER_QUOTE_COLOR, "Quote color / gradient")
+            elif k == "header_bg_style":
+                value = _clean_color_or_gradient(v, DEFAULT_HEADER_BG_STYLE, "Header background")
+            elif k == "header_bg_image_url":
+                value = _clean_optional_url(v)
+                if value:
+                    cur.execute("DELETE FROM site_settings WHERE key IN ('header_bg_image_data', 'header_bg_image_mime', 'header_bg_image_ver');")
+            else:
+                value = str(v).strip()
             cur.execute(
                 """
                 INSERT INTO site_settings (key, value) VALUES (%s, %s)
@@ -3584,6 +3684,105 @@ def admin_update_settings(payload: Dict[str, str], _: bool = Depends(require_adm
             )
         conn.commit()
         return {"message": "Settings updated."}
+    finally:
+        cur.close()
+        conn.close()
+
+
+class HeaderBgIn(BaseModel):
+    image_base64: Optional[str] = None
+    image_mime: Optional[str] = None
+    image_url: Optional[str] = ""
+
+
+@app.get("/api/admin/header-bg")
+def admin_get_header_bg(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        settings = _get_settings(cur)
+        is_uploaded = bool((settings.get("header_bg_image_data") or "").strip())
+        return {
+            "image_url": _resolve_header_bg_url(settings),
+            "is_uploaded": is_uploaded,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.post("/api/admin/header-bg")
+def admin_save_header_bg(payload: HeaderBgIn, _: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        if payload.image_base64:
+            raw = payload.image_base64.strip()
+            mime = (payload.image_mime or "").strip().lower()
+            if raw.startswith("data:") and ";base64," in raw:
+                header, b64_part = raw.split(";base64,", 1)
+                mime = header[5:].split(";", 1)[0].strip().lower()
+            else:
+                b64_part = raw
+            if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                raise HTTPException(status_code=400, detail="Header background must be a JPEG, PNG, WebP, or GIF image.")
+            if len(b64_part) > int(MAX_HEADER_BG_BYTES * 1.45) + 1000:
+                raise HTTPException(status_code=400, detail="Header background image must be under 500 KB.")
+            try:
+                img_bytes = base64.b64decode(b64_part, validate=True)
+            except (ValueError, binascii.Error):
+                raise HTTPException(status_code=400, detail="Header background image data is invalid.")
+            if not img_bytes or len(img_bytes) > MAX_HEADER_BG_BYTES:
+                raise HTTPException(status_code=400, detail="Header background image must be under 500 KB.")
+            sigs = {
+                "image/jpeg": img_bytes.startswith(b"\xff\xd8\xff"),
+                "image/png": img_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
+                "image/webp": len(img_bytes) >= 12 and img_bytes[:4] == b"RIFF" and img_bytes[8:12] == b"WEBP",
+                "image/gif": img_bytes.startswith((b"GIF87a", b"GIF89a")),
+            }
+            if not sigs[mime]:
+                raise HTTPException(status_code=400, detail="Header background data does not match its image format.")
+            ver = str(int(time.time()))
+            clean_b64 = base64.b64encode(img_bytes).decode("ascii")
+            for k, v in (
+                ("header_bg_image_data", clean_b64),
+                ("header_bg_image_mime", mime),
+                ("header_bg_image_ver", ver),
+                ("header_bg_image_url", ""),
+            ):
+                cur.execute(
+                    "INSERT INTO site_settings (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;",
+                    (k, v),
+                )
+            conn.commit()
+            return {"message": "Header background image saved.", "image_url": f"/api/public/header-bg/image?v={ver}", "is_uploaded": True}
+
+        clean_url = _clean_optional_url(payload.image_url)
+        if not clean_url:
+            raise HTTPException(status_code=400, detail="Attach an image file or enter a valid image URL.")
+        cur.execute("DELETE FROM site_settings WHERE key IN ('header_bg_image_data', 'header_bg_image_mime', 'header_bg_image_ver');")
+        cur.execute(
+            "INSERT INTO site_settings (key, value) VALUES ('header_bg_image_url', %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;",
+            (clean_url,),
+        )
+        conn.commit()
+        return {"message": "Header background image URL saved.", "image_url": clean_url, "is_uploaded": False}
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.delete("/api/admin/header-bg")
+def admin_clear_header_bg(_: bool = Depends(require_admin)):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM site_settings WHERE key IN ('header_bg_image_data', 'header_bg_image_mime', 'header_bg_image_ver');")
+        cur.execute(
+            "INSERT INTO site_settings (key, value) VALUES ('header_bg_image_url', '') ON CONFLICT (key) DO UPDATE SET value = '';"
+        )
+        conn.commit()
+        return {"message": "Header background image cleared. Showing color/gradient instead.", "image_url": "", "is_uploaded": False}
     finally:
         cur.close()
         conn.close()
@@ -4731,11 +4930,21 @@ def page_city(city_slug: str, request: Request):
             )
         settings = _get_settings(cur)
         brand = _brand_name(settings)
+        logo_url = (settings.get("brand_logo_url") or "").strip()
+        header_bg_style = (settings.get("header_bg_style") or DEFAULT_HEADER_BG_STYLE).strip()
+        header_bg_image_url = _resolve_header_bg_url(settings)
+        header_quote_text = settings.get("header_quote_text", DEFAULT_HEADER_QUOTE_TEXT)
+        header_quote_color = (settings.get("header_quote_color") or DEFAULT_HEADER_QUOTE_COLOR).strip()
         resp = templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "brand_name": brand,
+                "brand_logo_url": logo_url,
+                "header_bg_style": header_bg_style,
+                "header_bg_image_url": header_bg_image_url,
+                "header_quote_text": header_quote_text,
+                "header_quote_color": header_quote_color,
                 "initial_slug": loc["slug"],
                 "page_title": f"{brand} — {loc['name_en']}",
                 "is_root_route": False,

@@ -488,6 +488,56 @@
               </div>
             </div>
             <div class="form-group">
+              <label for="setHeaderQuoteText">Header Greeting Quote (use <code>{customer_name}</code> for customer name)</label>
+              <input type="text" id="setHeaderQuoteText" maxlength="180" placeholder="Don't Wait, Order Your Food! 🍔" />
+            </div>
+            <div class="form-group">
+              <label for="setHeaderQuoteColor">Quote Text Color or CSS Linear Gradient</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="color" id="setHeaderQuoteColorPicker" value="#7C0A28" style="width:44px; height:38px; padding:2px; border:1px solid var(--border); border-radius:8px; cursor:pointer;" aria-label="Pick quote color" />
+                <input type="text" id="setHeaderQuoteColor" style="flex:1; min-width:200px;" placeholder="#7C0A28 or linear-gradient(90deg, #7C0A28, #DC2626)" />
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="btn btn-outline" data-hdr-quote-preset="#7C0A28">Burgundy</button>
+                <button type="button" class="btn btn-outline" data-hdr-quote-preset="#111827">Dark Ink</button>
+                <button type="button" class="btn btn-outline" data-hdr-quote-preset="#FDE68A">Warm Gold</button>
+                <button type="button" class="btn btn-outline" data-hdr-quote-preset="#FFFFFF">White</button>
+                <button type="button" class="btn btn-outline" data-hdr-quote-preset="linear-gradient(90deg, #7C0A28, #EA580C)">Berry Spice Grad</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setHeaderBgStyle">Top Header Background Color or CSS Linear Gradient</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <input type="color" id="setHeaderBgColorPicker" value="#FFF1DB" style="width:44px; height:38px; padding:2px; border:1px solid var(--border); border-radius:8px; cursor:pointer;" aria-label="Pick header background color" />
+                <input type="text" id="setHeaderBgStyle" style="flex:1; min-width:200px;" placeholder="linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)" />
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="btn btn-outline" data-hdr-bg-preset="linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)">Soft Cream (Default)</button>
+                <button type="button" class="btn btn-outline" data-hdr-bg-preset="#FFFFFF">Pure White</button>
+                <button type="button" class="btn btn-outline" data-hdr-bg-preset="linear-gradient(180deg, #ECFDF5 0%, #F7FEE7 65%, #FBF9F4 100%)">Soft Mint</button>
+                <button type="button" class="btn btn-outline" data-hdr-bg-preset="linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)">Deep Maroon</button>
+                <button type="button" class="btn btn-outline" data-hdr-bg-preset="linear-gradient(118deg, #064E3B, #047857 68%, #166534)">Forest Green</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setHeaderBgFile">Top Header Background Image (Optional — overrides color/gradient above)</label>
+              <input type="text" id="setHeaderBgUrl" placeholder="Image URL (https://...)" />
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:7px;">
+                <input type="file" id="setHeaderBgFile" accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1; min-width:200px;" />
+                <button type="button" class="btn btn-primary" id="saveHeaderBgBtn">Save Image</button>
+                <button type="button" class="btn btn-outline" id="clearHeaderBgBtn">Clear Image</button>
+              </div>
+              <small style="display:block; color:var(--muted); margin-top:4px;">JPG, PNG, WebP, or GIF under 500 KB (GIF animation preserved). Text color flips automatically for dark/image backgrounds.</small>
+              <div id="headerPreviewWrap" style="position:relative; margin-top:8px; padding:12px 14px; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%);">
+                <img id="headerPreviewBgImg" class="hidden" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;" />
+                <div id="headerPreviewScrim" class="hidden" style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.48), rgba(0,0,0,0.22)); z-index:1; pointer-events:none;"></div>
+                <div style="position:relative; z-index:2;">
+                  <div id="headerPreviewGreeting" style="font-size:13px; font-weight:600; color:#111827;">Hi Guest 👋</div>
+                  <div id="headerPreviewQuote" style="font-size:15px; font-weight:800; color:#7C0A28; margin-top:2px;">“Don't Wait, Order Your Food! 🍔”</div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
               <label for="setCartCaption">Customer Cart Running Caption</label>
               <input type="text" id="setCartCaption" />
             </div>
@@ -1059,6 +1109,15 @@
       document.getElementById("setSliderSec").value = s.ad_slider_interval_sec || "6";
       document.getElementById("setCancelMins").value = s.cancel_window_minutes || "7";
       document.getElementById("setAddonMins").value = s.addon_window_minutes || "10";
+      document.getElementById("setHeaderQuoteText").value = s.header_quote_text ?? "Don't Wait, Order Your Food! 🍔";
+      const hqColor = s.header_quote_color || "#7C0A28";
+      document.getElementById("setHeaderQuoteColor").value = hqColor;
+      if (/^#[0-9a-fA-F]{6}$/.test(hqColor)) document.getElementById("setHeaderQuoteColorPicker").value = hqColor;
+      const hbStyle = s.header_bg_style || "linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)";
+      document.getElementById("setHeaderBgStyle").value = hbStyle;
+      if (/^#[0-9a-fA-F]{6}$/.test(hbStyle)) document.getElementById("setHeaderBgColorPicker").value = hbStyle;
+      await loadHeaderBgAdminState();
+      updateHeaderAdminPreview();
       document.getElementById("setCartCaption").value = s.customer_cart_caption || "";
       document.getElementById("setOwnerCaption").value = s.shopkeeper_caption || "";
       document.getElementById("setSupportText").value = s.admin_support_text || "";
@@ -2367,6 +2426,153 @@
     // ==========================================
     let pendingBrandLogoData = "";
     let savedBrandLogoData = "";
+    let pendingHeaderBgData = "";
+    let pendingHeaderBgMime = "";
+    let currentHeaderBgUrl = "";
+
+    function _isDarkColorPreview(styleStr, hasImg) {
+      if (hasImg) return true;
+      const hexes = String(styleStr || "").match(/#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/g);
+      if (!hexes || !hexes.length) return false;
+      let sum = 0;
+      for (const h of hexes) {
+        const clean = h.slice(1);
+        const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+        sum += 0.299 * parseInt(full.slice(0, 2), 16) + 0.587 * parseInt(full.slice(2, 4), 16) + 0.114 * parseInt(full.slice(4, 6), 16);
+      }
+      return (sum / hexes.length) < 145;
+    }
+
+    function updateHeaderAdminPreview() {
+      const wrap = document.getElementById("headerPreviewWrap");
+      const bgImg = document.getElementById("headerPreviewBgImg");
+      const scrim = document.getElementById("headerPreviewScrim");
+      const greetEl = document.getElementById("headerPreviewGreeting");
+      const quoteEl = document.getElementById("headerPreviewQuote");
+      if (!wrap || !quoteEl) return;
+
+      const bgStyle = document.getElementById("setHeaderBgStyle").value.trim() || "linear-gradient(180deg, #FFF1DB 0%, #FFF8EE 60%, #FBF9F4 100%)";
+      wrap.style.background = bgStyle;
+      const imgSrc = pendingHeaderBgData || document.getElementById("setHeaderBgUrl").value.trim() || currentHeaderBgUrl;
+      const hasImg = Boolean(imgSrc);
+      if (hasImg) {
+        bgImg.src = imgSrc;
+        bgImg.classList.remove("hidden");
+        scrim.classList.remove("hidden");
+      } else {
+        bgImg.removeAttribute("src");
+        bgImg.classList.add("hidden");
+        scrim.classList.add("hidden");
+      }
+      const dark = _isDarkColorPreview(bgStyle, hasImg);
+      greetEl.style.color = dark ? "#FFFFFF" : "#111827";
+
+      const rawQ = document.getElementById("setHeaderQuoteText").value.trim();
+      const resolvedQ = rawQ.replace(/\{customer_name\}/gi, "Guest");
+      quoteEl.textContent = resolvedQ ? `“${resolvedQ}”` : "(Quote hidden)";
+      const qColor = document.getElementById("setHeaderQuoteColor").value.trim() || "#7C0A28";
+      if (qColor.toLowerCase().startsWith("linear-gradient(")) {
+        quoteEl.style.backgroundImage = qColor;
+        quoteEl.style.webkitBackgroundClip = "text";
+        quoteEl.style.backgroundClip = "text";
+        quoteEl.style.color = "transparent";
+      } else {
+        quoteEl.style.backgroundImage = "";
+        quoteEl.style.webkitBackgroundClip = "";
+        quoteEl.style.backgroundClip = "";
+        quoteEl.style.color = qColor;
+      }
+    }
+
+    async function loadHeaderBgAdminState() {
+      try {
+        const res = await apiFetch("/api/admin/header-bg");
+        if (!res.ok) return;
+        const data = await res.json();
+        pendingHeaderBgData = "";
+        pendingHeaderBgMime = "";
+        currentHeaderBgUrl = data.image_url || "";
+        document.getElementById("setHeaderBgFile").value = "";
+        document.getElementById("setHeaderBgUrl").value = data.is_uploaded ? "" : currentHeaderBgUrl;
+        updateHeaderAdminPreview();
+      } catch (_) {}
+    }
+
+    document.getElementById("setHeaderQuoteText").addEventListener("input", updateHeaderAdminPreview);
+    document.getElementById("setHeaderQuoteColor").addEventListener("input", updateHeaderAdminPreview);
+    document.getElementById("setHeaderQuoteColorPicker").addEventListener("input", (e) => {
+      document.getElementById("setHeaderQuoteColor").value = e.target.value;
+      updateHeaderAdminPreview();
+    });
+    document.querySelectorAll("[data-hdr-quote-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const v = btn.dataset.hdrQuotePreset;
+        document.getElementById("setHeaderQuoteColor").value = v;
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById("setHeaderQuoteColorPicker").value = v;
+        updateHeaderAdminPreview();
+      });
+    });
+    document.getElementById("setHeaderBgStyle").addEventListener("input", updateHeaderAdminPreview);
+    document.getElementById("setHeaderBgColorPicker").addEventListener("input", (e) => {
+      document.getElementById("setHeaderBgStyle").value = e.target.value;
+      updateHeaderAdminPreview();
+    });
+    document.querySelectorAll("[data-hdr-bg-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const v = btn.dataset.hdrBgPreset;
+        document.getElementById("setHeaderBgStyle").value = v;
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById("setHeaderBgColorPicker").value = v;
+        updateHeaderAdminPreview();
+      });
+    });
+    document.getElementById("setHeaderBgFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      pendingHeaderBgData = "";
+      pendingHeaderBgMime = "";
+      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size > 500 * 1024) {
+        e.target.value = "";
+        return uiAlert("Choose a JPEG, PNG, WebP, or GIF image under 500 KB.", "warning");
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") return uiAlert("Could not read image.", "error");
+        pendingHeaderBgData = reader.result;
+        pendingHeaderBgMime = file.type;
+        updateHeaderAdminPreview();
+      };
+      reader.onerror = () => uiAlert("Could not read image.", "error");
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("setHeaderBgUrl").addEventListener("input", updateHeaderAdminPreview);
+    document.getElementById("saveHeaderBgBtn").addEventListener("click", async () => {
+      const urlVal = document.getElementById("setHeaderBgUrl").value.trim();
+      if (!pendingHeaderBgData && !urlVal) return uiAlert("Attach an image file or paste an image URL first.", "warning");
+      const btn = document.getElementById("saveHeaderBgBtn");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/header-bg", {
+          method: "POST",
+          body: JSON.stringify(pendingHeaderBgData ? { image_base64: pendingHeaderBgData, image_mime: pendingHeaderBgMime } : { image_url: urlVal }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(d.detail || "Could not save header background image.", "error");
+        await loadHeaderBgAdminState();
+        uiAlert(d.message || "Header background image saved!", "success");
+      } finally { btn.disabled = false; }
+    });
+    document.getElementById("clearHeaderBgBtn").addEventListener("click", async () => {
+      const res = await apiFetch("/api/admin/header-bg", { method: "DELETE" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(d.detail || "Could not clear image.", "error");
+      pendingHeaderBgData = "";
+      pendingHeaderBgMime = "";
+      currentHeaderBgUrl = "";
+      document.getElementById("setHeaderBgFile").value = "";
+      document.getElementById("setHeaderBgUrl").value = "";
+      updateHeaderAdminPreview();
+      uiAlert(d.message || "Header image cleared.", "success");
+    });
 
     document.getElementById("setBrandLogoFile").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -2402,11 +2608,32 @@
 
     document.getElementById("settingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (pendingHeaderBgData) {
+        const bgRes = await apiFetch("/api/admin/header-bg", {
+          method: "POST",
+          body: JSON.stringify({ image_base64: pendingHeaderBgData, image_mime: pendingHeaderBgMime }),
+        });
+        const bgData = await bgRes.json().catch(() => ({}));
+        if (!bgRes.ok) return uiAlert(bgData.detail || "Could not save header background image.", "error");
+      } else {
+        const urlVal = document.getElementById("setHeaderBgUrl").value.trim();
+        if (urlVal) {
+          const bgRes = await apiFetch("/api/admin/header-bg", {
+            method: "POST",
+            body: JSON.stringify({ image_url: urlVal }),
+          });
+          const bgData = await bgRes.json().catch(() => ({}));
+          if (!bgRes.ok) return uiAlert(bgData.detail || "Could not save header background URL.", "error");
+        }
+      }
       const res = await apiFetch("/api/admin/settings", {
         method: "PUT",
         body: JSON.stringify({
           brand_name: document.getElementById("setBrandName").value,
           brand_logo_url: pendingBrandLogoData || document.getElementById("setBrandLogoUrl").value.trim() || savedBrandLogoData,
+          header_quote_text: document.getElementById("setHeaderQuoteText").value.trim(),
+          header_quote_color: document.getElementById("setHeaderQuoteColor").value.trim(),
+          header_bg_style: document.getElementById("setHeaderBgStyle").value.trim(),
           support_email: document.getElementById("setSupportEmail").value,
           support_mobile: document.getElementById("setSupportMobile").value,
           show_support_mobile: document.getElementById("setShowSupportMobile").value,
