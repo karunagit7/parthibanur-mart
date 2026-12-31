@@ -396,9 +396,50 @@
                 <button type="button" class="btn btn-outline" data-quote-preset="linear-gradient(90deg, #FFFFFF, #FDE68A)">Cream Gold Grad</button>
                 <button type="button" class="btn btn-outline" data-quote-preset="linear-gradient(90deg, #FCA5A5, #FDE68A)">Coral Gold Grad</button>
               </div>
-              <div style="margin-top:8px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg, #3B0714, #7F1D1D); color:#fff;">
-                <div style="font-size:12px; opacity:0.9;">Hi Guest 👋</div>
-                <div id="quoteLivePreview" style="font-size:14.5px; font-weight:800; margin-top:2px; color:#FDE68A;">“Don't Wait, Order Your Food! 🍔”</div>
+            </div>
+
+            <div style="border:1px solid var(--border); border-radius:11px; padding:11px 12px; background:#F9FAFB; margin-bottom:12px;">
+              <div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">Top Header Background (Color / Gradient OR Image)</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
+                Applies to the top wave header behind your brand name, greeting, and quote. If an image is added, the image replaces the color/gradient.
+              </div>
+
+              <div class="form-group" style="margin-bottom:9px;">
+                <label for="quoteBgStyle">Option 1: Background Color or CSS Linear Gradient</label>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <input type="color" id="quoteBgColorPicker" value="#4C0519" style="width:44px; height:38px; padding:2px; border:1px solid var(--border); border-radius:8px; cursor:pointer;" aria-label="Pick header background color" />
+                  <input type="text" id="quoteBgStyle" value="linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)" style="flex:1; min-width:200px;" placeholder="#4C0519 or linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)" />
+                  <button type="button" class="btn btn-primary" id="btnSaveQuoteBgStyle">Save Color</button>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">
+                  <button type="button" class="btn btn-outline" data-hero-bg-preset="linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)">Deep Maroon</button>
+                  <button type="button" class="btn btn-outline" data-hero-bg-preset="linear-gradient(118deg, #064E3B, #047857 68%, #166534)">Forest Green</button>
+                  <button type="button" class="btn btn-outline" data-hero-bg-preset="linear-gradient(135deg, #7F1D1D, #DC2626)">Crimson Red</button>
+                  <button type="button" class="btn btn-outline" data-hero-bg-preset="linear-gradient(135deg, #0F172A, #1E3A8A)">Royal Indigo</button>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:8px;">
+                <label for="quoteBgImgFile">Option 2: Background Image (Optional — overrides color above)</label>
+                <input type="text" id="quoteBgImgUrl" placeholder="Image URL (https://...)" />
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:7px;">
+                  <input type="file" id="quoteBgImgFile" accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1; min-width:200px;" />
+                  <button type="button" class="btn btn-primary" id="btnSaveQuoteBgImg">Save Image</button>
+                  <button type="button" class="btn btn-outline" id="btnClearQuoteBgImg">Clear Image</button>
+                </div>
+                <small style="display:block; color:var(--muted); margin-top:4px;">JPG, PNG, WebP, or GIF under 500 KB (GIF animation preserved).</small>
+              </div>
+
+              <div id="quoteLivePreviewWrap" style="position:relative; margin-top:8px; padding:12px 13px; border-radius:10px; overflow:hidden; background:linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%); color:#fff;">
+                <img id="quotePreviewBgImg" class="hidden" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; z-index:0;" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.22) 100%); pointer-events:none; z-index:1;"></div>
+                <div style="position:relative; z-index:2;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span style="font-size:12px; opacity:0.95; text-shadow:0 1px 3px rgba(0,0,0,0.45);">Hi Guest 👋</span>
+                    <span id="quotePreviewModeBadge" style="font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px; background:rgba(0,0,0,0.38); border:1px solid rgba(255,255,255,0.25);">Showing: Color / Gradient</span>
+                  </div>
+                  <div id="quoteLivePreview" style="font-size:14.5px; font-weight:800; margin-top:3px; color:#FDE68A; text-shadow:0 1px 3px rgba(0,0,0,0.45);">“Don't Wait, Order Your Food! 🍔”</div>
+                </div>
               </div>
             </div>
 
@@ -1218,8 +1259,16 @@
       document.getElementById("setSliderSec").value = s.ad_slider_interval_sec || "6";
       document.getElementById("setCancelMins").value = s.cancel_window_minutes || "7";
       document.getElementById("setAddonMins").value = s.addon_window_minutes || "10";
-      document.getElementById("setHeroBgStyle").value = s.hero_bg_style || "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)";
+      const heroBgStyleVal = s.hero_bg_style || "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)";
+      document.getElementById("setHeroBgStyle").value = heroBgStyleVal;
+      if (document.getElementById("quoteBgStyle")) {
+        document.getElementById("quoteBgStyle").value = heroBgStyleVal;
+        if (/^#[0-9a-fA-F]{6}$/.test(heroBgStyleVal)) {
+          document.getElementById("quoteBgColorPicker").value = heroBgStyleVal;
+        }
+      }
       await loadHeroBgAdminState();
+      updateQuotePreview();
       document.getElementById("setCartCaption").value = s.customer_cart_caption || "";
       document.getElementById("setOwnerCaption").value = s.shopkeeper_caption || "";
       document.getElementById("setSupportText").value = s.admin_support_text || "";
@@ -2338,6 +2387,8 @@
     });
 
     // --- Hero Greeting Quotes ---
+    let currentSavedHeroBgUrl = "";
+
     function updateQuotePreview() {
       const text = (document.getElementById("quoteText").value || "Don't Wait, Order Your Food! 🍔").trim().replace(/\{customer_name\}/gi, "Guest");
       const styleVal = (document.getElementById("quoteStyle").value || "#FDE68A").trim();
@@ -2348,11 +2399,31 @@
         pv.style.webkitBackgroundClip = "text";
         pv.style.backgroundClip = "text";
         pv.style.color = "transparent";
+        pv.style.textShadow = "none";
       } else {
         pv.style.backgroundImage = "";
         pv.style.webkitBackgroundClip = "";
         pv.style.backgroundClip = "";
         pv.style.color = styleVal || "#FDE68A";
+        pv.style.textShadow = "0 1px 3px rgba(0,0,0,0.45)";
+      }
+
+      const wrap = document.getElementById("quoteLivePreviewWrap");
+      const bgStyleVal = (document.getElementById("quoteBgStyle").value || "linear-gradient(135deg, #4C0519 0%, #881337 45%, #B45309 100%)").trim();
+      if (wrap) wrap.style.background = bgStyleVal;
+      const bgImg = document.getElementById("quotePreviewBgImg");
+      const modeBadge = document.getElementById("quotePreviewModeBadge");
+      const activePreviewSrc = pendingHeroBgData || document.getElementById("quoteBgImgUrl").value.trim() || currentSavedHeroBgUrl;
+      if (bgImg) {
+        if (activePreviewSrc) {
+          bgImg.src = activePreviewSrc;
+          bgImg.classList.remove("hidden");
+          if (modeBadge) modeBadge.textContent = "Showing: Background Image";
+        } else {
+          bgImg.removeAttribute("src");
+          bgImg.classList.add("hidden");
+          if (modeBadge) modeBadge.textContent = "Showing: Color / Gradient";
+        }
       }
     }
 
@@ -2361,6 +2432,118 @@
     document.getElementById("quoteColorPicker").addEventListener("input", (e) => {
       document.getElementById("quoteStyle").value = e.target.value;
       updateQuotePreview();
+    });
+    document.getElementById("quoteBgStyle").addEventListener("input", (e) => {
+      document.getElementById("setHeroBgStyle").value = e.target.value;
+      updateQuotePreview();
+    });
+    document.getElementById("quoteBgColorPicker").addEventListener("input", (e) => {
+      document.getElementById("quoteBgStyle").value = e.target.value;
+      document.getElementById("setHeroBgStyle").value = e.target.value;
+      updateQuotePreview();
+    });
+    document.querySelectorAll("[data-hero-bg-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.heroBgPreset;
+        document.getElementById("quoteBgStyle").value = val;
+        document.getElementById("setHeroBgStyle").value = val;
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) document.getElementById("quoteBgColorPicker").value = val;
+        updateQuotePreview();
+      });
+    });
+    document.getElementById("btnSaveQuoteBgStyle").addEventListener("click", async () => {
+      const val = document.getElementById("quoteBgStyle").value.trim();
+      const btn = document.getElementById("btnSaveQuoteBgStyle");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/settings", {
+          method: "PUT",
+          body: JSON.stringify({ hero_bg_style: val }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(d.detail || "Could not save header background color/gradient.", "error");
+        document.getElementById("setHeroBgStyle").value = val;
+        updateQuotePreview();
+        const extra = currentSavedHeroBgUrl ? "\n\nNote: A background image is currently set. Click 'Clear Image' to display this color/gradient instead." : "";
+        uiAlert("Header background color/gradient saved!" + extra, "success");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    document.getElementById("quoteBgImgFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      pendingHeroBgData = "";
+      pendingHeroBgMime = "";
+      const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!supportedTypes.includes(file.type) || file.size > 500 * 1024) {
+        e.target.value = "";
+        return uiAlert("Choose a JPEG, PNG, WebP, or GIF image under 500 KB.", "warning");
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== "string") return uiAlert("Could not read the selected image.", "error");
+        pendingHeroBgData = reader.result;
+        pendingHeroBgMime = file.type;
+        heroBgCleared = false;
+        _renderHeroBgPreview(reader.result);
+        updateQuotePreview();
+      };
+      reader.onerror = () => uiAlert("Could not read the selected image.", "error");
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("quoteBgImgUrl").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      document.getElementById("setHeroBgUrl").value = val;
+      if (val) {
+        pendingHeroBgData = "";
+        pendingHeroBgMime = "";
+        heroBgCleared = false;
+        _renderHeroBgPreview(val);
+      } else if (!pendingHeroBgData) {
+        _renderHeroBgPreview(currentSavedHeroBgUrl);
+      }
+      updateQuotePreview();
+    });
+    document.getElementById("btnSaveQuoteBgImg").addEventListener("click", async () => {
+      const urlVal = document.getElementById("quoteBgImgUrl").value.trim();
+      if (!pendingHeroBgData && !urlVal) {
+        return uiAlert("Attach an image file or paste an image URL first.", "warning");
+      }
+      const btn = document.getElementById("btnSaveQuoteBgImg");
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/admin/hero-bg", {
+          method: "POST",
+          body: JSON.stringify(
+            pendingHeroBgData
+              ? { image_base64: pendingHeroBgData, image_mime: pendingHeroBgMime }
+              : { image_url: urlVal }
+          ),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return uiAlert(data.detail || "Could not save header background image.", "error");
+        await loadHeroBgAdminState();
+        uiAlert(data.message || "Header background image saved!", "success");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    document.getElementById("btnClearQuoteBgImg").addEventListener("click", async () => {
+      const res = await apiFetch("/api/admin/hero-bg", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return uiAlert(data.detail || "Could not clear header background image.", "error");
+      pendingHeroBgData = "";
+      pendingHeroBgMime = "";
+      heroBgCleared = true;
+      currentSavedHeroBgUrl = "";
+      document.getElementById("setHeroBgFile").value = "";
+      document.getElementById("setHeroBgUrl").value = "";
+      document.getElementById("quoteBgImgFile").value = "";
+      document.getElementById("quoteBgImgUrl").value = "";
+      _renderHeroBgPreview("");
+      updateQuotePreview();
+      uiAlert(data.message || "Header image cleared. Showing color/gradient instead.", "success");
     });
     document.getElementById("editQuoteColorPicker").addEventListener("input", (e) => {
       document.getElementById("editQuoteStyle").value = e.target.value;
@@ -2395,7 +2578,14 @@
         });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) return uiAlert(d.detail || "Could not publish quote.", "error");
+        const savedQuoteBgStyle = document.getElementById("quoteBgStyle").value;
+        const savedQuoteBgImgUrl = document.getElementById("quoteBgImgUrl").value;
         e.target.reset();
+        document.getElementById("quoteBgStyle").value = savedQuoteBgStyle;
+        document.getElementById("quoteBgImgUrl").value = savedQuoteBgImgUrl;
+        if (/^#[0-9a-fA-F]{6}$/.test(savedQuoteBgStyle.trim())) {
+          document.getElementById("quoteBgColorPicker").value = savedQuoteBgStyle.trim();
+        }
         document.getElementById("quoteStyle").value = "#FDE68A";
         document.getElementById("quoteColorPicker").value = "#FDE68A";
         renderAdCityCheckboxes("quoteCityChecks", "quoteCity", true, []);
@@ -2733,9 +2923,13 @@
         pendingHeroBgData = "";
         pendingHeroBgMime = "";
         heroBgCleared = false;
+        currentSavedHeroBgUrl = data.image_url || "";
         document.getElementById("setHeroBgFile").value = "";
-        document.getElementById("setHeroBgUrl").value = data.is_uploaded ? "" : (data.image_url || "");
-        _renderHeroBgPreview(data.image_url || "");
+        document.getElementById("setHeroBgUrl").value = data.is_uploaded ? "" : currentSavedHeroBgUrl;
+        if (document.getElementById("quoteBgImgFile")) document.getElementById("quoteBgImgFile").value = "";
+        if (document.getElementById("quoteBgImgUrl")) document.getElementById("quoteBgImgUrl").value = data.is_uploaded ? "" : currentSavedHeroBgUrl;
+        _renderHeroBgPreview(currentSavedHeroBgUrl);
+        if (typeof updateQuotePreview === "function") updateQuotePreview();
       } catch (_) {}
     }
 
@@ -2756,6 +2950,7 @@
         pendingHeroBgMime = file.type;
         heroBgCleared = false;
         _renderHeroBgPreview(reader.result);
+        updateQuotePreview();
       };
       reader.onerror = () => uiAlert("Could not read the selected image.", "error");
       reader.readAsDataURL(file);
@@ -2763,14 +2958,16 @@
 
     document.getElementById("setHeroBgUrl").addEventListener("input", (e) => {
       const val = e.target.value.trim();
+      if (document.getElementById("quoteBgImgUrl")) document.getElementById("quoteBgImgUrl").value = val;
       if (val) {
         pendingHeroBgData = "";
         pendingHeroBgMime = "";
         heroBgCleared = false;
         _renderHeroBgPreview(val);
       } else if (!pendingHeroBgData) {
-        _renderHeroBgPreview("");
+        _renderHeroBgPreview(currentSavedHeroBgUrl);
       }
+      updateQuotePreview();
     });
 
     document.getElementById("saveHeroBgBtn").addEventListener("click", async () => {
@@ -2807,7 +3004,11 @@
       heroBgCleared = true;
       document.getElementById("setHeroBgFile").value = "";
       document.getElementById("setHeroBgUrl").value = "";
+      currentSavedHeroBgUrl = "";
+      if (document.getElementById("quoteBgImgFile")) document.getElementById("quoteBgImgFile").value = "";
+      if (document.getElementById("quoteBgImgUrl")) document.getElementById("quoteBgImgUrl").value = "";
       _renderHeroBgPreview("");
+      updateQuotePreview();
       uiAlert(data.message || "Header image cleared. Showing color/gradient instead.", "success");
     });
 
