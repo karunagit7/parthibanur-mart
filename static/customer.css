@@ -1495,7 +1495,7 @@ header.top-hero-header.is-dark-bg .hero-quote-line:not(.is-gradient) {
 #adSlider.slider-wrap {
   height: auto;
   aspect-ratio: auto;
-  margin: 16px 0 18px;
+  margin: 18px 0 20px;
   overflow: visible;
   background: transparent;
   box-shadow: none;
@@ -1504,7 +1504,7 @@ header.top-hero-header.is-dark-bg .hero-quote-line:not(.is-gradient) {
 .ad-banner-window {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 16 / 8;
   overflow: hidden;
   border: 0;
   border-radius: 20px;
@@ -1591,91 +1591,92 @@ header.top-hero-header.is-dark-bg .hero-quote-line:not(.is-gradient) {
 }
 
 .cat-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
   width: 100%;
 }
 
 .cat-card {
   position: relative;
-  height: clamp(112px, 29vw, 138px);
+  height: auto;
   min-width: 0;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  box-shadow: 0 4px 11px rgba(26, 42, 34, 0.08);
-  transition: transform 160ms ease, box-shadow 180ms ease;
-}
-
-.cat-card:nth-child(4n + 1) {
-  background: #EAF5EE;
-  border-color: rgba(147, 190, 160, 0.5);
-}
-
-.cat-card:nth-child(4n + 2) {
-  background: #FFF0E5;
-  border-color: rgba(224, 172, 132, 0.48);
-}
-
-.cat-card:nth-child(4n + 3) {
-  background: #FCE9E8;
-  border-color: rgba(220, 158, 155, 0.48);
-}
-
-.cat-card:nth-child(4n + 4) {
-  background: #FFF4D9;
-  border-color: rgba(217, 184, 112, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 12px;
+  padding: 2px 0;
+  box-shadow: none !important;
+  transition: transform 160ms ease;
 }
 
 .cat-art {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 58%;
-  height: 100%;
+  position: static;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
   object-fit: cover;
   object-position: center;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  background: #F3F4F6;
+  border: 1px solid #EAE7DF;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .cat-art-placeholder {
-  position: absolute;
-  right: 3px;
-  bottom: 0;
-  width: 56%;
-  height: 100%;
+  position: static;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #F4F2EC;
+  border: 1px solid #EAE7DF;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  font-size: clamp(48px, 14vw, 76px);
+  font-size: 28px;
   line-height: 1;
-  padding-bottom: 3px;
-  filter: drop-shadow(0 5px 5px rgba(55, 66, 45, 0.16));
+  padding-bottom: 0;
+  filter: none;
 }
 
 .cat-info {
   position: relative;
   z-index: 1;
-  width: 72%;
-  padding: 13px 2px 8px 13px;
-  text-align: left;
+  width: 100%;
+  padding: 0 2px;
+  text-align: center;
 }
 
 .cat-info .en {
-  font-size: 15.5px;
-  line-height: 1.15;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #111827;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .cat-info .ta {
-  margin-top: 3px;
-  color: #333A35;
-  font-size: 13px;
-  line-height: 1.3;
+  margin-top: 2px;
+  color: #6B7280;
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.cat-card:active,
-.cat-card.tap-highlight {
-  box-shadow: 0 0 0 3px rgba(216, 182, 90, 0.2), 0 7px 16px rgba(6, 78, 59, 0.13);
+.cat-card:active .cat-art,
+.cat-card:active .cat-art-placeholder,
+.cat-card.tap-highlight .cat-art,
+.cat-card.tap-highlight .cat-art-placeholder {
+  box-shadow: 0 0 0 3px rgba(216, 182, 90, 0.35);
 }
 
 .prod-row.cart-add-pop {
@@ -1911,24 +1912,30 @@ nav.bottom-nav {
   }
 
   .cat-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px 12px;
   }
 
-  .cat-card {
-    height: clamp(150px, 17vw, 184px);
+  .cat-art,
+  .cat-art-placeholder {
+    width: 74px;
+    height: 74px;
+  }
+
+  .cat-art-placeholder {
+    font-size: 34px;
   }
 
   .cat-info {
-    padding: 15px 3px 10px 16px;
+    padding: 0 4px;
   }
 
   .cat-info .en {
-    font-size: 17px;
+    font-size: 13.5px;
   }
 
   .cat-info .ta {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .store-list,
